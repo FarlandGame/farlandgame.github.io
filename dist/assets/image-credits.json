@@ -176,5 +176,33 @@
       "https://github.com/FarlandGame/Farland_autcliker/blob/main/preview.png"
     ],
     "credit": "Farland_game, original Farland Auto Clicker application preview."
+  },
+  "listen-rain.webp": {
+    "bytes": 220810,
+    "source": [
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/covers/come-rain.png"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Artist-supplied cover, created with Photoshop and AI tools."
+  },
+  "listen-rain.mp3": {
+    "bytes": 4618713,
+    "source": [
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/audio/come-rain.mp3"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Original released recording created with an AI-assisted workflow including Suno."
+  },
+  "listen-time.webp": {
+    "bytes": 256698,
+    "source": [
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/covers/times-wheel-turns-back.png"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Artist-supplied cover, created with Photoshop and AI tools."
+  },
+  "listen-time.mp3": {
+    "bytes": 3795993,
+    "source": [
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/audio/times-wheel-turns-back.mp3"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Original released recording created with an AI-assisted workflow including Suno."
   }
 }

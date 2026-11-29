@@ -6,16 +6,16 @@
   gap: .45rem;
   min-height: 38px;
   padding: .35rem .65rem;
-  border: 1px solid var(--line, #cbd2c7);
+  border: 1px solid var(--line, #8a6a93);
   border-radius: 3rem;
   background: transparent;
-  color: #102820;
+  color: #f7eaff;
   font: 600 .89rem/1.15 var(--font, sans-serif);
   cursor: pointer;
 }
-.studio-sound:hover { background: #e6ebdf; border-color: #8e9c90; }
-.studio-sound[aria-pressed="true"] { background: #d8ff50; border-color: #a7be52; }
-.studio-sound:focus-visible { outline: 3px solid #218368; outline-offset: 3px; }
+.studio-sound:hover { background: #4c3156; border-color: #ce96d0; }
+.studio-sound[aria-pressed="true"] { background: #fe98cf; border-color: #ffaddd; }
+.studio-sound:focus-visible { outline: 3px solid #cefc80; outline-offset: 3px; }
 .studio-sound:disabled { opacity: .55; cursor: default; }
 .studio-sound-bars {
   display: inline-flex;
@@ -41,3 +41,5 @@
   .studio-sound { min-width: 38px; padding: 0; }
   .studio-sound-label { display: none; }
 }
+
+.studio-sound{border-color:#695374}.studio-sound[aria-pressed="true"]{color:#241329}

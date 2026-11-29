@@ -37,9 +37,6 @@ for (let page = 1; ; page++) {
     projects.push({
       name: repo.name,
       url: `https://github.com/${account}/${encodeURIComponent(repo.name)}`,
-      description: repo.description || '',
-      topics: Array.isArray(repo.topics) ? repo.topics : [],
-      language: repo.language || '',
     });
   }
   if (response.length < 100) break;

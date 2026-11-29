@@ -9,7 +9,7 @@ window.STUDIO_LANGUAGE = {
     "skip": "رفتن به محتوا",
     "first": "بردیا",
     "last": "علیزاده",
-    "intro": "توسعه‌دهنده، انیماتور و نویسنده‌ام. از یک برنامه برای آرایشگاهی در مراغه تا داستان‌هایی که با برادرم جان دادیم، اینجا بخشی از دنیای من است.",
+    "intro": "انیمیشن می‌سازم، برنامه می‌نویسم و با برادرم ارمیا یک کتاب مصور منتشر کرده‌ایم.",
     "browse": "ببین چه ساخته‌ام",
     "play": "تماشای انیمیشن",
     "portraitLabel": "آلبوم پرتره",
@@ -22,7 +22,6 @@ window.STUDIO_LANGUAGE = {
     "prev": "عکس قبلی",
     "next": "عکس بعدی",
     "name": "بردیا علیزاده",
-    "location": "مراغه، ایران",
     "select": "منتخب کارها",
     "selectDesc": "چهار راه برای شناختن کارم؛ از میز کار یک آرایشگر تا یک صحنه در بلندر.",
     "open": "مشاهدهٔ پروژه",
@@ -64,7 +63,12 @@ window.STUDIO_LANGUAGE = {
     "freeze": "مشاهدهٔ تصویر",
     "projectsTag": "پروژه‌های منتخب",
     "profile": "رزومه در گیت‌هاب",
-    "archiveCTA": "دیدن همهٔ پروژه‌ها"
+    "archiveCTA": "دیدن همهٔ پروژه‌ها",
+    "identity": "بردیا علیزاده، ملقب به کبیر",
+    "stageName": "با نام هنری فارلند گیم",
+    "journalTitle": "پرتره و خاطره",
+    "galleryAction": "گالری من",
+    "musicAction": "موسیقی من"
   },
   "en": {
     "brand": "Bardiya's studio",
@@ -76,7 +80,7 @@ window.STUDIO_LANGUAGE = {
     "skip": "Skip to content",
     "first": "Bardiya",
     "last": "Alizadeh",
-    "intro": "I’m a developer, animator and author in Maragheh, Iran. Here you’ll find the app I made for a local barbershop and the stories my brother and I brought to life.",
+    "intro": "I animate, develop software, and published an illustrated book with my brother Armiya.",
     "browse": "Explore my work",
     "play": "Watch the film",
     "portraitLabel": "Portrait album",
@@ -89,7 +93,6 @@ window.STUDIO_LANGUAGE = {
     "prev": "Previous portrait",
     "next": "Next portrait",
     "name": "Bardiya Alizadeh",
-    "location": "Maragheh, Iran",
     "select": "Selected work",
     "selectDesc": "Four ways into my work, from a barber’s desk to a scene in Blender.",
     "open": "View project",
@@ -131,7 +134,12 @@ window.STUDIO_LANGUAGE = {
     "freeze": "View image",
     "projectsTag": "Selected projects",
     "profile": "GitHub profile",
-    "archiveCTA": "Browse all projects"
+    "archiveCTA": "Browse all projects",
+    "identity": "Bardiya Alizadeh, also known as Kabir",
+    "stageName": "My creative name is Farland_game",
+    "journalTitle": "Portraits & memories",
+    "galleryAction": "My gallery",
+    "musicAction": "My music"
   },
   "ja": {
     "brand": "バルディヤのスタジオ",
@@ -143,7 +151,7 @@ window.STUDIO_LANGUAGE = {
     "skip": "本文へ移動",
     "first": "バルディヤ",
     "last": "アリザデ",
-    "intro": "イランのマラーゲで、開発、アニメーション制作、執筆をしています。地元の理髪店のために作ったアプリや、兄弟のアルミヤと形にした物語を紹介します。",
+    "intro": "アニメーションとソフトウェアを制作しています。兄弟のアルミヤとは、図解本を出版しました。",
     "browse": "作品を見る",
     "play": "映像を見る",
     "portraitLabel": "ポートレート集",
@@ -156,7 +164,6 @@ window.STUDIO_LANGUAGE = {
     "prev": "前の写真",
     "next": "次の写真",
     "name": "バルディヤ・アリザデ",
-    "location": "イラン、マラーゲ",
     "select": "代表作品",
     "selectDesc": "理髪店で使うアプリから Blender の映像まで、四つの作品を選びました。",
     "open": "作品を見る",
@@ -198,7 +205,12 @@ window.STUDIO_LANGUAGE = {
     "freeze": "画像を表示",
     "projectsTag": "代表作品",
     "profile": "GitHub プロフィール",
-    "archiveCTA": "すべての作品を見る"
+    "archiveCTA": "すべての作品を見る",
+    "identity": "バルディヤ・アリザデ、愛称はカビール",
+    "stageName": "活動名は Farland_game",
+    "journalTitle": "写真と思い出",
+    "galleryAction": "ギャラリー",
+    "musicAction": "僕の音楽"
   },
   "ru": {
     "brand": "Студия Бардии",
@@ -210,7 +222,7 @@ window.STUDIO_LANGUAGE = {
     "skip": "К содержанию",
     "first": "Бардия",
     "last": "Ализаде",
-    "intro": "Я разработчик, аниматор и автор из Мераге, Иран. Здесь можно увидеть приложение для местной парикмахерской и истории, которые мы придумали и воплотили вместе с братом.",
+    "intro": "Я делаю анимацию и разрабатываю программы. Вместе с братом Армией мы выпустили иллюстрированную книгу.",
     "browse": "Посмотреть работы",
     "play": "Смотреть ролик",
     "portraitLabel": "Альбом портретов",
@@ -223,7 +235,6 @@ window.STUDIO_LANGUAGE = {
     "prev": "Предыдущий портрет",
     "next": "Следующий портрет",
     "name": "Бардия Ализаде",
-    "location": "Мераге, Иран",
     "select": "Избранные работы",
     "selectDesc": "Четыре проекта, от рабочего места парикмахера до сцены в Blender.",
     "open": "Открыть проект",
@@ -265,6 +276,11 @@ window.STUDIO_LANGUAGE = {
     "freeze": "Открыть изображение",
     "projectsTag": "Избранные работы",
     "profile": "Профиль GitHub",
-    "archiveCTA": "Все проекты"
+    "archiveCTA": "Все проекты",
+    "identity": "Бардия Ализаде, известный как Кабир",
+    "stageName": "Мой творческий псевдоним — Farland_game",
+    "journalTitle": "Портреты и воспоминания",
+    "galleryAction": "Моя галерея",
+    "musicAction": "Моя музыка"
   }
 };

@@ -2,138 +2,46 @@
 window.PORTFOLIO_REPOSITORIES = [
   {
     "name": "Animation-Portfolio",
-    "url": "https://github.com/FarlandGame/Animation-Portfolio",
-    "description": "🎬 From first phone frames to bigger scenes. Bardiya Kabir / Farland_game: 35 video files, 208 images, four collections and 18-language introductions.",
-    "topics": [
-      "after-effects",
-      "animation",
-      "blender",
-      "minecraft",
-      "portfolio",
-      "roblox"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/Animation-Portfolio"
   },
   {
     "name": "Apps-Portfolio",
-    "url": "https://github.com/FarlandGame/Apps-Portfolio",
-    "description": "Product portfolio by Bardiya Alizadeh (Kabir), featuring RokhDesk, a commissioned Persian Android app for a barbershop in Maragheh.",
-    "topics": [
-      "android",
-      "case-study",
-      "portfolio",
-      "product-design"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/Apps-Portfolio"
   },
   {
     "name": "Farland_autcliker",
-    "url": "https://github.com/FarlandGame/Farland_autcliker",
-    "description": "🖱️ One click recruits backup. A Windows auto clicker with independent one-second bursts, separate left/right controls and a Persian interface. By Farland_game.",
-    "topics": [
-      "auto-clicker",
-      "farland-game",
-      "python",
-      "tkinter",
-      "windows"
-    ],
-    "language": "Python"
+    "url": "https://github.com/FarlandGame/Farland_autcliker"
   },
   {
     "name": "FarlandGame",
-    "url": "https://github.com/FarlandGame/FarlandGame",
-    "description": "Bardiya Alizadeh (Kabir) / Farland_game. Selected Android, Blender, publishing and Office projects. Portfolio in English, Persian, Japanese and Russian.",
-    "topics": [
-      "android",
-      "blender",
-      "farland-game",
-      "portfolio",
-      "profile-readme"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/FarlandGame"
   },
   {
     "name": "farlandgame.github.io",
-    "url": "https://github.com/FarlandGame/farlandgame.github.io",
-    "description": "Bardiya Alizadeh (Farland_game) · Software, animation, publishing and selected creative work.",
-    "topics": [],
-    "language": ""
+    "url": "https://github.com/FarlandGame/farlandgame.github.io"
   },
   {
     "name": "GoldBrain",
-    "url": "https://github.com/FarlandGame/GoldBrain",
-    "description": "GoldBrain: an unfinished Flutter/FastAPI financial-intelligence project by Bardiya and Armiya Kabir. Preserved source, tests, history and continuation guides in 18 languages.",
-    "topics": [
-      "dart",
-      "fastapi",
-      "financial-analysis",
-      "flutter",
-      "portfolio",
-      "python",
-      "research",
-      "unfinished-project"
-    ],
-    "language": "Dart"
+    "url": "https://github.com/FarlandGame/GoldBrain"
   },
   {
     "name": "Music-Portfolio",
-    "url": "https://github.com/FarlandGame/Music-Portfolio",
-    "description": "🎧 Two AI-assisted music projects by Bardiya Kabir / Farland_game: Japanese and Persian tracks, original covers, an audio player and 18-language introductions.",
-    "topics": [
-      "audio-player",
-      "cover-art",
-      "music-portfolio"
-    ],
-    "language": "HTML"
+    "url": "https://github.com/FarlandGame/Music-Portfolio"
   },
   {
     "name": "Office-Portfolio",
-    "url": "https://github.com/FarlandGame/Office-Portfolio",
-    "description": "Word and PowerPoint portfolio by Bardiya Alizadeh (Kabir). NOVA TECH report and three presentations with previews and downloadable files.",
-    "topics": [
-      "microsoft-office",
-      "microsoft-word",
-      "portfolio",
-      "powerpoint"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/Office-Portfolio"
   },
   {
     "name": "Personal-Portfolio",
-    "url": "https://github.com/FarlandGame/Personal-Portfolio",
-    "description": "Photo and video stories by Bardiya Alizadeh (Kabir), including creator portraits, book memories and THE APEX artwork.",
-    "topics": [
-      "creative-archive",
-      "photo-gallery",
-      "visual-portfolio"
-    ],
-    "language": "HTML"
+    "url": "https://github.com/FarlandGame/Personal-Portfolio"
   },
   {
     "name": "Vexland_Manhunt",
-    "url": "https://github.com/FarlandGame/Vexland_Manhunt",
-    "description": "🧭 Hunters bring a compass; runners bring a plan. Minecraft Manhunt by Bardiya (Farland_game) & Ali (Alivexor), with version-specific guides in 18 languages.",
-    "topics": [
-      "java",
-      "manhunt",
-      "minecraft",
-      "multilingual",
-      "paper-plugin"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/Vexland_Manhunt"
   },
   {
     "name": "Visual-Animation-Tutorial",
-    "url": "https://github.com/FarlandGame/Visual-Animation-Tutorial",
-    "description": "📚 Even stick figures deserve a dramatic entrance. Visual Animation Tutorial by Bardiya & Armiya Alizadeh (Kabir): Persian print/digital links, previews, book-authorship recognition & 18-language introductions.",
-    "topics": [
-      "animation",
-      "book",
-      "multilingual",
-      "persian",
-      "stick-nodes",
-      "visual-learning"
-    ],
-    "language": ""
+    "url": "https://github.com/FarlandGame/Visual-Animation-Tutorial"
   }
 ];

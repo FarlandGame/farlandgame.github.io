@@ -1,0 +1,20 @@
+.listening{isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 8% 75%,#41233e 0,transparent 48%),linear-gradient(112deg,#251833,#1c112a);color:#fff2ff;border-top:1px solid #73527a}
+#listening-room{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);align-items:center;gap:clamp(25px,6vw,105px)}
+.record-copy>p{font-size:1.04rem;line-height:1.82;color:#e0d1e4;max-width:54ch;margin:16px 0 25px}
+.track-list{display:grid;gap:8px}.track-list button{border:1px solid #6f557a;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:13px;text-align:start;color:#f9eefa;background:#261a32;transition:border-color .2s,background .2s}
+.track-list button[aria-pressed=true]{border-color:#ed94cf;background:#3a2341}.track-list button:focus-visible{outline-color:#cefc80}
+.track-list img{width:45px;height:45px;border-radius:3px}.track-list b,.track-list small{display:block}.track-list small{color:#dfcde7;font-size:.86rem}.track-list i{font-style:normal}.track-indicator{margin-inline-start:auto;opacity:0;color:#ffc4e1;font-size:1.4rem}.track-list [aria-pressed=true] .track-indicator{opacity:1}
+.deck{position:relative;background:linear-gradient(145deg,#3e2b4c,#251b32);border:1px solid #7d5b83;border-radius:15px;padding:clamp(13px,2.3vw,29px);box-shadow:0 20px 50px #13091844}
+.record-display{position:relative;isolation:isolate;aspect-ratio:1.82;min-height:155px;direction:ltr}
+.record-sleeve{position:absolute;width:auto;height:99%;left:14%;top:1%;transform:rotate(-5deg);box-shadow:3px 7px 14px #10071586;border-radius:2px}
+.vinyl{position:absolute;top:3%;right:11%;height:91%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:repeating-radial-gradient(closest-side,transparent 0 3px,#b99cd53e 3.5px,transparent 4.5px),conic-gradient(from 26deg,#21152b,#675373 15%,#191120 32%,#a993bc 48%,#21152b 60%,#63556e 72%,#201722 94%);border:2px solid #ae96b77a;box-shadow:5px 6px 12px #0c071255}
+.disc-label{width:34%;aspect-ratio:1;border-radius:50%;object-fit:cover}.vinyl::after{content:"";position:absolute;background:#241630;border:1px solid #d8b5dc;border-radius:50%;width:4%;height:4%}
+html[data-studio-motion=on] .on-air .vinyl{animation:spin-disc 8s linear infinite}@keyframes spin-disc{to{transform:rotate(360deg)}}
+.deck-info{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 9px}
+.deck-info h3{font-size:clamp(1.1rem,2vw,1.52rem);font-weight:750;color:#fff6ff}.track-source,.music-error a{font-size:.9rem;color:#efb9e3;text-decoration:underline;text-underline-offset:4px}
+.deck-controls{display:flex;align-items:center;direction:ltr;gap:9px}.deck-play{width:43px;height:43px;display:grid;place-items:center;border-radius:50%;background:#fca5d3;color:#211428;flex:none}
+.deck-play span{display:block;width:0;height:0;border-block:7px solid transparent;border-left:11px solid currentColor;margin-inline-start:3px}
+.on-air .deck-play span{width:12px;height:15px;border-block:0;border-inline:4px solid currentColor;margin:0}
+.track-progress{min-width:0;flex:1;accent-color:#e89cd5;cursor:pointer}.deck-controls time{font:600 .82rem/1 ui-monospace,monospace;color:#f3e2f3}
+.music-error{font-size:.92rem;margin-top:12px}.music-error[hidden]{display:none}
+@media(max-width:750px){#listening-room{grid-template-columns:1fr}.deck{max-width:480px;width:100%;margin:auto}.record-display{max-height:275px}.track-list button{min-height:58px}}
