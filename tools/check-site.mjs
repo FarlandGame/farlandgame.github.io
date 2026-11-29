@@ -1,0 +1,112 @@
+// Validate the deployable directory without network access or installed packages.
+import assert from 'node:assert/strict';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { posix } from 'node:path';
+import { Script, runInNewContext } from 'node:vm';
+
+const root = new URL('../dist/', import.meta.url);
+const read = name => readFile(new URL(name, root), 'utf8');
+const files = new Map();
+async function inventory(parent = '') {
+  for (const entry of await readdir(new URL(parent, root), { withFileTypes: true })) {
+    const name = parent + entry.name;
+    assert(!entry.isSymbolicLink(), `Unexpected symbolic link in dist: ${name}`);
+    if (entry.isDirectory()) {
+      await inventory(`${name}/`);
+    } else if (entry.isFile()) {
+      files.set(name, (await stat(new URL(name, root))).size);
+    }
+  }
+}
+await inventory();
+
+function checkFile(name) {
+  assert(files.has(name), `Missing file or letter-case mismatch: ${name}`);
+  assert(files.get(name) > 0, `Empty public file: ${name}`);
+}
+function checkRef(source, raw) {
+  if (/^(?:[a-z][\w+.-]*:|\/\/|#|\?)/i.test(raw)) return;
+  const decoded = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
+  const relative = decoded.startsWith('/') ? decoded.slice(1) : posix.join(posix.dirname(source), decoded);
+  checkFile(posix.normalize(relative));
+}
+async function exportFrom(file, globalName) {
+  const window = {};
+  runInNewContext(await read(file), { window }, { filename: file, timeout: 2000 });
+  assert(window[globalName], `Missing window.${globalName} in ${file}`);
+  return window[globalName];
+}
+function hasText(s, context) {
+  assert(typeof s === 'string' && s.trim(), `Missing text: ${context}`);
+}
+function webURL(raw) {
+  const url = new URL(raw);
+  assert(url.protocol === 'https:' && !url.username && !url.password, `Invalid public URL: ${raw}`);
+  return url;
+}
+
+const html = await read('index.html');
+for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) checkRef('index.html', match[1]);
+for (const name of files.keys()) {
+  if (name.endsWith('.js')) new Script(await read(name), { filename: name });
+  if (name.endsWith('.css')) {
+    for (const match of (await read(name)).matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/g)) {
+      checkRef(name, match[1] ?? match[2] ?? match[3]);
+    }
+  }
+  if (name.startsWith('work/') && name.endsWith('/index.html')) {
+    for (const match of (await read(name)).matchAll(/\b(?:href|src)="([^"]+)"/g)) checkRef(name, match[1]);
+  }
+}
+const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/);
+assert(ogImage, 'Missing social preview');
+checkFile(webURL(ogImage[1]).pathname.slice(1));
+
+const [projects, repos, labels] = await Promise.all([
+  exportFrom('catalog.js', 'PORTFOLIO_PROJECTS'),
+  exportFrom('repositories.js', 'PORTFOLIO_REPOSITORIES'),
+  exportFrom('language.js', 'STUDIO_LANGUAGE'),
+]);
+const credits = JSON.parse(await read('assets/image-credits.json'));
+const languages = Object.keys(labels);
+assert.deepEqual(languages.sort(), ['en','fa','ja','ru'], 'Unexpected language list');
+const englishKeys = Object.keys(labels.en).sort().join('|');
+for (const locale of languages) {
+  assert.equal(Object.keys(labels[locale]).sort().join('|'), englishKeys, `UI key mismatch for ${locale}`);
+  const alternate = new RegExp(`hreflang="${locale}"`);
+  assert(alternate.test(html), `Missing hreflang for ${locale}`);
+}
+
+assert(Array.isArray(projects) && projects.length, 'Empty project catalogue');
+const ids = new Set();
+for (const project of projects) {
+  assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.id) && !ids.has(project.id), `Invalid or repeated project ID: ${project.id}`);
+  ids.add(project.id);
+  assert(Array.isArray(project.tech) && project.tech.length > 0, `Missing tools: ${project.id}`);
+  for (const lang of languages) {
+    hasText(labels[lang][project.category], `${lang} category ${project.category}`);
+    for (const field of ['title','summary','role','story','evidence']) hasText(project[field]?.[lang], `${project.id}.${field}.${lang}`);
+    webURL(project.url[lang]);
+    for (const item of project.gallery || []) hasText(item.caption?.[lang], `${project.id} gallery caption ${lang}`);
+  }
+  for (const image of [project.image, ...(project.gallery || []).map(item => item.image)]) {
+    checkFile(`assets/${image}`);
+    assert(credits[image], `Missing image credit: ${image}`);
+  }
+}
+for (const [name, credit] of Object.entries(credits)) {
+  checkFile(`assets/${name}`);
+  hasText(credit.credit, `assets/${name} credit`);
+  assert(Array.isArray(credit.source) && credit.source.length, `Missing original source: ${name}`);
+  credit.source.forEach(webURL);
+  if (credit.bytes) assert.equal(files.get(`assets/${name}`), credit.bytes, `Update image credit size for ${name}`);
+}
+for (const file of ['cover.webp', 'farland.webp', 'alivexor.webp', 'fabix.webp', 'atedits.webp', 'apex.mp4']) checkFile(`assets/reel-${file}`);
+assert(Array.isArray(repos) && repos.length, 'No public repositories in offline snapshot');
+const repoNames = new Set();
+for (const repo of repos) {
+  assert(/^[\w.-]+$/.test(repo.name) && !repoNames.has(repo.name.toLowerCase()), `Invalid or repeated repo name: ${repo.name}`);
+  repoNames.add(repo.name.toLowerCase());
+  assert.equal(webURL(repo.url).href, `https://github.com/FarlandGame/${repo.name}`, `Unexpected repository owner for ${repo.name}`);
+}
+console.log(`Checked ${files.size} public files, ${projects.length} projects, ${languages.length} languages and ${repos.length} public repository links.`);

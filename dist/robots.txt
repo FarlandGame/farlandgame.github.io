@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://farlandgame.github.io/sitemap.xml

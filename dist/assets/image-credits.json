@@ -1,0 +1,180 @@
+{
+  "portrait.webp": {
+    "width": 1280,
+    "height": 1280,
+    "bytes": 97780,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-132.jpg"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game, creator-supplied portrait 132."
+  },
+  "portrait-suit.webp": {
+    "width": 320,
+    "height": 320,
+    "bytes": 15010,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/variants/personal-132-suit.png"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game, creator-supplied suit variation of portrait 132."
+  },
+  "portrait-alt.webp": {
+    "width": 720,
+    "height": 1082,
+    "bytes": 46614,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-008.png"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game, black-and-white studio portrait, public crop."
+  },
+  "portrait-editorial.webp": {
+    "width": 1254,
+    "height": 1254,
+    "bytes": 105794,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-137.jpg"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. A posed self-portrait composited with Blender, Photoshop and AI."
+  },
+  "apex.webp": {
+    "width": 1440,
+    "height": 810,
+    "bytes": 80356,
+    "source": [
+      "https://github.com/FarlandGame/Animation-Portfolio/blob/main/assets/section-covers/the-apex-color.png"
+    ],
+    "credit": "THE APEX collaborative project; creator-supplied color poster."
+  },
+  "apex-extra.webp": {
+    "width": 960,
+    "height": 540,
+    "bytes": 37164,
+    "source": [
+      "https://github.com/FarlandGame/Animation-Portfolio/blob/main/media/stills/main-08.jpg"
+    ],
+    "credit": "THE APEX creator cards: Farland Game, Alivexor, Armiya Fabix and AT Edits appear in clip 08. Still from the creator-card sequence."
+  },
+  "rokhdesk.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 63406,
+    "source": [
+      "https://github.com/FarlandGame/Apps-Portfolio/blob/main/assets/rokhdesk/screens/services.png",
+      "https://github.com/FarlandGame/Apps-Portfolio/blob/main/assets/rokhdesk/screens/customer.png",
+      "https://github.com/FarlandGame/Apps-Portfolio/blob/main/assets/rokhdesk/screens/dashboard.png"
+    ],
+    "credit": "RokhDesk designed and developed by Bardiya Alizadeh for Rokh Be Rokh, operated by Mr. Hamid. Portfolio demo captures with Persian interface; see case study for build-specific notes."
+  },
+  "rokhdesk-screen.webp": {
+    "width": 607,
+    "height": 1080,
+    "bytes": 41408,
+    "source": [
+      "https://github.com/FarlandGame/Apps-Portfolio/blob/main/assets/rokhdesk/screens/dashboard.png"
+    ],
+    "credit": "RokhDesk, Bardiya Alizadeh / Farland_game. Actual Persian demo interface and sample data."
+  },
+  "nova.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 68152,
+    "source": [
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/assets/nova-tech/report/page-11.jpg",
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/assets/nova-tech/report/page-07.jpg",
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/assets/nova-tech/report/page-01.jpg"
+    ],
+    "credit": "NOVA TECH 2026, Bardiya Alizadeh / Farland_game. Actual pages from the fictional-company report."
+  },
+  "nova-page.webp": {
+    "width": 884,
+    "height": 1250,
+    "bytes": 68500,
+    "source": [
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/assets/nova-tech/report/page-11.jpg"
+    ],
+    "credit": "NOVA TECH 2026, Bardiya Alizadeh / Farland_game; fictional demonstration data."
+  },
+  "book.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 51126,
+    "source": [
+      "https://github.com/FarlandGame/Visual-Animation-Tutorial/blob/main/assets/sample-posing.jpg",
+      "https://github.com/FarlandGame/Visual-Animation-Tutorial/blob/main/assets/persian-cover.jpg"
+    ],
+    "credit": "Visual Animation Tutorial. Persian edition by Bardiya Alizadeh. Publisher cover and authorized example page."
+  },
+  "book-page.webp": {
+    "width": 709,
+    "height": 1000,
+    "bytes": 36422,
+    "source": [
+      "https://github.com/FarlandGame/Visual-Animation-Tutorial/blob/main/assets/sample-posing.jpg"
+    ],
+    "credit": "Authorized preview from Visual Animation Tutorial by Bardiya Alizadeh."
+  },
+  "music.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 200240,
+    "source": [
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/covers/times-wheel-turns-back.png",
+      "https://github.com/FarlandGame/Music-Portfolio/blob/main/covers/come-rain.png"
+    ],
+    "credit": "Farland_game, AI-assisted Japanese and Persian tracks and creator-supplied cover artwork."
+  },
+  "personal.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 50248,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-057.jpg",
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-085.jpg"
+    ],
+    "credit": "Creator-supplied personal archive. Studio photograph in the self-designed brand shirt and the family cake celebrating the first book print run."
+  },
+  "powerpoint.webp": {
+    "width": 1200,
+    "height": 675,
+    "bytes": 117834,
+    "source": [
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/assets/powerpoint/knowledge-english-2/slide-01.jpg"
+    ],
+    "credit": "The Value of Knowledge. Presentation by Bardiya and Armiya Alizadeh."
+  },
+  "phone.webp": {
+    "width": 640,
+    "height": 356,
+    "bytes": 15282,
+    "source": [
+      "https://github.com/FarlandGame/Animation-Portfolio/blob/main/history/phone-era/media/stills/phone-06.jpg"
+    ],
+    "credit": "Farland_game, still from early Stick Nodes school animation, film 06."
+  },
+  "manhunt.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 22024,
+    "source": [
+      "https://github.com/FarlandGame/Vexland_Manhunt/blob/main/assets/portfolio-sticker.svg"
+    ],
+    "credit": "Vexland_Manhunt. Plugin co-created by Bardiya Alizadeh and Ali / Alivexor. Original project compass artwork."
+  },
+  "goldbrain.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 17178,
+    "source": [
+      "https://github.com/FarlandGame/GoldBrain/blob/main/frontend/branding/goldbrain_brand_logo.png"
+    ],
+    "credit": "GoldBrain by Bardiya and Armiya Alizadeh. Archival application branding."
+  },
+  "autoclicker.webp": {
+    "width": 1200,
+    "height": 750,
+    "bytes": 24968,
+    "source": [
+      "https://github.com/FarlandGame/Farland_autcliker/blob/main/preview.png"
+    ],
+    "credit": "Farland_game, original Farland Auto Clicker application preview."
+  }
+}
