@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "works": [
+    {
+      "id": "motion-timing-desk",
+      "type": "tool",
+      "display": true,
+      "status": "published",
+      "title": {
+        "fa": "میز زمان‌بندی حرکت",
+        "en": "Motion Timing Desk",
+        "ja": "モーション・タイミング",
+        "ru": "Студия движения"
+      },
+      "summary": {
+        "fa": "فاصلهٔ فریم‌ها را روی یک مسیر مقایسه کن، حرکت را پخش کن و نمودار آن را به‌صورت PNG بگیر.",
+        "en": "Compare frame spacing along one path, play the motion and export a PNG spacing sheet.",
+        "ja": "ひとつの軌道でコマの間隔を比較し、動きを再生して軌道図を保存できます。",
+        "ru": "Сравните интервалы между кадрами на одной траектории и сохраните схему движения."
+      },
+      "alt": {
+        "fa": "مسیر سبزرنگ حرکت و نمودار بنفش زمان‌بندی",
+        "en": "Mint motion path and violet timing curve",
+        "ja": "緑の軌道と紫の補間曲線",
+        "ru": "Мятная траектория и фиолетовый график времени"
+      },
+      "role": {
+        "fa": "به سفارش بردیا برای استودیوی فارلند گیم، پیاده‌سازی با Codex",
+        "en": "Commissioned by Bardiya for Farland_game and implemented with Codex",
+        "ja": "バルディヤの依頼で Farland_game 向けに Codex で実装",
+        "ru": "Разработано с Codex по заказу Бардии для Farland_game"
+      },
+      "collaborators": [],
+      "preview": "dist/lab/motion-timing-desk/preview.webp",
+      "page": "dist/lab/motion-timing-desk/index.html",
+      "play": {
+        "fa": "https://farlandgame.github.io/lab/motion-timing-desk/?lang=fa",
+        "en": "https://farlandgame.github.io/lab/motion-timing-desk/?lang=en",
+        "ja": "https://farlandgame.github.io/lab/motion-timing-desk/?lang=ja",
+        "ru": "https://farlandgame.github.io/lab/motion-timing-desk/?lang=ru"
+      },
+      "published": "2026-11-30",
+      "related": []
+    },
+    {
+      "id": "frame-grade",
+      "type": "tool",
+      "display": true,
+      "status": "published",
+      "title": {
+        "fa": "میز رنگ فریم",
+        "en": "Frame Grade",
+        "ja": "フレーム・カラー",
+        "ru": "Цветокоррекция кадра"
+      },
+      "summary": {
+        "fa": "نور، دما و اشباع یک عکس را تنظیم کن. پیش و پس از تغییر را کنار هم ببین و خروجی PNG بگیر.",
+        "en": "Grade a still by exposure, temperature and saturation. Compare the original and export the result.",
+        "ja": "写真の露出、色温度、彩度を調整して元画像と比較し、PNGで保存できます。",
+        "ru": "Настройте экспозицию, температуру и насыщенность фотографии. Сравните с исходником и сохраните PNG."
+      },
+      "alt": {
+        "fa": "ابزار مقایسهٔ رنگ روی تصویر شخصیت‌های THE APEX",
+        "en": "Before-and-after color monitor displaying THE APEX artwork",
+        "ja": "THE APEXの画像を表示した色比較モニター",
+        "ru": "Сравнение цветокоррекции на иллюстрации THE APEX"
+      },
+      "role": {
+        "fa": "به سفارش بردیا برای استودیوی فارلند گیم، پیاده‌سازی با Codex",
+        "en": "Commissioned by Bardiya for Farland_game and implemented with Codex",
+        "ja": "バルディヤの依頼で Farland_game 向けに Codex で実装",
+        "ru": "Разработано с Codex по заказу Бардии для Farland_game"
+      },
+      "collaborators": [],
+      "preview": "dist/lab/frame-grade/preview.webp",
+      "page": "dist/lab/frame-grade/index.html",
+      "play": {
+        "fa": "https://farlandgame.github.io/lab/frame-grade/?lang=fa",
+        "en": "https://farlandgame.github.io/lab/frame-grade/?lang=en",
+        "ja": "https://farlandgame.github.io/lab/frame-grade/?lang=ja",
+        "ru": "https://farlandgame.github.io/lab/frame-grade/?lang=ru"
+      },
+      "published": "2026-11-30",
+      "related": []
+    }
+  ]
+}

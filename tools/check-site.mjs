@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { posix } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { Script, runInNewContext } from 'node:vm';
 
 const root = new URL('../dist/', import.meta.url);
@@ -49,6 +51,7 @@ const html = await read('index.html');
 for (const match of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) checkRef('index.html', match[1]);
 for (const name of files.keys()) {
   if (name.endsWith('.js')) new Script(await read(name), { filename: name });
+  if (name.endsWith('.mjs')) execFileSync(process.execPath, ['--check', fileURLToPath(new URL(name, root))]);
   if (name.endsWith('.css')) {
     for (const match of (await read(name)).matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)/g)) {
       checkRef(name, match[1] ?? match[2] ?? match[3]);

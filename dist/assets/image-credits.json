@@ -204,5 +204,35 @@
       "https://github.com/FarlandGame/Music-Portfolio/blob/main/audio/times-wheel-turns-back.mp3"
     ],
     "credit": "Bardiya Alizadeh / Farland_game. Original released recording created with an AI-assisted workflow including Suno."
+  },
+  "journal-atelier.webp": {
+    "width": 720,
+    "height": 1082,
+    "bytes": 46614,
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-008.png"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game, black-and-white studio portrait, public crop."
+  },
+  "journal-self-edit.webp": {
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/videos/personal-video-01.mp4"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Personal video edit 01; poster is a frame from the same film.",
+    "bytes": 20530
+  },
+  "journal-self-edit.mp4": {
+    "source": [
+      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/videos/personal-video-01.mp4"
+    ],
+    "credit": "Bardiya Alizadeh / Farland_game. Personal video edit 01; poster is a frame from the same film.",
+    "bytes": 2509879
+  },
+  "lab-ict.webp": {
+    "source": [
+      "https://github.com/FarlandGame/Office-Portfolio/blob/main/docs/projects/ict-module-02/cover.webp"
+    ],
+    "credit": "ICT Module 02 classroom edition. See the presentation for creator, team and illustration credits.",
+    "bytes": 158252
   }
 }

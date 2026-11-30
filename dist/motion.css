@@ -2,15 +2,58 @@
 .site-header{position:sticky;top:0;background:#180e25f6}.hero,.work-gallery,.screening,.archive,.about,#journal,.listening,footer{scroll-margin-top:76px}
 .site-header::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;transform-origin:left;transform:scaleX(var(--read,0));background:linear-gradient(90deg,#b18cff,#f58bc7,#ee5974,#cefc80);pointer-events:none}
 #site-nav a[aria-current=location]::after{transform:none}
+.projection-layers{position:absolute;z-index:-1;pointer-events:none;inset:0;overflow:hidden;direction:ltr}
+.opening-glyph{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-12deg);width:clamp(280px,41vw,660px);height:auto;opacity:.21}
+.opening-glyph path{stroke:#e9a1d7;stroke-linejoin:bevel;stroke-width:.16}
+.projection-edge{position:absolute;width:35%;height:190%;left:42%;top:-35%;transform:rotate(28deg);border-left:1px solid #ffbedd20;background:linear-gradient(90deg,#ed99dc08,transparent 12%);pointer-events:none}
+.light-splice{position:absolute;top:-75%;bottom:-75%;width:7%;left:-20%;opacity:0;transform:skew(-31deg);background:linear-gradient(90deg,transparent,#fdc2e718 35%,#f8c9ea7a 72%,#ddd6ff6b 74%,transparent 76%);border-right:1px solid #ffc3f24a}
+.frame-contact{position:relative;isolation:isolate;background:#1d1226;color:#fff1fa;border-block:1px solid #8a5c8880;overflow:hidden}
+.frame-contact::before,.frame-contact::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:0;right:0;height:3px;background:repeating-linear-gradient(90deg,#dcc5d543 0 9px,transparent 9px 19px);opacity:.72}
+.frame-contact::before{top:3px}.frame-contact::after{bottom:3px}
+.frame-contact-inner{width:min(calc(100% - clamp(36px,8.5vw,144px)),1320px);margin:auto;display:flex;align-items:center;gap:clamp(12px,2.3vw,42px);padding-block:11px}
+.frame-contact a{color:inherit;text-decoration:none}
+.frame-title{flex:none;display:grid;gap:3px;padding-block:4px}
+.frame-title>span{font:650 .76rem/1.3 var(--font,system-ui),sans-serif;color:#e1c3dc}
+.frame-title>b{font:720 clamp(21px,2.3vw,33px)/.95 BarlowC,"Arial Narrow",sans-serif;color:#f4c2e0;letter-spacing:-.025em}
+.frame-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,.8vw,14px);min-width:0;flex:1}
+.frame-cut{min-width:0;position:relative;display:grid;grid-template-columns:minmax(32px,.75fr) minmax(0,1fr);align-items:center;gap:clamp(5px,.65vw,10px);background:linear-gradient(105deg,#3e2b48,#33253d);border:1px solid #795677;border-radius:3px;padding:3px;line-height:1.12;isolation:isolate;overflow:hidden}
+.frame-cut>div{display:block;min-width:0;overflow:hidden;border-radius:1px;background:#d79d39}
+.frame-cut img{display:block;width:100%;height:clamp(38px,4.15vw,61px);object-fit:cover;object-position:50% 40%}
+.frame-cut>span{min-width:0;display:grid;gap:5px;text-align:start;color:#ffecfb}
+.frame-cut b{font:620 clamp(11px,.92vw,15px)/1.13 system-ui,sans-serif}
+.frame-cut small{color:#e8b7d3;font:500 clamp(9px,.75vw,12px)/1 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.frame-cut:hover,.frame-cut:focus-visible{border-color:#ffb4dd;background:#4c3152}
+.frame-title:focus-visible,.frame-cut:focus-visible{outline:2px solid #d8f69d;outline-offset:-2px}
+@media(scripting:enabled){.hero:has(.hero-actions a[href*="work/apex/"]){padding-bottom:clamp(72px,calc(4.15vw + 32px),93px)}.frame-contact{position:absolute;inset:auto 0 0;}}
 @media(prefers-reduced-motion:no-preference){
- [data-studio-motion=on] .hero-name,[data-studio-motion=on] .hero-wordmark>span,[data-studio-motion=on] .hero-alias,[data-studio-motion=on] .hero-details{animation:opening-title .8s cubic-bezier(.16,1,.3,1) backwards}
- [data-studio-motion=on] .hero-wordmark>em{animation:opening-stage .94s cubic-bezier(.16,1,.3,1) .08s backwards}
- [data-studio-motion=on] .hero-details{animation-delay:.16s}
- [data-studio-motion=on] #case-dialog[open]{animation:case-in .27s ease-out}
- [data-studio-motion=on] .archive-item img{transition:transform .25s}
- [data-studio-motion=on] .archive-item:hover img{transform:scale(1.035) rotate(-1deg)}
+ [data-studio-motion=on] .hero-wordmark>span{animation:title-exposure .96s cubic-bezier(.13,.9,.2,1) backwards}
+ [data-studio-motion=on] .hero-wordmark>em{animation:opening-stage 1.16s cubic-bezier(.15,.92,.25,1) .12s backwards}
+ [data-studio-motion=on] .hero-name,[data-studio-motion=on] .hero-details,[data-studio-motion=on] .hero-alias{animation:opening-caption .92s cubic-bezier(.16,1,.3,1) .12s backwards}
+ [data-studio-motion=on] .opening-glyph{animation:draw-camera-logo 2.3s cubic-bezier(.16,.73,.28,1) both}
+ [data-studio-motion=on] .opening-glyph path{stroke-dasharray:1;animation:ink-camera-logo 1.75s cubic-bezier(.2,.62,.25,1) both}
+ [data-studio-motion=on] .light-splice{animation:light-cut 1.72s cubic-bezier(.31,.72,.32,1) .08s both}
+ [data-studio-motion=on] .ident-core::after{animation:focus-ring 1.56s cubic-bezier(.2,.76,.28,1) both}
+ [data-studio-motion=on] .frame-cut{animation:load-contact-sheet .8s cubic-bezier(.18,.86,.22,1) calc(.21s + var(--frame)*.095s) backwards}
+ [data-studio-motion=on] .frame-cut img{transition:transform .45s cubic-bezier(.15,.8,.2,1),filter .45s}
+ [data-studio-motion=on] .frame-cut:is(:hover,:focus-visible) img{transform:scale(1.15);filter:saturate(1.15)}
+ [data-studio-motion=on] #case-dialog[open]{animation:case-in .3s ease-out}
 }
-@keyframes opening-title{from{opacity:.75;transform:translateY(15px)}to{opacity:1;transform:none}}
-@keyframes opening-stage{from{opacity:.76;transform:translateY(16px) skewX(-14deg)}to{opacity:1;transform:skewX(-8deg)}}
+@keyframes title-exposure{from{opacity:.71;transform:translate(-.09em,.07em) scaleX(.94);filter:drop-shadow(6px 0 #ec61ac60)}to{opacity:1;transform:none;filter:none}}
+@keyframes opening-stage{from{opacity:.62;transform:translate(.16em,.11em) skewX(-18deg)}to{opacity:1;transform:skewX(-8deg)}}
+@keyframes opening-caption{from{opacity:.7;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes draw-camera-logo{0%{opacity:.07;transform:translate(-50%,-50%) scale(1.32) rotate(-20deg)}35%{opacity:.77}100%{opacity:.21;transform:translate(-50%,-50%) rotate(-12deg)}}
+@keyframes ink-camera-logo{0%{stroke-dashoffset:1;stroke-width:.36}100%{stroke-dashoffset:0;stroke-width:.16}}
+@keyframes light-cut{0%{opacity:0;transform:translateX(0) skew(-31deg)}18%{opacity:1}100%{opacity:0;transform:translateX(1860%) skew(-31deg)}}
+@keyframes focus-ring{0%{opacity:.23;transform:scale(1.25);border-color:#f4dcff}60%{opacity:.85}100%{opacity:1;transform:none}}
+@keyframes load-contact-sheet{from{opacity:.65;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @keyframes case-in{from{opacity:.72;transform:translateY(11px) scale(.983)}to{opacity:1;transform:none}}
-@media(max-width:700px){.motion-switch{width:34px;height:34px}.hero,.work-gallery,.screening,.archive,.about,#journal,.listening,footer{scroll-margin-top:64px}}
+@media(max-width:880px){.frame-contact-inner{width:calc(100% - 26px);gap:12px}.frame-cut{grid-template-columns:minmax(28px,.62fr) minmax(0,1fr)}.frame-cut small{font-size:9px}}
+@media(max-width:700px){.motion-switch{width:34px;height:34px}.hero,.work-gallery,.screening,.archive,.about,#journal,.listening,footer{scroll-margin-top:64px}
+ .hero-inner>.hero-heading{grid-row:1}.hero-inner>#identity-stage{grid-row:2}.hero-inner>.hero-details{grid-row:3}
+ .opening-glyph{width:77vw;left:60%;top:42%}.frame-contact-inner{width:100%;gap:0;padding:9px 0}.frame-title{padding-inline:10px;max-width:98px}.frame-title>span{font-size:10px}.frame-title>b{font-size:19px}
+ .frame-track{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#7e5b7d #26182e;padding:2px 6px;overscroll-behavior-x:contain}
+ .frame-cut{flex:0 0 94px;display:block;height:51px;scroll-snap-align:start;border-color:#90735f;padding:0}.frame-cut>div,.frame-cut img{width:100%;height:100%}
+ .frame-cut>span{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#1a0a21eb 68%);padding:12px 4px 4px;display:block;pointer-events:none}.frame-cut b{font:600 10px/1.05 system-ui,sans-serif;text-shadow:0 1px 3px #100714}.frame-cut small{display:none}
+}
+@media(scripting:enabled) and (max-width:700px){.hero:has(.hero-actions a[href*="work/apex/"]){padding-bottom:80px}}
+@media print{.motion-switch,.projection-layers,.frame-contact{display:none}.hero:has(.hero-actions a[href*="work/apex/"]){padding-bottom:0}}

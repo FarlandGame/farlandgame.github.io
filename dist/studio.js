@@ -44,6 +44,21 @@ if(window.STUDIO_PRERENDER){
  window.studioOpening=code=>opening(code,true)+'</main>';
  return;
 }
+function labShelf(lang){
+ const labels={
+  fa:['میزهای کار استودیو','میز زمان‌بندی حرکت','پخش فریم‌ها و بررسی مسیر حرکت','میز رنگ فریم','مقایسهٔ رنگ عکس و خروجی PNG','ارائهٔ پودمان ۲','۲۲ صحنهٔ تعاملی · فارسی و انگلیسی'],
+  en:['Studio workbenches','Motion Timing Desk','Play the frames and explore their spacing','Frame Grade','Compare color grades and export a PNG','ICT · Module 02','22 interactive scenes · Persian and English'],
+  ja:['スタジオのワークベンチ','モーション・タイミング','動きを再生してコマの間隔を比較','フレーム・カラー','色調を比較して PNG を保存','ICT 第2モジュール','22のシーン・ペルシア語と英語'],
+  ru:['Мастерская студии','Студия движения','Воспроизведение и интервалы между кадрами','Цветокоррекция кадра','Сравнение цвета и экспорт PNG','ИКТ · Модуль 2','22 интерактивные сцены · персидский и английский']
+ }[lang];
+ const edition=lang==='fa'?'fa':'en';
+ const cards=[
+ ['https://farlandgame.github.io/Office-Portfolio/projects/ict-module-02/?lang='+edition,'assets/lab-ict.webp',labels[5],labels[6]],
+ ['lab/motion-timing-desk/?lang='+lang,'lab/motion-timing-desk/preview.webp',labels[1],labels[2]],
+ ['lab/frame-grade/?lang='+lang,'lab/frame-grade/preview.webp',labels[3],labels[4]]
+ ];
+ return '<section id="labs" class="area lab-shelf"><h2>'+labels[0]+'</h2><div>'+cards.map(([url,image,title,summary])=>'<a href="'+url+'"><img loading="lazy" width="640" height="360" src="'+image+'" alt=""><h3>'+title+'</h3><p>'+summary+'</p></a>').join('')+'</div></section>';
+}
 function render(){
  const currentSong=document.querySelector("#listening audio");
  const songState=currentSong?{index:Number(currentSong.dataset.track),time:currentSong.currentTime,playing:!currentSong.paused && !currentSong.ended}:null;
@@ -53,10 +68,11 @@ function render(){
  const content=`${opening(lang)}
  <section id="work" class="work-gallery"><div id="work-wall"></div></section>
  <section id="updates" class="news-strip" hidden><div class="area news-inner"><h2>${esc(ui.latest)}</h2><ol></ol></div></section>
+ ${labShelf(lang)}
  <div id="journal"></div>
  <section class="screening" id="screening"><div class="area"><p class="kicker"><i></i>THE APEX</p><h2>${ui.screen}</h2><div id="cut-room"></div><a class="screening-case button ghost" href="work/apex/${lang}/#screening">${icon('play')}${esc(ui.behindApex)}</a></div></section>
  <section id="listening" class="listening"><div id="listening-room" class="area"></div></section>
- <section class="area archive" id="archive"><div class="section-head"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.archive}</h2></div><p>${ui.archiveDesc}</p></div><div class="archive-toolbar"><label class="search">${icon('search')}<input id="search-box" type="search" aria-label="${ui.search}" placeholder="${ui.placeholder}"></label><label class="archive-status"><span>${ui.statusLabel}</span><select id="archive-status"><option value="all">${ui.anyStatus}</option>${Object.entries(ui.statuses).map(([key,value])=>`<option value="${key}">${esc(value)}</option>`).join('')}</select></label></div><div class="filters" role="group" id="archive-types" aria-label="${ui.archive}"></div><div class="archive-feedback"><span id="archive-count" aria-live="polite"></span><button class="text-btn" type="button" id="archive-reset" hidden>${ui.clear}</button></div><div class="archive-grid" id="archive-grid"></div><button class="archive-go" type="button" id="archive-more" hidden>${ui.showMore}</button>
+ <section class="area archive" id="archive">${window.FarlandWall.heading('h2',lang,ui)}${window.FarlandWall.controls(lang,ui,[])}<div class="archive-feedback"><span id="archive-count" aria-live="polite"></span><button class="text-btn" type="button" id="archive-reset" hidden>${ui.clear}</button></div><div class="archive-grid" id="archive-grid"></div><div class="wall-actions"><button class="archive-go" type="button" id="archive-more" hidden>${ui.showMore}</button><a id="archive-full" class="wall-full" href="/archive/${lang}/">${window.FarlandWall.edition[lang].full} <span aria-hidden="true">↗</span></a></div>
  <details class="repositories"><summary>${ui.repos}</summary><div>${repos.map(r=>`<a href="${esc(r.url)}" dir="ltr">${esc(r.name)}</a>`).join('')}</div></details></section>
  <section id="about" class="about"><div class="area about-layout"><figure>${img('portrait-editorial.webp',ui.aboutCaption)}<figcaption>${ui.aboutCaption}</figcaption></figure><div><p class="kicker"><i></i>FARLAND_GAME</p><h2>${ui.aboutTitle}</h2><p>${ui.aboutBody}</p><blockquote class="signature" lang="en" dir="ltr">${signature}</blockquote><div class="about-links"><a href="#journal">${icon('camera')}${ui.storyLink}</a><a href="${home}/FarlandGame/blob/main/docs/credentials/README.${lang}.md">${icon('book')}${ui.credLink}</a></div></div></div></section></main>
  <footer id="contact"><div class="area"><div class="contact-row"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.contactTitle}</h2></div><div class="email-line"><a href="mailto:${contact}" dir="ltr">${contact}</a><button class="circle" data-copy aria-label="${ui.copy}" title="${ui.copy}">${icon('copy')}</button><small role="status" id="copy-status"></small></div></div><div class="footer-tail"><span dir="ltr">© Bardiya Alizadeh · Farland_game</span><div><a href="${home}">GitHub</a><a href="https://www.youtube.com/@Farland_animation">YouTube</a><a href="https://www.instagram.com/farland_game/">Instagram</a><a href="${journal}links/?lang=${lang}">${ui.links}</a></div><a href="#top">${ui.backTop}</a></div></div></footer><dialog id="case-dialog" aria-labelledby="case-title"></dialog>`;

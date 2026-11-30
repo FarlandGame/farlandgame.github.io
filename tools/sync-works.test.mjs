@@ -27,8 +27,10 @@ test('existing subject repository gains one item, repeat, rename, invalid media,
  }
  try{
    assert.equal((await publish()).length,0);
+   sample.play={fa:'https://farlandgame.github.io/lab/demo/?lang=fa'};
    entries=[sample];const first=await publish();assert.equal(first.length,1);
    const path=join(dir,'item/studio-fixture/fa/index.html'),index=join(dir,'archive/fa/index.html');
+   assert.match(await readFile(path,'utf8'),/hreflang="fa" href="https:\/\/farlandgame\.github\.io\/lab\/demo\/\?lang=fa"/);
    assert.match(await readFile(path,'utf8'),/اثر آزمایشی/);
    assert.equal((await readFile(index,'utf8')).split('href="/item/studio-fixture/fa/"').length-1,1);
    const second=await publish();assert.deepEqual(second,first);
@@ -65,12 +67,12 @@ test('an existing ID can only be updated or withdrawn by its own subject reposit
 });
 test('editorial metadata is escaped as text, with local document paths and stable portable IDs',async()=>{
  const repo=repository('Studio-Drawings',[]);
- for(const field of [{preview:'/cover.png'},{page:'../other.md'},{page:'https://github.com/other/doc.md'},{page:'source.zip'},{id:'nul'},{id:null},{title:{fa:{}}},{created:'2026-02-30'}]){
+ for(const field of [{preview:'/cover.png'},{page:'../other.md'},{page:'https://github.com/other/doc.md'},{page:'source.zip'},{play:{en:'https://example.org/offsite/'}},{id:'nul'},{id:null},{title:{fa:{}}},{created:'2026-02-30'}]){
    assert.throws(()=>descriptors(repo,{version:1,works:[{...specimen,...field}]},new Set()));
  }
  const temp=await mkdtemp(join(tmpdir(),'farland-text-fixture-'));
  try{
-  const {works}=await reconcile([repository('Studio-Drawings',[{...specimen,title:{en:'Lights <3 & shadows'}}])],[]);
+  const {works}=await reconcile([repository('Studio-Drawings',[{...specimen,title:{en:'Lights <3 & shadows'},play:{en:'https://farlandgame.github.io/lab/demo/'}}])],[]);
   await writeFile(join(temp,'works-index.js'),encode(works));
   await buildItems(temp);
   const html=await readFile(join(temp,'item/light-study/en/index.html'),'utf8');

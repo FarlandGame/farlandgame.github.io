@@ -45,6 +45,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/sync-works.mjs
+      - name: Prepare catalogue image previews
+        if: steps.prepare.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/portfolio-images"
+          "$RUNNER_TEMP/portfolio-images/bin/pip" install --disable-pip-version-check 'Pillow==12.3.0'
+          "$RUNNER_TEMP/portfolio-images/bin/python" tools/build-archive-images.py
       - name: Exercise catalogue ingestion
         run: node --test tools/sync-works.test.mjs
       - name: Build accessible project pages

@@ -1,195 +1,231 @@
 (() => {
   'use strict';
-
-  const copy = {
-    fa: ['صدا', 'موسیقی و صدای دکمه‌ها', 'پخش صدا در این مرورگر در دسترس نیست.'],
-    en: ['Sound', 'Music and interaction sounds', 'Audio is unavailable in this browser.'],
-    ja: ['サウンド', 'BGMと操作音', 'このブラウザーでは音声を再生できません。'],
-    ru: ['Звук', 'Музыка и звуки интерфейса', 'В этом браузере звук недоступен.']
+  const messages = {
+    fa: ['صدا', 'تنظیم صدای استودیو', 'موسیقی زمینه', 'صدای دکمه‌ها', 'بلندی صدا', 'صدای استودیو در این مرورگر در دسترس نیست.', 'تلاش دوباره برای پخش موسیقی'],
+    en: ['Sound', 'Studio sound settings', 'Background music', 'Interaction sounds', 'Volume', 'Studio audio is unavailable in this browser.', 'Retry the music'],
+    ja: ['音', 'スタジオのサウンド設定', '背景音楽', '操作音', '音量', 'このブラウザーでは音声を再生できません。', '音楽を再読み込み'],
+    ru: ['Звук', 'Настройки звука', 'Фоновая музыка', 'Звуки интерфейса', 'Громкость', 'Браузер не поддерживает звук студии.', 'Загрузить музыку ещё раз']
   };
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  // A six-bar score in D major. Close voicings let the inner notes move by step.
-  const score = [
-    { chord: [38, 54, 57, 61], melody: [69, 66] },
-    { chord: [35, 54, 57, 62], melody: [66, 64] },
-    { chord: [31, 54, 59, 62], melody: [62, 69] },
-    { chord: [33, 52, 57, 59], melody: [64, 61] },
-    { chord: [40, 55, 59, 62], melody: [67, 66] },
-    { chord: [33, 52, 57, 61], melody: [64, 62] }
-  ];
-  const beat = 60 / 62;
-  const barLength = beat * 8;
-  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
-  let ctx, master, dry, tapped, toneFilter;
-  let enabled = false, failed = false, button, label, lang = 'fa';
-  let nextBar = 0, bar = 0, interval = 0, suspendTimer = 0, revision = 0;
-  let lastCue = -100;
-
-  function showState() {
-    if (!button) return;
-    const words = copy[lang] || copy.en;
-    const unavailable = !Audio || failed;
-    button.disabled = unavailable;
-    button.setAttribute('aria-pressed', String(enabled && !unavailable));
-    button.setAttribute('aria-label', words[1]);
-    button.title = unavailable ? words[2] : words[1];
-    label.textContent = words[0];
+  const scoreURL = new URL('assets/studio-score.mjs', document.currentScript.src).href;
+  const AudioEngine = window.AudioContext || window.webkitAudioContext;
+  const settingsKey = 'farland-mix-v1';
+  function settings() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(settingsKey) || '{}'); } catch { saved = {}; }
+    return {music:saved?.music !== false, effects:saved?.effects !== false, volume:Number.isFinite(saved?.volume) ? Math.max(0, Math.min(1, saved.volume)) : .48};
   }
 
-  function makeInstrument() {
-    ctx = new Audio({ latencyHint: 'interactive' });
-    master = ctx.createGain();
-    master.gain.value = 0;
-    master.connect(ctx.destination);
-    toneFilter = ctx.createBiquadFilter();
-    toneFilter.type = 'lowpass';
-    toneFilter.frequency.value = 1160;
-    toneFilter.Q.value = 0.45;
-    toneFilter.connect(master);
-    dry = ctx.createGain();
-    dry.connect(master);
-    tapped = ctx.createGain();
-    tapped.connect(dry);
-    // Two soft reflections, without feedback. The room fades even on rapid clicks.
-    for (const [delaySeconds, gain] of [[beat * 0.28, 0.19], [beat * 0.56, 0.09]]) {
-      const delay = ctx.createDelay(1), tail = ctx.createGain();
-      const cutoff = ctx.createBiquadFilter();
-      delay.delayTime.value = delaySeconds;
-      cutoff.type = 'lowpass';
-      cutoff.frequency.value = 1200;
-      tail.gain.value = gain;
-      tapped.connect(delay).connect(cutoff).connect(tail).connect(master);
-    }
+  let prefs = settings();
+  let context, master, scoreLevel, buffer, source, loading, streamError = false;
+  let origin = 0, offset = 0, active = false, foreground = true, lastHover = -1, lastTap = -1;
+  let ui, words = messages.fa, switchButton, panel, musicBox, fxBox, volumeSlider, retry, rowLabels;
+  // Only carry the playhead between pages in the same tab.
+  try { offset = Math.max(0, Number(sessionStorage.getItem('farland-playhead')) || 0); } catch {}
+  function save() {
+    try { localStorage.setItem(settingsKey, JSON.stringify(prefs)); } catch {}
   }
-
-  function voice(midi, start, duration, peak, attack, wave, pan, bus, cents = 0) {
-    const osc = ctx.createOscillator(), env = ctx.createGain();
-    const stereo = ctx.createStereoPanner?.();
-    osc.type = wave;
-    osc.frequency.value = hz(midi);
-    osc.detune.value = cents;
-    env.gain.setValueAtTime(0.00001, start);
-    env.gain.exponentialRampToValueAtTime(peak, start + attack);
-    env.gain.exponentialRampToValueAtTime(0.00001, start + duration);
-    osc.connect(env);
-    if (stereo) {
-      stereo.pan.value = pan;
-      env.connect(stereo).connect(bus);
-    } else {
-      env.connect(bus);
-    }
-    osc.start(start);
-    osc.stop(start + duration + 0.03);
-    osc.onended = () => { osc.disconnect(); env.disconnect(); stereo?.disconnect(); };
+  function mediaPlaying() {
+    return Array.from(document.querySelectorAll('video,audio')).some(el => !el.paused && !el.ended && !el.error);
   }
-
-  function schedule() {
-    const now = ctx.currentTime;
-    if (nextBar > now + 0.32) return;
-    const start = Math.max(now + 0.04, nextBar);
-    const { chord, melody } = score[bar % score.length];
-    const pans = [0, -0.45, 0.3, 0.52];
-    chord.forEach((note, i) => {
-      voice(note, start + i * 0.075, barLength + 2, i === 0 ? 0.095 : 0.047,
-        i === 0 ? 0.85 : 1.55, i === 1 ? 'triangle' : 'sine', pans[i], toneFilter, [-1, 2, -3, 1][i]);
+  function mayPlay() {
+    return active && !document.hidden && foreground && !mediaPlaying();
+  }
+  function show() {
+    if (!ui) return;
+    const sounding = Boolean(source && context?.state === 'running' && prefs.volume > 0);
+    ui.dataset.playing = String(sounding);
+    switchButton.disabled = !AudioEngine;
+    switchButton.setAttribute('aria-label', words[1]);
+    switchButton.title = AudioEngine ? words[1] : words[5];
+    ui.querySelector('.studio-sound-label').textContent = words[0];
+    panel.setAttribute('aria-label', words[1]);
+    [musicBox, fxBox].forEach((box,i) => {
+      box.checked = i === 0 ? prefs.music : prefs.effects;
+      rowLabels[i].textContent = words[i+2];
     });
-    voice(melody[0], start + beat * 2.5, 2.4, 0.061, 0.025, 'sine', -0.23, tapped);
-    voice(melody[1], start + beat * (bar % 2 === 0 ? 5.5 : 6.25), 2.9, 0.042, 0.055, 'sine', 0.28, tapped);
-    nextBar = start + barLength;
-    bar++;
+    rowLabels[2].textContent = words[4];
+    volumeSlider.value = String(Math.round(100 * prefs.volume));
+    retry.hidden = !streamError || !prefs.music;
+    retry.textContent = words[6];
   }
 
-  function playingMedia() {
-    return Array.from(document.querySelectorAll('video,audio')).some(media =>
-      !media.paused && !media.ended && !media.error);
+  function stopScore() {
+    if (!source) return;
+    offset = (offset + context.currentTime - origin) % buffer.duration;
+    const last = source;
+    source = null;
+    const now = context.currentTime;
+    const tail = last.fade;
+    tail.gain.cancelScheduledValues(now);
+    tail.gain.setTargetAtTime(0, now, .012);
+    last.stop(now + .065);
+    last.onended = () => { last.disconnect(); tail.disconnect(); };
   }
-
-  function mayPlay() { return enabled && !document.hidden && !playingMedia(); }
-
-  function sync(playOpeningCue) {
-    showState();
-    if (!ctx) return;
-    const current = ++revision;
-    clearTimeout(suspendTimer);
-    if (mayPlay()) {
-      ctx.resume().then(() => {
-        if (revision !== current || ctx.state !== 'running' || !mayPlay()) return;
-        master.gain.setTargetAtTime(0.66, ctx.currentTime, 0.095);
-        schedule();
-        if (!interval) interval = setInterval(schedule, 220);
-        if (playOpeningCue === true) cue('open');
-      }).catch(() => {
-        if (current === revision) { enabled = false; showState(); }
-      });
-    } else {
-      clearInterval(interval);
-      interval = 0;
-      master.gain.setTargetAtTime(0, ctx.currentTime, 0.022);
-      const suspend = () => {
-        if (revision === current && ctx.state === 'running') ctx.suspend().catch(() => {});
-      };
-      if (document.hidden) suspend(); else suspendTimer = setTimeout(suspend, 125);
+  function startScore() {
+    if (source || !buffer || !prefs.music || !mayPlay() || context.state !== 'running') return;
+    source = context.createBufferSource();
+    const fade = context.createGain();
+    source.fade = fade;
+    source.buffer = buffer;
+    source.loop = true;
+    fade.gain.setValueAtTime(.001, context.currentTime);
+    fade.gain.setTargetAtTime(1, context.currentTime, .11);
+    source.connect(fade).connect(scoreLevel);
+    offset %= buffer.duration;
+    origin = context.currentTime;
+    source.start(origin,offset);
+    show();
+  }
+  function ensureScore() {
+    if (buffer) { startScore(); return; }
+    if (loading || streamError) return;
+    loading = import(scoreURL).then(module => context.decodeAudioData(module.default())).then(audio => {
+      buffer = audio;
+      startScore();
+    }).catch(() => { streamError = true; }).finally(() => { loading = null; show(); });
+  }
+  function refresh() {
+    if (!context) { show(); return; }
+    master.gain.setTargetAtTime(prefs.volume, context.currentTime, .035);
+    if (!mayPlay() || !prefs.music || prefs.volume === 0) stopScore();
+    if (mayPlay() && (prefs.effects || prefs.music) && prefs.volume > 0) {
+      context.resume().then(() => {
+        if (prefs.music && mayPlay() && prefs.volume > 0) ensureScore();
+      }).catch(() => {});
+    } else if (document.hidden || !foreground) {
+      context.suspend().catch(() => {});
     }
+    show();
   }
+  function unlock(event) {
+    if (!event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
+    if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
+    if (!context) {
+      try {
+        context = new AudioEngine({latencyHint:'interactive'});
+        master = context.createGain();
+        master.gain.value = prefs.volume;
+        scoreLevel = context.createGain(); scoreLevel.gain.value = 1;
+        scoreLevel.connect(master);
+        const limiter = context.createDynamicsCompressor();
+        limiter.threshold.value = -12; limiter.ratio.value = 3;
+        master.connect(limiter).connect(context.destination);
+      } catch { return; }
+    }
+    if (active && context.state === 'running') return;
+    const first = !active;
+    active = true;
+    refresh();
+    const mediaIntent = event.target?.closest?.('video,audio,.deck-play,[data-track],.cutroom-play');
+    if (first && !mediaIntent) context.resume().then(() => cue('entrance')).catch(() => {});
+  }
+  const gestures = ['pointerup','keydown','click'];
+  for (const name of gestures) document.addEventListener(name,unlock,true);
 
+  // Each gesture has a short interval and a different envelope. Hover is deliberately quiet.
+  const cues = {
+    entrance:[[69,0,.37],[72,.10,.40],[79,.22,.72]],
+    open:[[64,0,.15],[72,.059,.33]], close:[[74,0,.14],[67,.054,.19]],
+    select:[[72,0,.13],[76,.07,.27]], tap:[[67,0,.135]], hover:[[83,0,.13]]
+  };
   function cue(kind) {
-    if (!ctx || ctx.state !== 'running' || !mayPlay()) return;
-    const start = ctx.currentTime + 0.008;
-    if (start - lastCue < 0.08) return;
-    lastCue = start;
-    const notes = { open: [66, 73], close: [69, 62], select: [69, 71], tap: [69] }[kind];
-    notes.forEach((note, i) => {
-      voice(note, start + i * 0.078, i ? 0.38 : 0.22, i ? 0.054 : 0.067, 0.008,
-        'sine', i ? 0.18 : -0.13, tapped);
+    if (!prefs.effects || !context || context.state !== 'running' || !mayPlay() || prefs.volume === 0) return;
+    const now = context.currentTime;
+    if (kind === 'hover') {
+      if (now-lastHover < .34 || now-lastTap < .18) return;
+      lastHover=now;
+    } else {
+      if (now-lastTap < .045 && kind !== 'entrance') return;
+      lastTap=now;
+    }
+    const peaks = {entrance:.18,open:.19,close:.16,select:.15,tap:.12,hover:.032};
+    cues[kind].forEach(([note,delay,duration],i) => {
+      const start=now+delay+.004, hz=440 * 2 ** ((note-69)/12);
+      const env=context.createGain(), osc=context.createOscillator(), overtone=context.createOscillator(), high=context.createGain();
+      osc.type = kind === 'tap' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(hz * (kind === 'tap'?1.45:1.008),start);
+      osc.frequency.exponentialRampToValueAtTime(hz,start+.029);
+      overtone.frequency.value=hz*(i%2?3.005:2.012);high.gain.value=.14;
+      env.gain.setValueAtTime(.00001,start);env.gain.exponentialRampToValueAtTime(peaks[kind],start+.009);env.gain.exponentialRampToValueAtTime(.00001,start+duration);
+      osc.connect(env);overtone.connect(high).connect(env);env.connect(master);
+      osc.start(start);overtone.start(start);osc.stop(start+duration+.008);overtone.stop(start+duration+.008);
+      osc.onended=()=>{osc.disconnect();overtone.disconnect();high.disconnect();env.disconnect();};
     });
   }
-
-  document.addEventListener('click', event => {
-    const el = event.target.closest?.('button, a, summary');
-    if (!el || el === button || el.matches(':disabled, [aria-disabled="true"]')) return;
-    if (el.matches('[data-project], summary, [href="#screening"]')) cue('open');
-    else if (el.matches('[data-close]')) cue('close');
-    else if (el.matches('[data-filter], [data-photo], .cutroom-shot')) cue('select');
-    else cue('tap');
-  }, true);
-  document.addEventListener('change', event => { if (event.target.matches?.('select')) cue('select'); }, true);
-  document.addEventListener('visibilitychange', sync);
-  for (const event of ['play','playing','pause','ended','emptied','error']) {
-    document.addEventListener(event, e => { if (e.target instanceof HTMLMediaElement) sync(); }, true);
+  const controls = 'button,a[href],summary,select,input[type=checkbox]';
+  document.addEventListener('pointerover', e => {
+    if(e.pointerType !== 'mouse' || !matchMedia('(hover:hover)').matches) return;
+    const el=e.target.closest?.(controls);
+    if(el && !el.contains(e.relatedTarget) && !el.disabled) cue('hover');
+  },true);
+  document.addEventListener('click', e => {
+    const el=e.target.closest?.(controls);
+    if (panel && !panel.hidden && !ui.contains(e.target)) closePanel(false);
+    if (!el || el.disabled || el.matches('.deck-play,[data-track]')) return;
+    let kind='tap';
+    if(el.matches('[data-close],.ident-close,.journal-close')) kind='close';
+    else if(el.matches('[aria-haspopup],a.button,summary,.ident-portrait,[data-frame]')) kind='open';
+    else if(el.matches('[data-ident],[data-filter],[data-shot],[data-mode]')) kind='select';
+    cue(kind);
+  },true);
+  document.addEventListener('change', e=>{if(e.target.matches?.('select'))cue('select');});
+  window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}});
+  document.addEventListener('visibilitychange', refresh);
+  for (const name of ['play','playing','pause','ended','emptied','error']) {
+    document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);
   }
-  window.addEventListener('pageshow', sync);
-  window.addEventListener('pagehide', () => {
-    revision++;
-    clearInterval(interval);
-    clearTimeout(suspendTimer);
-    interval = 0;
-    if (ctx?.state === 'running') ctx.suspend().catch(() => {});
+  window.addEventListener('pagehide',()=>{
+    foreground=false;stopScore();try { sessionStorage.setItem('farland-playhead',String(offset)); } catch {}
+    refresh();
   });
+  window.addEventListener('pageshow',()=>{foreground=true;refresh();});
 
-  window.mountStudioSound = (element, language) => {
-    if (!element) return;
-    lang = language;
-    if (!button) {
-      button = document.createElement('button');
-      button.className = 'studio-sound';
-      button.type = 'button';
-      const meter = document.createElement('span');
-      meter.className = 'studio-sound-bars';
-      meter.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < 5; i++) meter.append(document.createElement('i'));
-      label = document.createElement('span');
-      label.className = 'studio-sound-label';
-      button.append(meter, label);
-      button.addEventListener('click', () => {
-        if (!ctx) {
-          try { makeInstrument(); }
-          catch { failed = true; showState(); return; }
-        }
-        enabled = !enabled;
-        sync(enabled);
-      });
-    }
-    element.replaceChildren(button);
-    sync();
+  function closePanel(focus) {
+    if (!panel || panel.hidden) return;
+    panel.hidden=true;switchButton.setAttribute('aria-expanded','false');
+    if (focus) switchButton.focus();
+  }
+  function buildMixer() {
+    ui=document.createElement('div');ui.className='studio-mix';
+    ui.innerHTML=`<button type="button" class="studio-sound" aria-expanded="false" aria-controls="studio-mix-panel"><span class="studio-sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="studio-sound-label"></span></button>
+      <div id="studio-mix-panel" class="studio-mix-panel" role="group" hidden>
+       <label class="mix-toggle"><span></span><input type="checkbox" data-channel="music"></label>
+       <label class="mix-toggle"><span></span><input type="checkbox" data-channel="effects"></label>
+       <label class="mix-volume"><span></span><input type="range" min="0" max="100" step="1" dir="ltr"></label>
+       <button type="button" class="mix-retry" hidden></button></div>`;
+    panel=ui.querySelector('.studio-mix-panel');switchButton=ui.querySelector('.studio-sound');
+    rowLabels=Array.from(panel.querySelectorAll('label span'));
+    musicBox=panel.querySelector('[data-channel=music]');fxBox=panel.querySelector('[data-channel=effects]');
+    volumeSlider=panel.querySelector('input[type=range]');retry=panel.querySelector('.mix-retry');
+    retry.addEventListener('click',e=>{streamError=false;unlock(e);refresh();});
+    switchButton.addEventListener('click',()=>{
+      if (!panel.hidden) {closePanel(true);return;}
+      panel.hidden=false;switchButton.setAttribute('aria-expanded','true');
+      // Anchor to the viewport so the popover also fits on a 320px phone.
+      const rect=switchButton.getBoundingClientRect();
+      const width=panel.offsetWidth;
+      panel.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left+rect.width/2-width/2))+'px';
+      const corner=Boolean(ui.closest('.sound-corner'));
+      panel.style.top=corner?'auto':rect.bottom+8+'px';
+      panel.style.bottom=corner?innerHeight-rect.top+8+'px':'auto';
+      musicBox.focus({preventScroll:true});
+    });
+    panel.addEventListener('input',e=>{
+      prefs={music:musicBox.checked,effects:fxBox.checked,volume:Number(volumeSlider.value)/100};
+      save();unlock(e);refresh();
+    });
+    ui.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closePanel(true);}});
+    ui.addEventListener('focusout',e=>{if(!ui.contains(e.relatedTarget))closePanel(false);});
+    window.addEventListener('resize',()=>closePanel(false));
+  }
+  window.mountStudioSound=(host,language)=>{
+    if(!host)return;
+    words=messages[language]||messages.en;
+    if(!ui)buildMixer();
+    closePanel(false);host.replaceChildren(ui);refresh();
   };
+  if (!document.getElementById('studio') && document.body) {
+    const host=document.createElement('div');host.className='sound-corner';
+    document.body.append(host);window.mountStudioSound(host,document.documentElement.lang);
+  }
 })();

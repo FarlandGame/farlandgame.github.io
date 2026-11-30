@@ -6,17 +6,11 @@
     music:'music', manhunt:'game', goldbrain:'app', phone:'animation', personal:'collection', autoclicker:'tool'
   };
   const projectStates = {rokhdesk:'published', nova:'study', book:'published', powerpoint:'published', music:'published', manhunt:'published', goldbrain:'archived', phone:'archived', autoclicker:'published'};
-  const aliases = {rokhdesk:'RokhDesk رخ‌دسک رخ به رخ رخ‌به‌رخ',manhunt:'Vexland_Manhunt وکسلند منهانت',nova:'NOVA TECH نوا تک',apex:'THE APEX دیپکس',phone:'Stick Nodes StickNodes استیک نودز',autoclicker:'Farland_autcliker auto clicker اتو کلیکر',goldbrain:'GoldBrain گلد برین'};
-  const glyphs = {app:'▤',book:'▥',office:'▦',game:'◇',music:'♪',animation:'▷',video:'▸',artwork:'◈',photo:'◎',source:'{ }',credential:'✧',tool:'⌘',collection:'▦'};
-  const languages = {fa:'فارسی',en:'English',ja:'日本語',ru:'Русский'};
+  const wall=window.FarlandWall;
   function display(value, lang) {
     if(typeof value==='string') return {value,language:lang};
     const language = [lang,'en','fa','ja','ru'].find(key=>typeof value?.[key]==='string' && value[key].trim());
     return {value:value?.[language] || '',language};
-  }
-  function normalize(text) {
-    return String(text || '').normalize('NFKD').toLowerCase().replace(/ي|ى/g,'ی')
-      .replace(/ك/g,'ک').replace(/[\p{M}\p{P}\p{Z}\u200c\u200d]/gu,'');
   }
   function getRecords() {
     const records=new Map();
@@ -33,12 +27,18 @@
       const existing=records.get(path);
       records.set(path, existing ? {...r,...existing,status:r.status || existing.status} : {...r,path});
     }
-    return [...records.values()];
+    return wall.order([...records.values()]);
   }
 
   window.mountDiscovery = function mountDiscovery(lang,remember) {
     const ui=window.STUDIO_LANGUAGE[lang], esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    let all=getRecords();
+    const standalone=document.body.classList.contains('archive-edition');
+    const records=()=>standalone?wall.order(window.STUDIO_WORKS||[]):getRecords();
+    let all=records();
+    const paged=standalone?document.querySelector('.wall-pages'):null;
+    const fullLink=document.getElementById('archive-full');
+    const pageStart=standalone?Number(document.getElementById('archive-grid').dataset.start||0):0;
+    const batch=standalone?24:12;
     const href=r=>esc(r.path.replace('{lang}',lang));
     const title=r=>{
       const tr=display(r.title,lang);
@@ -52,57 +52,69 @@
     const filters=document.getElementById('archive-types');
     const count=document.getElementById('archive-count');
     let index=[];
+    const controls=document.querySelector('[data-controls]');
+    if(controls)controls.hidden=false;
     function rebuild() {
-      all=getRecords();
-      const usedTypes=new Set(all.map(r=>r.type));
+      all=records();
+      if(!standalone){
+        const mark=document.querySelector('#archive .wall-mark');
+        if(mark)mark.innerHTML=wall.sleeves(all);
+      }
+      const counts=new Map();
+      for(const r of all)counts.set(r.type,1+(counts.get(r.type)||0));
+      const number=new Intl.NumberFormat(lang);
       const focused=filters.contains(document.activeElement) ? document.activeElement.dataset.filter : null;
-      filters.innerHTML=['all',...Object.keys(ui.types).filter(key=>usedTypes.has(key))].map(key=>
-        '<button type="button" data-filter="'+key+'">'+esc(ui.types[key]||ui.all)+'</button>').join('');
+      filters.innerHTML=['all',...Object.keys(ui.types).filter(key=>counts.has(key))].map(key=>
+        '<button type="button" data-filter="'+key+'">'+esc(ui.types[key]||ui.all)+' <span>'+number.format(key==='all'?all.length:counts.get(key))+'</span></button>').join('');
       if(focused) filters.querySelector('[data-filter="'+focused+'"]')?.focus({preventScroll:true});
-      index=all.map(r=>({
-        record:r, haystack:[
-          r.id,...Object.values(r.title||{}),...Object.values(r.summary||{}),...(r.tech||[]),
-          aliases[r.id],ui.types[r.type],ui.statuses[r.status],...(r.collaborators||[]).map(x=>typeof x==='string'?x:x.name)
-        ].filter(Boolean).map(normalize).join(' ')
-      }));
+      index=all.map(record=>({record,haystack:wall.searchable(record,ui)}));
     }
     input.value=remember.query;
     status.value=remember.status;
-    function card(r) {
-      const tr=display(r.title,lang);
-      const label=ui.types[r.type] || ui.types.collection;
-      const state=ui.statuses[r.status];
-      const fallback=tr.language && tr.language!==lang ? ' · '+esc(ui.partial)+' <bdi lang="'+tr.language+'">'+esc(languages[tr.language])+'</bdi>' : '';
-      const lead=r.cover?'<img src="'+esc(r.cover)+'" alt="" loading="lazy" decoding="async" width="108" height="66">':'<span class="archive-symbol" data-kind="'+esc(r.type)+'" aria-hidden="true">'+esc(glyphs[r.type]||'▦')+'</span>';
-      return '<a class="archive-item" href="'+href(r)+'">'+lead+'<div><small>'+esc(label)+(state?' · '+esc(state):'')+fallback+'</small><h3>'+title(r)+'</h3></div><span class="item-arrow" aria-hidden="true">↗</span></a>';
-    }
     function redraw(focusNext=false) {
-      const tokens=remember.query.trim().split(/\s+/u).map(normalize).filter(Boolean);
+      const tokens=remember.query.trim().split(/\s+/u).map(wall.normalize).filter(Boolean);
       const matches=index.filter(({record,haystack})=>
         (remember.type==='all'||record.type===remember.type) && (remember.status==='all'||record.status===remember.status) &&
         tokens.every(term=>haystack.includes(term))
       ).map(x=>x.record);
       const previous=grid.children.length;
-      grid.innerHTML=matches.length?matches.slice(0,remember.limit).map(card).join(''):'<p class="no-results">'+esc(ui.none)+'</p>';
+      const filtered=remember.type!=='all'||remember.status!=='all'||!!remember.query.trim();
+      const start=standalone && !filtered?pageStart:0;
+      grid.innerHTML=matches.length?matches.slice(start,start+remember.limit).map(r=>wall.card(r,lang,ui)).join(''):'<p class="no-results">'+esc(ui.none)+'</p>';
       count.textContent=new Intl.NumberFormat(lang).format(matches.length)+' '+ui.results;
-      more.hidden=remember.limit>=matches.length;
+      more.hidden=(standalone && !filtered)||remember.limit>=matches.length;
+      if(paged)paged.hidden=filtered;
+      if(fullLink)fullLink.href=wall.paramURL(lang,remember);
+      if(standalone){
+        const url=new URL(location.href);
+        for(const [key,value] of [['q',remember.query.trim()],['type',remember.type],['status',remember.status]]){
+          if(value && value!=='all')url.searchParams.set(key,value);else url.searchParams.delete(key);
+        }
+        if(url.href!==location.href)history.replaceState(history.state,'',url);
+        for(const link of document.querySelectorAll('.static-languages a')) {
+          const target=new URL(link.href);
+          target.search=url.search;
+          link.href=target.href;
+        }
+      }
       reset.hidden=remember.type==='all' && remember.status==='all' && !remember.query;
       for(const b of filters.children) b.setAttribute('aria-pressed',String(b.dataset.filter===remember.type));
       if(focusNext)grid.children[previous]?.focus();
     }
     filters.addEventListener('click',event=>{
       const button=event.target.closest('[data-filter]');
-      if(button){remember.type=button.dataset.filter;remember.limit=12;redraw()}
+      if(button){remember.type=button.dataset.filter;remember.limit=batch;redraw()}
     });
-    input.addEventListener('input',()=>{remember.query=input.value;remember.limit=12;redraw()});
-    status.addEventListener('change',()=>{remember.status=status.value;remember.limit=12;redraw()});
-    more.addEventListener('click',()=>{remember.limit+=12;redraw(true)});
+    input.addEventListener('input',()=>{remember.query=input.value;remember.limit=batch;redraw()});
+    status.addEventListener('change',()=>{remember.status=status.value;remember.limit=batch;redraw()});
+    more.addEventListener('click',()=>{remember.limit+=batch;redraw(true)});
     reset.addEventListener('click',()=>{
-      Object.assign(remember,{query:'',type:'all',status:'all',limit:12});
+      Object.assign(remember,{query:'',type:'all',status:'all',limit:batch});
       input.value='';status.value='all';redraw();input.focus();
     });
     function headlines() {
       const news=document.getElementById('updates');
+      if(!news)return;
       const latest=all.filter(r=>/^\d{4}-\d\d-\d\d/.test(r.updated || r.published || ''))
         .sort((a,b)=>String(b.updated || b.published).localeCompare(String(a.updated || a.published))||a.id.localeCompare(b.id)).slice(0,3);
       news.hidden=latest.length===0;
@@ -122,4 +134,8 @@
     if(!window.STUDIO_WORKS) window.addEventListener('studio:index-ready',refresh,{once:true});
 
   };
+  if(document.body.classList.contains('archive-edition') && window.STUDIO_WORKS){
+    const lang=document.documentElement.lang,ui=window.STUDIO_LANGUAGE[lang],params=new URLSearchParams(location.search);
+    window.mountDiscovery(lang,{query:params.get('q')||'',type:Object.hasOwn(ui.types,params.get('type'))?params.get('type'):'all',status:Object.hasOwn(ui.statuses,params.get('status'))?params.get('status'):'all',limit:24});
+  }
 })();

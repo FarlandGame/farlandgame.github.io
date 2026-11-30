@@ -37,9 +37,9 @@
       body:l('برای یک ادیت ویدیویی از خودم، چند تصویر با فتوشاپ و هوش مصنوعی برای اشکان محمدعلی‌پور ساختم. از بینشان این یکی را بیشتر دوست دارم؛ حس کمیک دارد.','I made a set of images with Photoshop and AI for my friend Ashkan Mohammad Alipour to use in a video edit of me. This is my favourite from that set because it feels like a page from a comic.','友人のアシュカン・モハンマド・アリプールが僕の映像を編集するために、PhotoshopとAIで何枚か画像を作りました。中でもコミックのページのようなこの一枚が気に入っています。','Я сделал несколько изображений в Photoshop и с помощью ИИ для видеомонтажа моего друга Ашкана Мохаммада Алипура. Из этой серии мне больше всего нравится кадр, похожий на страницу комикса.'),
     },
     {
-      id:'085', asset:'brand-shirt', type:'portraits', visual:'brand',
-      title:l('لوگوی کانالم روی پیراهنم','Wearing my own design','自分のデザインを着て','В футболке своего дизайна'),
-      body:l('لوگوی کانالم را روی پیراهنی که خودم طراحی کرده بودم چاپ کردم و با همان پیراهن به آتلیه رفتم. بعدها همین عکس در نسخهٔ فارسی کتابم هم چاپ شد.','I put my channel logo on a T-shirt I designed and wore it for a studio portrait. The same photograph later appeared in the Persian edition of my book.','自分でデザインしたシャツにチャンネルのロゴをプリントして、写真館で撮りました。後にこの写真は僕の本のペルシャ語版にも載りました。','Я напечатал логотип канала на футболке своего дизайна и пришёл в ней в фотостудию. Этот же снимок позже попал в персидское издание моей книги.'),
+      id:'008', asset:'atelier', type:'portraits', visual:'brand',
+      title:l('کت‌وشلوار آتلیه','The studio suit','写真館のスーツ','Костюм из фотостудии'),
+      body:l('این عکس سیاه‌وسفید را در آتلیه گرفتم. همیشه دلم یک کت‌وشلوار می‌خواست. برای این عکس، کت‌وشلوار آتلیه را پوشیدم و عینک آفتابی زدم.','I always wanted a suit. For this black-and-white studio portrait, I borrowed one at the studio and wore sunglasses.','ずっとスーツに憧れていました。この白黒のポートレートでは、写真館で借りたスーツにサングラスを合わせました。','Я всегда хотел костюм. Для этого чёрно-белого портрета я надел костюм из фотостудии и тёмные очки.'),
     },
     {
       id:'057', asset:'book-cake', type:'milestones', visual:'cake',
@@ -52,9 +52,9 @@
       body:l('برای قرارداد همکاری THE APEX به دیدن علی دهقان‌نژاد، همان Alivexor، رفتم. با هم وسط پارک نشستیم و شیرموز خوردیم. حالا او بهترین دوست و همکار من است.','I met Ali Dehghan-Nejad, known as Alivexor, for our THE APEX collaboration agreement. We sat on a park bench and drank banana milk. Today he’s my best friend and collaborator.','THE APEXの共同制作の契約で、Alivexorことアリ・デフガンネジャドに会いに行きました。公園のベンチで一緒にバナナミルクを飲んだ日の記念です。今では親友であり制作仲間です。','Я встретился с Али Дехган-Нежадом, известным как Alivexor, чтобы оформить наше сотрудничество по THE APEX. Мы сидели на скамейке в парке и пили банановое молоко. Сегодня он мой лучший друг и соавтор.'),
     },
     {
-      id:'video-09', asset:'book-film', type:'films', visual:'award', duration:'0:31',
-      title:l('وقتی اسمم را خواندند','When they called my name','名前を呼ばれた瞬間','Когда прозвучало моё имя'),
-      body:l('ارمیا لحظه‌ای را ضبط کرد که برای کتابم لوح تقدیر گرفتم. از آن روز هم خوشحالی به یاد دارم، هم دلخوری. این فیلم یادگار قدم‌هایم تا جلوی سالن است.','Armiya filmed the moment I was called up to receive a certificate for my book. I have mixed feelings about that day. The film keeps that short walk to the front of the room.','本の表彰で名前を呼ばれたところをアルミヤが撮ってくれました。あの日は嬉しさも複雑な気持ちもありました。この映像には会場の前まで歩いた時間が残っています。','Армия снял момент, когда меня позвали получить грамоту за книгу. В тот день я испытывал и радость, и огорчение. На видео остался короткий путь к передней части зала.'),
+      id:'video-01', asset:'self-edit', type:'films', visual:'award', duration:'0:26',
+      title:l('جلوی دوربین، پشت تدوین','On camera and in the edit','カメラの前でも、編集でも','В кадре и за монтажом'),
+      body:l('یکی از اولین ادیت‌هایی است که از خودم ساختم. هم جلوی دوربین بودم و هم پشت تدوین. وسط ویدیو، تصویر روزمره جایش را به کت‌وشلوار، نوشته‌های قرمز و کات‌های سریع می‌دهد.','One of my early self-portrait edits. I was both the subject and the editor. Halfway through, the everyday footage cuts to suits, red lettering and quick cuts.','初期のセルフポートレート映像です。出演も編集も自分で担当しました。途中から日常の映像がスーツ姿、赤い文字、素早いカットへと変わります。','Один из моих ранних автопортретов. Я сам снялся и смонтировал ролик. В середине повседневные кадры сменяются костюмами, красными надписями и быстрыми склейками.'),
     },
   ];
   const icons={

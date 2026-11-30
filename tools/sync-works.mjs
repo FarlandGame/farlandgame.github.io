@@ -50,7 +50,14 @@ export function descriptors(repo,data,withdrawals){
       assert(sourcePath(r.page)&&/\.(md|html?)$/i.test(r.page),'Page must be a repository-relative public document');
       assert(sourcePath(r.preview)&&/\.(png|jpe?g|webp|avif)$/i.test(r.preview),'Preview must be a public image');
       assert(!r.related||Array.isArray(r.related)&&r.related.every(validID),'Invalid related ID');
-      results.push(newRecord(r.id,type,repo,{status:r.status,title:r.title,summary:r.summary,role:r.role,collaborators:r.collaborators,alt:r.alt,media:repo.raw(r.preview),source:repo.blob(r.page),created:date(r.created),published:date(r.published),updated:date(r.updated),related:r.related||[]}));
+      if (r.play) {
+        localized(r.play,'play');
+        for (const url of Object.values(r.play)) {
+          approvedURL(url);
+          assert(new URL(url).origin==='https://farlandgame.github.io','Play links must belong to the studio Pages host');
+        }
+      }
+      results.push(newRecord(r.id,type,repo,{...(r.play?{play:r.play}:{}),status:r.status,title:r.title,summary:r.summary,role:r.role,collaborators:r.collaborators,alt:r.alt,media:repo.raw(r.preview),source:repo.blob(r.page),created:date(r.created),published:date(r.published),updated:date(r.updated),related:r.related||[]}));
     }catch(e){throw Error(repo.repo+' / '+r.id+': '+e.message);}
   }
   return results;
