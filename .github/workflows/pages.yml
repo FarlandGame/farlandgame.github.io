@@ -36,15 +36,23 @@ jobs:
         run: |
           if node tools/sync-github.mjs; then
             echo 'ready=true' >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_EVENT_NAME" == 'schedule' ]]; then
+          else
             echo '::warning::GitHub metadata is temporarily unavailable. Keeping the live deployment.'
             echo 'ready=false' >> "$GITHUB_OUTPUT"
-          else
-            echo '::warning::Using the repository snapshot included with this revision.'
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
           fi
+      - name: Reconcile upstream work catalogues
+        if: steps.prepare.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/sync-works.mjs
+      - name: Exercise catalogue ingestion
+        run: node --test tools/sync-works.test.mjs
       - name: Build accessible project pages
-        run: node tools/build-project-pages.mjs
+        run: |
+          node tools/build-project-pages.mjs
+          node tools/build-work-index.mjs
+          node tools/build-resume.mjs
+          node tools/build-home.mjs
       - name: Check static site
         run: node tools/check-site.mjs
       - name: Package website

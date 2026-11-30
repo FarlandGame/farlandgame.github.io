@@ -139,7 +139,7 @@
       stage.innerHTML=entry.duration?`<video controls playsinline preload="metadata" poster="${asset}.webp" aria-label="${entry.title[lang]}"><source src="${asset}.mp4" type="video/mp4"><a href="${asset}.mp4">${words('play')}</a></video>`:`<img alt="${entry.title[lang]}" src="${asset}.webp">`;
       prepareComparison(entry,asset);
       position.textContent=`${words(entry.duration?'film':'photo')} · ${numbers.format(active+1)} / ${numbers.format(visible.length)}`;
-      note.innerHTML=`<h3 id="journal-view-title">${entry.title[lang]}</h3><p>${entry.body[lang]}</p><a href="${evidence(entry.id)}">${words('story')}</a>`;
+      note.innerHTML=`<h3 id="journal-view-title">${entry.title[lang]}</h3><p>${entry.body[lang]}</p><a href="${evidence(entry.id)}">${words('story')}</a>${entry.id==='057' && (!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes('book')) ? `<a class="journal-related" href="work/book/${lang}/#sample">${window.STUDIO_LANGUAGE[lang].caseBook}</a>` : ''}`;
       if(!dlg.open){dlg.showModal();document.body.classList.add('journal-open')}
       dlg.scrollTop=0;
       if(entry.duration&&playOnOpen)stage.querySelector('video').play().catch(()=>{});

@@ -21,11 +21,11 @@ const photos=[
   tab:words('کت‌وشلوار','Red tie','スーツ','Костюм'),
   alt:words('نسخهٔ کت‌وشلواری پرترهٔ بردیا با کراوات قرمز','Bardiya’s suit variation of his portrait with a red tie','赤いネクタイとスーツを着たバルディヤのポートレート','Вариант портрета Бардии в костюме с красным галстуком'),
   note:words('بین نسخه‌های عکس پروفایلم، این یکی را از همه بیشتر دوست دارم.','Of the versions of my profile portrait, this one is my favourite.','プロフィール写真のバリエーションの中で、これがいちばんのお気に入りです。','Из всех вариантов моего портрета для профиля этот мне нравится больше всего.')},
- {id:'child',file:'identity-childhood.webp',path:'personal-025',tint:'#e8e4b7',
-  title:words('توی پیراهن بابا','In Dad’s shirt','父のシャツを着て','В папиной рубашке'),
+ {id:'child',file:'identity-child-sunglasses.jpg',path:'personal-061',tint:'#e8e4b7',
+  title:words('عینک آفتابیِ کودکی','My childhood sunglasses','幼い頃のサングラス','Мои детские очки'),
   tab:words('کودکی','Childhood','子ども時代','Детство'),
-  alt:words('بردیا نزدیک دو سالگی با پیراهن راه‌راه و بزرگ پدرش','Bardiya as a toddler in his father’s oversized striped shirt','幼いバルディヤが父の大きなストライプシャツを着ている','Маленький Бардия в просторной полосатой рубашке отца'),
-  note:words('اینجا هنوز دو سالم نشده بود. دوست داشتم پیراهن بزرگ بابا را بپوشم. سال‌ها بعد این عکس چاپی را با گوشی از روی آلبوم گرفتم.','I was nearly two and loved wearing my father’s oversized shirt. Years later I photographed this print in our album with my phone.','もうすぐ2歳の頃。父の大きなシャツを着るのが大好きでした。何年も経ってから、アルバムのこの写真をスマートフォンで撮りました。','Мне ещё не исполнилось двух, и я любил надевать большую папину рубашку. Спустя годы я переснял эту фотографию из семейного альбома на телефон.')},
+  alt:words('بردیا در کودکی با عینک آفتابی بزرگ و پیراهن سبز و نارنجی','Bardiya as a child wearing large sunglasses and a green and orange shirt','大きなサングラスと緑とオレンジのシャツを着た幼いバルディヤ','Маленький Бардия в больших тёмных очках и зелёно-оранжевой футболке'),
+  note:words('حدود یک تا دو ساله بودم. این تصویر را سال‌ها بعد از روی عکس آلبوم گرفتم.','I was about one or two. Years later I took this picture of the print in our family album.','1、2歳の頃の一枚です。何年も後に、家族のアルバムにある写真を撮り直しました。','Мне было около года или двух. Много лет спустя я переснял эту фотографию из семейного альбома.')},
  {id:'editorial',file:'portrait-editorial.webp',path:'personal-137',tint:'#f88283',
   title:words('از ژست تا تصویر','From pose to portrait','ポーズから作品へ','От позы до портрета'),
   tab:words('پرتره','Portrait','ポートレート','Портрет'),
@@ -41,21 +41,39 @@ const orbit=`<svg class="ident-orbits" viewBox="0 0 600 460" preserveAspectRatio
  <path class="ident-orbit-dash" d="M55 298C60 197 195 85 364 62c90-12 153-4 181 19"/>
  <path class="ident-spark" d="M484 50q-2 11-12 13 10 2 12 13 2-11 12-13-10-2-12-13Z"/>
  <path class="ident-spark tiny" d="M93 343q-1 7-8 8 7 2 8 9 1-7 8-9-7-1-8-8Z"/></svg>`;
+window.identityMarkup=function identityMarkup(lang,src=p=>'assets/'+p.file){
+ const l=k=>labels[k][lang],rtl=lang==='fa';
+ return `<section class="ident-atlas" data-photo="profile" aria-label="${l('album')}">
+   <div class="ident-scene">${orbit}<div class="ident-core"><div class="ident-sweep" aria-hidden="true"></div>
+   <button type="button" class="ident-portrait" aria-label="${l('enlarge')}"><img class="ident-live" src="${src(photos[0])}" alt="${photos[0].alt[lang]}" fetchpriority="high" decoding="async" width="460" height="460"><span class="ident-zoom">${expand}</span></button></div>
+   <button type="button" class="ident-memory"><img src="${src(photos[2])}" alt="" width="90" height="115"><span>${photos[2].tab[lang]}</span></button></div>
+   <div class="ident-legend"><span class="ident-caption" aria-live="polite">${photos[0].title[lang]}</span><span class="ident-track" aria-hidden="true"><i></i></span><span class="ident-index" dir="ltr">01 / 04</span></div>
+   <div class="ident-choices" role="group" aria-label="${l('album')}">${photos.map((p,i)=>`<button type="button" data-ident="${i}" aria-pressed="${i===0}" tabindex="${i===0?0:-1}" aria-label="${p.title[lang]}" title="${p.title[lang]}"><img src="${src(p)}" width="58" height="44" alt="" decoding="async"><span>${p.tab[lang]}</span></button>`).join('')}</div>
+   <dialog class="ident-dialog" aria-label="${l('album')}"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="${l('close')}" autofocus>${close}</button></div>
+   <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="${l('prev')}">${chevron(rtl?'right':'left')}</button><button type="button" class="ident-next" aria-label="${l('next')}">${chevron(rtl?'left':'right')}</button></div></div></dialog></section>`;
+};
 let chosen=0,dispose=()=>{};
 window.mountIdentity=function mountIdentity(host,locale='fa'){
  dispose();if(!host)return;
  const lang=Object.hasOwn(labels.album,locale)?locale:'en',rtl=lang==='fa';
  const l=k=>labels[k][lang],src=p=>new URL(p.file,assetBase).href;
  const signaler=new AbortController(),events={signal:signaler.signal};
- host.innerHTML=`<section class="ident-atlas" aria-label="${l('album')}">
-   <div class="ident-scene">${orbit}<div class="ident-core"><div class="ident-sweep" aria-hidden="true"></div>
-   <button type="button" class="ident-portrait" aria-label="${l('enlarge')}"><img class="ident-live" fetchpriority="high" decoding="async" width="460" height="460"><span class="ident-zoom">${expand}</span></button></div>
-   <button type="button" class="ident-memory"><img alt="" width="90" height="115"><span></span></button></div>
-   <div class="ident-legend"><span class="ident-caption" aria-live="polite"></span><span class="ident-track" aria-hidden="true"><i></i></span><span class="ident-index" dir="ltr"></span></div>
-   <div class="ident-choices" role="group" aria-label="${l('album')}">${photos.map((p,i)=>`<button type="button" data-ident="${i}" aria-label="${p.title[lang]}" title="${p.title[lang]}"><img src="${src(p)}" width="58" height="44" alt="" decoding="async"><span>${p.tab[lang]}</span></button>`).join('')}</div>
-   <dialog class="ident-dialog" aria-label="${l('album')}"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="${l('close')}" autofocus>${close}</button></div>
-   <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="${l('prev')}">${chevron(rtl?'right':'left')}</button><button type="button" class="ident-next" aria-label="${l('next')}">${chevron(rtl?'left':'right')}</button></div></div></dialog></section>`;
+ if(!host.querySelector('.ident-atlas')) host.innerHTML=window.identityMarkup(lang,src);
  const atlas=host.querySelector('.ident-atlas'),b=host.querySelector('.ident-portrait'),live=b.querySelector('.ident-live'),caption=host.querySelector('.ident-caption'),index=host.querySelector('.ident-index'),buttons=[...host.querySelectorAll('[data-ident]')],dlg=host.querySelector('.ident-dialog'),full=dlg.querySelector('.ident-full img'),reduced=window.matchMedia('(prefers-reduced-motion: reduce)'),canMove=()=>!reduced.matches&&document.documentElement.dataset.studioMotion!=='off';
+ // The first portrait was painted from static HTML. Localize its controls in place.
+ atlas.setAttribute('aria-label',l('album'));
+ host.querySelector('.ident-choices').setAttribute('aria-label',l('album'));
+ dlg.setAttribute('aria-label',l('album'));
+ for(const [selector,label] of [['.ident-close','close'],['.ident-prev','prev'],['.ident-next','next']]) {
+   const button=dlg.querySelector(selector);
+   button.setAttribute('aria-label',l(label));
+   if(label!=='close') button.innerHTML=chevron((label==='prev')===rtl?'right':'left');
+ }
+ buttons.forEach((button,i)=>{
+   button.querySelector('span').textContent=photos[i].tab[lang];
+   button.setAttribute('aria-label',photos[i].title[lang]);
+   button.title=photos[i].title[lang];
+ });
  const updateFull=()=>{
   const p=photos[chosen];full.src=src(p);full.alt=p.alt[lang];
   dlg.querySelector('.ident-view-title').textContent=p.title[lang];dlg.querySelector('.ident-view-foot p').textContent=p.note[lang];
@@ -66,10 +84,10 @@ window.mountIdentity=function mountIdentity(host,locale='fa'){
  let running=null;
  function select(next,animated=true){
   const prev=chosen;chosen=(next+photos.length)%photos.length;const p=photos[chosen];atlas.dataset.photo=p.id;atlas.style.setProperty('--ident-tint',p.tint);
-  live.src=src(p);live.alt=p.alt[lang];b.setAttribute('aria-label',l('enlarge')+' · '+p.title[lang]);caption.textContent=p.title[lang];
+  if(live.src!==src(p))live.src=src(p);live.alt=p.alt[lang];b.setAttribute('aria-label',l('enlarge')+' · '+p.title[lang]);caption.textContent=p.title[lang];
   index.textContent=String(chosen+1).padStart(2,'0')+' / '+String(photos.length).padStart(2,'0');
   const companion=photos[chosen===2?0:2];
-  memoryImg.src=src(companion);memoryTitle.textContent=chosen===2?photos[0].tab[lang]:words('قبل از دو سالگی','Before I was two','2歳になる前','До двух лет')[lang];
+  if(memoryImg.src!==src(companion))memoryImg.src=src(companion);memoryTitle.textContent=chosen===2?photos[0].tab[lang]:photos[2].tab[lang];
   memory.setAttribute('aria-label',companion.title[lang]);memory.dataset.companion=companion.id;
   buttons.forEach((btn,i)=>{btn.setAttribute('aria-pressed',String(i===chosen));btn.tabIndex=i===chosen?0:-1});
   if(running)running.cancel();

@@ -28,7 +28,7 @@ function checkRef(source, raw) {
   if (/^(?:[a-z][\w+.-]*:|\/\/|#|\?)/i.test(raw)) return;
   const decoded = decodeURIComponent(raw.split(/[?#]/, 1)[0]);
   const relative = decoded.startsWith('/') ? decoded.slice(1) : posix.join(posix.dirname(source), decoded);
-  checkFile(posix.normalize(relative));
+  checkFile(posix.normalize(decoded.endsWith('/') ? posix.join(relative, 'index.html') : relative));
 }
 async function exportFrom(file, globalName) {
   const window = {};
@@ -54,7 +54,7 @@ for (const name of files.keys()) {
       checkRef(name, match[1] ?? match[2] ?? match[3]);
     }
   }
-  if (name.startsWith('work/') && name.endsWith('/index.html')) {
+  if (name.endsWith('/index.html')) {
     for (const match of (await read(name)).matchAll(/\b(?:href|src)="([^"]+)"/g)) checkRef(name, match[1]);
   }
 }

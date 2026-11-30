@@ -51,7 +51,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
   if (!host) return;
   if (previousDialog?.open) previousDialog.close();
   const ui = copy[locale] || copy.fa;
-  const projects = (window.PORTFOLIO_PROJECTS || []).slice(0,4);
+  const projects = (window.PORTFOLIO_PROJECTS || []).slice(0,4).filter(p=>!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id));
   const tr = value => typeof value === 'string' ? value : value?.[locale] ?? value?.en ?? '';
   const category = id => window.STUDIO_LANGUAGE?.[locale]?.[id] ?? id;
   let selected = Math.max(0, projects.findIndex(project => project.id === currentId));
@@ -96,6 +96,8 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
     currentId = p.id;
     if (!p.gallery?.length) currentView = 0;
     const art = sourceOf(p);
+    const {section,label} = {rokhdesk:{section:'demo',label:'caseRokh'},apex:{section:'screening',label:'caseApex'},book:{section:'sample',label:'caseBook'},nova:{section:'chart',label:'caseNova'}}[p.id] || {section:'',label:'caseStudy'};
+    const projectPath = 'work/' + p.id + '/' + locale + '/';
     const [accent,glow,shade] = colors[p.id] || colors.book;
     host.style.setProperty('--ex-tone',accent);
     host.style.setProperty('--ex-glow',glow);
@@ -117,7 +119,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
       <div class="ex-info-main"><span class="ex-kind">${escape(category(p.category))}</span>
       <h3>${escape(tr(p.title))}</h3><p>${escape(p.id === 'rokhdesk' ? ui.intro : tr(p.summary))}</p></div>
       <div class="ex-info-foot"><div class="ex-tech">${p.tech.map(tag => `<span dir="auto">${escape(tag)}</span>`).join('')}</div>
-      <a class="ex-case" href="#project/${encodeURIComponent(p.id)}" data-project="${escape(p.id)}">${icon('book')}${ui.case}</a></div>
+      <a class="ex-case" href="${projectPath}${section ? '#' + section : ''}">${icon(p.id==='apex' || p.id==='rokhdesk' ? 'expand' : 'book')}${escape(window.STUDIO_LANGUAGE[locale][label])}</a></div>
     </div>`;
     if (focusTab) tabs[index].focus({preventScroll:true});
   }

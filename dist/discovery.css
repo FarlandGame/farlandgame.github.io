@@ -1,0 +1,59 @@
+/* Editorial navigation, publication notes and the searchable source catalogue. */
+html:lang(fa) body { line-height: 1.72; }
+.hero-name { font-size: clamp(1.4rem, 2.45vw, 2.45rem); letter-spacing: -.025em; }
+.hero-details { padding-top: .3rem; }
+.hero-details .hero-intro { max-width: 48ch; margin: .85rem 0 1.2rem; }
+.hero-actions .button { min-height: 48px; }
+.news-strip { background: #eee2f4; color: #2c1c34; border-bottom: 1px solid #d3c2db; }
+.news-strip[hidden], #archive [hidden] { display: none; }
+.news-inner { padding: clamp(38px, 4.6vw, 78px) 0; }
+.news-inner h2 { font-size: clamp(1.65rem, 2.6vw, 2.85rem); line-height: 1.35; margin-bottom: 1rem; }
+.news-inner ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-block:1px solid #bb9dc5; }
+.news-inner li { min-width: 0; }
+.news-inner li+li { border-inline-start: 1px solid #c9b3d2; }
+.news-inner li a { height: 100%; position: relative; display: block; padding: 18px 18px 26px; transition: background .2s; }
+.news-inner li a:hover { background: #f5edf8; }
+.news-inner li a > div { color: #6c4c75; font-size: .875rem; }
+.news-inner li small { font-size: inherit; }
+.news-inner li strong { display: block; padding-inline-end: 24px; line-height: 1.55; margin-top: 5px; overflow-wrap: anywhere; }
+.news-inner li .item-arrow { position: absolute; inset-inline-end: 13px; bottom: 18px; }
+.item-arrow { font: 700 1.25rem/1.5 system-ui,sans-serif; color: #795382; display: inline-block; }
+[dir=rtl] .item-arrow { transform: scaleX(-1); }
+.archive-toolbar { justify-content: flex-start; flex-wrap: wrap; gap: 10px; }
+.archive-status { display: inline-flex; align-items: center; gap: 8px; color: #614969; }
+.archive-status select { border-radius: 20px; padding: 8px 14px; border: 1px solid #b4a2bf; background: var(--paper); }
+.archive-feedback { display: flex; align-items: center; gap: 16px; justify-content: space-between; min-height: 34px; }
+.archive-feedback button { font-weight: 650; }
+#archive .filters { margin-bottom: .6rem; }
+.archive-symbol { width: 108px; aspect-ratio: 1.65; flex: none; display: grid; place-items: center; font: 650 2rem/1 system-ui,sans-serif; background: #e5d8ee; color: #5c3d6e; border-radius: 5px; }
+.archive-symbol[data-kind=animation], .archive-symbol[data-kind=video] { background:#e7d5e0; color:#71334f; }
+.archive-symbol[data-kind=source], .archive-symbol[data-kind=app], .archive-symbol[data-kind=tool] { background:#d3e7df; color:#305a46; }
+.archive-symbol[data-kind=book], .archive-symbol[data-kind=credential] { background:#eadecc; color:#66482e; }
+#archive-more { margin: 22px auto 0; color: #45264e; }
+.screening-case { margin-top: 25px; }
+.journal-note .journal-related { margin-inline-start: 16px; }
+.screening { background: #18161d; }
+@media (max-width: 1060px) and (min-width:901px) { #site-nav { gap: 9px; } #site-nav a { font-size: .88rem; } }
+@media (max-width:700px) {
+  .hero-inner { padding-block: 25px 29px; gap: 10px; }
+  .hero-name { font-size: clamp(1.26rem, 5.4vw, 1.75rem); }
+  .hero-heading { grid-row:1; }
+  .hero-details { grid-row:2; width: 100%; padding-top: 0; }
+  #identity-stage { grid-row: 3; }
+  .hero-details .hero-intro { margin: .15rem 0 .85rem; font-size: 1rem; line-height: 1.7; }
+  .hero-actions { gap: 8px; }
+  .hero-actions .button { font-size: 1rem; }
+  #identity-stage .ident-atlas { max-width: 316px; }
+  #identity-stage .ident-scene { aspect-ratio: 1.64; }
+  #identity-stage .ident-core { width: 59%; }
+  #identity-stage .ident-memory { width: 19%; }
+  #identity-stage .ident-legend { margin-block: .35rem; }
+  #identity-stage .ident-choices button { height: 44px; }
+  .news-inner ol { grid-template-columns: 1fr; }
+  .news-inner li + li { border-inline-start: none; border-top: 1px solid #c9b3d2; }
+  .news-inner li a { padding: 13px 4px; }
+  .news-inner li .item-arrow { inset-inline-end: 4px; bottom: 15px; }
+  .archive-status { flex-wrap: wrap; }
+  .archive-symbol { width: 82px; }
+}
+@media (max-width:380px) { .hero-actions .button { padding-inline: 12px; min-height: 44px; gap: 5px; } }

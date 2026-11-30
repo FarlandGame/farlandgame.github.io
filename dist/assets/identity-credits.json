@@ -5,10 +5,6 @@
     "credit": "Bardiya Alizadeh / Farland_game. Public GitHub avatar, same portrait as personal-132. Original downloaded image bytes.",
     "sha256": "0d5c75f7094639d273513407bd7f7445795b77b0707c8c832d215e8d8ee1b2aa"
   },
-  "identity-childhood.webp": {
-    "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-025.jpg",
-    "credit": "Bardiya Alizadeh childhood album; original public phone photograph of the print, resized for viewing with its entire frame and original appearance."
-  },
   "portrait-suit.webp": {
     "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/variants/personal-132-suit.png",
     "credit": "Bardiya Alizadeh, favorite suit variant of profile portrait 132."
@@ -16,5 +12,10 @@
   "portrait-editorial.webp": {
     "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-137.jpg",
     "credit": "Bardiya Alizadeh / Farland_game, portrait made from a posed photograph, Blender, Photoshop and AI."
+  },
+  "identity-child-sunglasses.jpg": {
+    "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/personal-061.en.md",
+    "credit": "Bardiya Alizadeh / Farland_game. Original artist-supplied album photograph, published as provided.",
+    "sha256": "f9a3a64f8c075858fc8b9fc0b432c50c25012e8bec4c3c0d2e30365546467ab4"
   }
 }

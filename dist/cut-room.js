@@ -90,11 +90,11 @@
     intro.append(identity, format);
 
     const video = make('video', 'cutroom-video');
-    video.src = file('reel-apex.mp4');
     video.poster = file('reel-cover.webp');
     video.controls = true;
     video.playsInline = true;
-    video.preload = 'metadata';
+    video.preload = 'none';
+    video.src = file('reel-apex.mp4');
     video.width = 1280;
     video.height = 720;
     const error = make('p', 'cutroom-error');
@@ -141,6 +141,12 @@
     function mark(i) {
       if (current === i) return;
       current = i;
+      const continuation=host.closest('#screening')?.querySelector('.screening-case');
+      if(continuation) {
+        const target=new URL(continuation.href);
+        target.hash=i<0 ? 'screening' : 'shot-'+String(i+1);
+        continuation.href=target.href;
+      }
       each.forEach((button, n) => {
         if (n === i) button.setAttribute('aria-current', 'true');
         else button.removeAttribute('aria-current');
@@ -153,7 +159,7 @@
     }
     function seek(i) {
       pending = i;
-      if (!video.readyState) return;
+      if (!video.readyState) { mark(i); if (video.networkState!==HTMLMediaElement.NETWORK_LOADING) video.load(); return; }
       video.currentTime = shots[i].frame;
       mark(i);
       pending = null;

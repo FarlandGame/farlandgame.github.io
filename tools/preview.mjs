@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const base = fileURLToPath(new URL('../dist/', import.meta.url));
 const root = resolve(base);
 const port = Number(process.argv[2] || 4188);
-const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.mp4':'video/mp4','.mp3':'audio/mpeg','.woff2':'font/woff2','.vtt':'text/vtt; charset=utf-8','.ttf':'font/ttf','.txt':'text/plain; charset=utf-8','.xml':'application/xml'};
 createServer(async (req, res) => {
   try {
     if (!['GET','HEAD'].includes(req.method)) { res.writeHead(405, {Allow:'GET, HEAD'}).end(); return; }

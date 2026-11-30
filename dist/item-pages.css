@@ -1,0 +1,6 @@
+.static-project>h1{font-size:clamp(1.9rem,5vw,3.5rem);line-height:1.25;overflow-wrap:anywhere;margin:0 0 .42em}
+.item-intro,.static-project>p{font-size:1.05rem;line-height:1.8}
+.item-preview{background:#1c1821;text-align:center;border-radius:12px;margin:1.5rem 0;overflow:hidden}
+.item-preview img{display:block;margin:auto;width:auto;max-width:100%;height:auto;max-height:70vh;object-fit:contain}
+.item-dates{display:flex;gap:2em;flex-wrap:wrap}.item-dates dt,.source-language{color:var(--muted,#c6b7cd)}.item-dates dd{margin:0;direction:ltr;text-align:start}
+.item-related,.source-list{margin-block:2rem}.item-related a,.source-list a{text-decoration:underline;text-underline-offset:.22em}.source-list ul{padding-inline-start:1.25em;line-height:1.8}.static-languages a:focus-visible,.static-project a:focus-visible{outline:3px solid #ffa6dc;outline-offset:3px}

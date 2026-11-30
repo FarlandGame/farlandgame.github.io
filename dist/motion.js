@@ -18,9 +18,10 @@
    if(!ctx||!w||!h)return;
    ctx.clearRect(0,0,w,h);
    x+=(tx-x)*.13;y+=(ty-y)*.13;const sway=Math.sin(phase*.35);
+   const compact=w<768;
    // Bundles of Bézier curves share a spine. Their folding control points make a continuous animated ribbon.
    for(let band=0;band<2;band++){
-    const total=band?26:44,gradient=ctx.createLinearGradient(0,0,w,h*.4);
+    const total=compact?(band?9:18):(band?26:44),gradient=ctx.createLinearGradient(0,0,w,h*.4);
     if(!band){gradient.addColorStop(0,'#ab79ff');gradient.addColorStop(.30,'#834af3');gradient.addColorStop(.52,'#ff58b7');gradient.addColorStop(.78,'#f5688f');gradient.addColorStop(1,'#cf7aff')}
     else{gradient.addColorStop(0,'#caec93');gradient.addColorStop(.27,'#b88eff');gradient.addColorStop(.62,'#fa8ccf');gradient.addColorStop(1,'#a797ea')}
     ctx.strokeStyle=gradient;
@@ -42,9 +43,9 @@
    }
    ctx.globalAlpha=1;
   }
-  function tick(now){if(!running||!visible||document.hidden){frame=0;return}if(now-last>=33){elapsed+=Math.min((now-last)/1000,.05);last=now;draw(elapsed)}frame=requestAnimationFrame(tick)}
+  function tick(now){if(!running||!visible||document.hidden){frame=0;return}if(now-last>=(w<768?50:33)){elapsed+=Math.min((now-last)/1000,.05);last=now;draw(elapsed)}frame=requestAnimationFrame(tick)}
   function refresh(){cancelAnimationFrame(frame);frame=0;last=performance.now();draw(elapsed);if(ctx&&running&&visible&&!document.hidden)frame=requestAnimationFrame(tick)}
-  function resize(){const r=hero.getBoundingClientRect();w=r.width;h=r.height;const d=Math.min(devicePixelRatio||1,1.35);canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx?.setTransform(d,0,0,d,0,0);draw(elapsed)}
+  function resize(){const r=hero.getBoundingClientRect();w=r.width;h=r.height;const d=Math.min(devicePixelRatio||1,w<768?1:1.35);canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx?.setTransform(d,0,0,d,0,0);draw(elapsed)}
   function reflect(){running=!reduced.matches&&stored!=='off'&&(stored==='on'||!navigator.connection?.saveData);html.dataset.studioMotion=running?'on':'off';btn.disabled=reduced.matches;btn.setAttribute('aria-pressed',String(running));btn.title=reduced.matches?lt[2]:running?lt[0]:lt[1];btn.setAttribute('aria-label',btn.title);btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${running?paths.pause:paths.play}"/></svg>`;refresh()}
   btn.addEventListener('click',()=>{stored=running?'off':'on';try{localStorage.setItem('farland-motion',stored)}catch{}reflect()},events);
   reduced.addEventListener('change',reflect,events);document.addEventListener('visibilitychange',refresh,events);

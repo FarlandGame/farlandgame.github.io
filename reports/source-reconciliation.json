@@ -1,0 +1,81 @@
+{
+  "records": 429,
+  "repositories": [
+    {
+      "repo": "Animation-Portfolio",
+      "native": 271,
+      "manifest": 0
+    },
+    {
+      "repo": "Apps-Portfolio",
+      "native": 2,
+      "manifest": 0
+    },
+    {
+      "repo": "Farland_autcliker",
+      "native": 0,
+      "manifest": 0
+    },
+    {
+      "repo": "FarlandGame",
+      "native": 2,
+      "manifest": 0
+    },
+    {
+      "repo": "farlandgame.github.io",
+      "native": 0,
+      "manifest": 0
+    },
+    {
+      "repo": "GoldBrain",
+      "native": 0,
+      "manifest": 0
+    },
+    {
+      "repo": "Music-Portfolio",
+      "native": 2,
+      "manifest": 0
+    },
+    {
+      "repo": "Office-Portfolio",
+      "native": 4,
+      "manifest": 0
+    },
+    {
+      "repo": "Personal-Portfolio",
+      "native": 143,
+      "manifest": 0
+    },
+    {
+      "repo": "Vexland_Manhunt",
+      "native": 0,
+      "manifest": 0
+    },
+    {
+      "repo": "Visual-Animation-Tutorial",
+      "native": 1,
+      "manifest": 0
+    }
+  ],
+  "notes": [
+    "personal-098 shares its original with image-069",
+    "personal-099 shares its original with image-068",
+    "powerpoint maintained in hand-curated studio catalogue",
+    "music maintained in hand-curated studio catalogue",
+    "manhunt maintained in hand-curated studio catalogue",
+    "phone maintained in hand-curated studio catalogue",
+    "personal maintained in hand-curated studio catalogue",
+    "autoclicker maintained in hand-curated studio catalogue"
+  ],
+  "excluded": [
+    "personal-001",
+    "personal-046",
+    "personal-073",
+    "personal-089",
+    "personal-095",
+    "personal-128",
+    "personal-131",
+    "personal-video-06",
+    "personal-video-07"
+  ]
+}
