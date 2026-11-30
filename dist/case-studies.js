@@ -11,6 +11,11 @@
     document.querySelectorAll('.study-tabs button[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
   };
   document.querySelectorAll('.study-tabs button[data-mode]').forEach(b=>b.addEventListener('click',()=>chooseFilm(b.dataset.mode)));
+  const demoLink=document.querySelector('a.study-link[href="#demo"]');
+  demoLink?.addEventListener('click',()=>{
+    const video=films.find(film=>!film.hidden)?.querySelector('video');
+    video?.play().catch(()=>{ /* Native controls remain available if the browser declines playback. */ });
+  });
   const rate=document.getElementById('rate');
   rate?.addEventListener('change',()=>document.getElementById('bill').value=number.format(Number(rate.value)+70000));
 
