@@ -20,6 +20,9 @@ for(const project of projects.filter(p=>withdrawn.includes(p.id))){
 const map=[live,...langs.map(l=>live+'resume/'+l+'/')];
 for(const p of published){for(const lang of langs){const ui=w.STUDIO_LANGUAGE[lang],title=p.title[lang],summary=p.summary[lang],prefix='../../../',permalink=canonical(p,lang),directory=new URL(`work/${p.id}/${lang}/`,base);
 const study=renderStudy(p.id,lang);
+if(study && withdrawn.length) {
+  study.more=study.more.replace(/<a\b[^>]*href="\.\.\/\.\.\/([a-z0-9-]+)\/[^"]*"[^>]*>[\s\S]*?<\/a>/g,(link,id)=>withdrawn.includes(id)?'':link);
+}
 const pages=langs.map(l=>`<a lang="${l}" hreflang="${l}" ${l===lang?'aria-current="page"':''} href="../${l}/index.html">${languages[l]}</a>`).join('');
 const fields=[['role',p.role[lang]],['story',p.story[lang]],['evidence',p.evidence[lang]]];
 const doc=`<!doctype html>
