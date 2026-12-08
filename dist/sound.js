@@ -28,7 +28,7 @@
     return Array.from(document.querySelectorAll('video,audio')).some(el => !el.paused && !el.ended && !el.error);
   }
   function mayPlay() {
-    return active && !document.hidden && foreground && !mediaPlaying();
+    return active && !document.documentElement.classList.contains('farland-opening-v4') && !document.hidden && foreground && !mediaPlaying();
   }
   function show() {
     if (!ui) return;
@@ -98,7 +98,7 @@
     show();
   }
   function unlock(event) {
-    if (!event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
+    if (document.documentElement.classList.contains('farland-opening-v4') || event.target?.closest?.('#farland-opening-v4') || !event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
     if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
     if (!context) {
       try {
@@ -171,6 +171,7 @@
   document.addEventListener('change', e=>{if(e.target.matches?.('select'))cue('select');});
   window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}});
   document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('farland:intro-end', refresh);
   for (const name of ['play','playing','pause','ended','emptied','error']) {
     document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);
   }
