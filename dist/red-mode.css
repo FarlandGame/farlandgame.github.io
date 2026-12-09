@@ -1,4 +1,6 @@
 /* A dim crimson threshold; the other seven theme choices keep their own opening. */
+/* Falling seal pixels may leave the viewport; focus must never scroll the scene. */
+html.farland-opening-v4 #farland-opening-v4[data-red-phase]{overflow:clip}
 #farland-opening-v4 .red-experience{position:absolute;inset:0;pointer-events:none;color:#ecd9cc;font-family:Vazirmatn,system-ui,sans-serif;isolation:isolate;z-index:2;--red-bone:#ecd9cc;--red-muted:#b68d8f;--red-edge:#a3576759}
 #farland-opening-v4 .red-experience [hidden]{display:none!important}
 #farland-opening-v4 .red-experience button{font-family:inherit;cursor:pointer;touch-action:manipulation;pointer-events:auto}
