@@ -41,7 +41,7 @@ for (const [lang, copy] of Object.entries(edition)) {
 <html lang="${lang}" dir="${lang==='fa'?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${copy[0]} · ${escape(ui.name)} | Farland_game</title><meta name="description" content="${escape(ui.intro)}"><link rel="canonical" href="${canonical}">
 ${Object.keys(edition).map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+origin+'resume/'+l+'/">').join('')}
-<meta property="og:image" content="${origin}assets/identity-github.jpg"><meta property="og:title" content="${escape(ui.name)} · ${copy[0]}"><meta property="og:url" content="${canonical}"><link rel="icon" href="../../assets/mark.svg"><link rel="stylesheet" href="../../resume.css"><link rel="stylesheet" href="/sound.css"><script defer src="/sound.js?v=studio-14"></script></head>
+<meta property="og:image" content="${origin}assets/identity-github.jpg"><meta property="og:title" content="${escape(ui.name)} · ${copy[0]}"><meta property="og:url" content="${canonical}"><link rel="icon" href="../../assets/mark.svg"><link rel="stylesheet" href="../../resume.css"><link rel="stylesheet" href="/sound.css"><script defer src="/sound.js?v=studio-17"></script></head>
 <body><nav class="screen-nav"><a href="../../?lang=${lang}">Farland_game</a><div>${links}</div></nav>
 <main><header><div><span class="folio">Farland_game</span><h1>${escape(ui.identity)}</h1><p class="deck">${copy[0]}</p></div><img src="../../assets/identity-github.jpg" width="86" height="86" alt="${escape(ui.name)}"></header>
 <p class="intro">${escape(ui.intro)}</p><h2>${copy[2]}</h2>${samples.map(project).join('')}
