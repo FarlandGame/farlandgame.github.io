@@ -9,7 +9,7 @@
   };
   const soundBase = new URL('.', document.currentScript.src);
   const scoreURL = new URL('assets/studio-score.mjs', soundBase).href;
-  const redScoreURL = new URL('red-audio.js?v=13.0', soundBase).href;
+  const redScoreURL = new URL('red-audio.js?v=14.0', soundBase).href;
   const redStyleURL = new URL('red-site.css?v=11.0', soundBase).href;
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
   let redScore, redLoading, redRefresh = 0;

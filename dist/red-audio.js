@@ -443,6 +443,12 @@
         piano(at, 62, .065, -.12, .7, false);
         piano(at + .08, 69, .045, .12, .8, false);
         air(at, .09, .11, 1600, 250, {attack:.002, q:2.1});
+      } else if(kind==='eyeHit'||kind==='eyeHitQuiet'){
+        const level=kind==='eyeHitQuiet'?.32:1;
+        oscillator(at,108,.29,.19*level,{end:34,type:'sine',attack:.002});
+        air(at,.075,.16*level,1450,190,{attack:.001,type:'lowpass'});
+        air(at+.035,.29,.065*level,3900,620,{attack:.003,release:.24,q:.7});
+        oscillator(at+.025,57,.22,.07*level,{end:27,type:'triangle',attack:.005});
       } else if (kind === 'wrong') {
         oscillator(at, 104, .32, .13, {end:49, type:'triangle', filter:570, attack:.004});
         oscillator(at + .014, 110, .29, .065, {end:51, type:'sine', attack:.006});

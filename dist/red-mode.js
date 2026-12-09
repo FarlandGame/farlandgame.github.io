@@ -113,6 +113,14 @@
     es:'Mueve la mano. Su mirada sigue tu mano.',
     ko:'손을 움직여 보세요. 시선이 손을 따라갑니다.'
   };
+  const strikeCopy={
+    fa:{eyeStrike:'به چشمش ضربه زدی. یک قفل به عقب برگشتی.',eyeFirstStrike:'به چشمش ضربه زدی. این الگو از اول شروع می‌شود.'},
+    en:{eyeStrike:'You struck its eye. One lock back.',eyeFirstStrike:'You struck its eye. Start this pattern again.'},
+    ja:{eyeStrike:'目を叩いた。一つ前の鍵に戻された。',eyeFirstStrike:'目を叩いた。このパターンを最初から。'},
+    ru:{eyeStrike:'Ты ударил его по глазу. На один замок назад.',eyeFirstStrike:'Ты ударил его по глазу. Начни этот узор заново.'},
+    es:{eyeStrike:'Le golpeaste el ojo. Retrocedes una cerradura.',eyeFirstStrike:'Le golpeaste el ojo. Repite este patrón desde el principio.'},
+    ko:{eyeStrike:'눈을 때렸어요. 자물쇠 하나만큼 되돌아갑니다.',eyeFirstStrike:'눈을 때렸어요. 이 패턴을 처음부터 다시 하세요.'}
+  };
   const guide=window.FarlandRedGestures;
   const patterns=guide?.patterns || [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
   const palm = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31c-2-3-5-7-6-10-1-3 2-4 4-1l2 3V9c0-3 4-3 4 0v9V5c0-3 4-3 4 0v13V7c0-3 4-3 4 0v12V11c0-3 4-3 4 0v12c0 4-2 7-4 9Z"/></svg>';
@@ -132,14 +140,16 @@
   const clamp = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
 
   window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onBack,onPhase}) {
-    const c={...(copy[lang] || copy.en),...(thresholdCopy[lang]||thresholdCopy.en),...(guide?.locales[lang] || guide?.locales.en || {})};
+    const c={...(copy[lang] || copy.en),...(thresholdCopy[lang]||thresholdCopy.en),...(guide?.locales[lang] || guide?.locales.en || {}),...(strikeCopy[lang]||strikeCopy.en)};
     let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
     let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
     let tracker, snapshot, cameraRequest=0, cutSound=0, peelSound=0, eyeShown=false, cameraGuard=null;
-    const pointer={x:.4,y:.5,active:false}, handGaze={x:.5,y:.5,seenAt:-1e9}, timers=new Set(), listeners=[];
+    let eyeStrikeAt=-1e6,eyeHits=0,inputBlockedUntil=0,inputResume=0,inputGeneration=0,guardAfterPause=null,handPose=null;
+    const pointer={x:.4,y:.5,active:false}, hoverPointer={x:.4,y:.5,active:false}, handGaze={x:.5,y:.5,seenAt:-1e9}, timers=new Set(), listeners=[];
     const layer=document.createElement('div');layer.className='red-experience';layer.lang=lang;layer.dir=lang==='fa'?'rtl':'ltr';
     layer.innerHTML=`
       <canvas class="red-stage" aria-hidden="true" hidden></canvas>
+      <div class="red-eye-interference" aria-hidden="true"></div>
       <section class="red-selection">
         <div class="red-choice-heading"><p class="red-eyebrow">${c.door}</p><h2 class="red-title" tabindex="-1">${c.selected}</h2><p class="red-whisper">${c.whisper}</p></div>
         <div class="red-door-action"><p class="red-confirm-question" hidden>${c.sure}</p><div class="red-entry-wrap">
@@ -185,7 +195,31 @@
     function listen(target,name,fn,opts){target.addEventListener(name,fn,opts);listeners.push(()=>target.removeEventListener(name,fn,opts));}
     function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!dead)fn();},ms);timers.add(id);return id;}
     function say(text,hold=0){feedback.textContent=text;feedbackUntil=performance.now()+hold;}
-    function setAccepting(value){accepting=value;layer.querySelectorAll('[data-pose]').forEach(button=>button.disabled=!value);}
+    function setAccepting(value){
+      accepting=!!value&&!dead&&phase==='eye'&&!document.hidden&&['camera','manual'].includes(mode)&&performance.now()>=inputBlockedUntil;
+      layer.querySelectorAll('[data-pose]').forEach(button=>button.disabled=!accepting);
+    }
+    function cancelInputResume(){
+      inputGeneration++;
+      if(inputResume){clearTimeout(inputResume);timers.delete(inputResume);inputResume=0;}
+    }
+    function refreshInput(){
+      cancelInputResume();setAccepting(false);
+      if(dead||phase!=='eye'||document.hidden||!['camera','manual'].includes(mode))return;
+      const version=inputGeneration;
+      const resume=()=>{
+        inputResume=0;
+        if(dead||version!==inputGeneration||phase!=='eye'||stage>=patterns.length||document.hidden||!['camera','manual'].includes(mode))return;
+        // A held hand must not become an instant second mistake after the hit.
+        cameraGuard=guardAfterPause&&patterns[stage][step]!==guardAfterPause?guardAfterPause:null;
+        guardAfterPause=null;tracker?.resetPose?.();setAccepting(true);
+      };
+      const delay=inputBlockedUntil-performance.now();
+      if(delay>0)inputResume=later(resume,Math.ceil(delay)+1);else resume();
+    }
+    function pauseInput(ms,pose=null){
+      inputBlockedUntil=performance.now()+ms;guardAfterPause=pose;refreshInput();
+    }
     function resize(){
       const w=root.clientWidth,h=root.clientHeight;
       visual?.resize(w,h);finale?.resize(w,h);
@@ -194,6 +228,10 @@
     }
     function setPhase(next){
       phase=next;phaseAt=performance.now();root.dataset.redPhase=next;layer.dataset.phase=next;
+      if(next!=='eye'){
+        cancelInputResume();inputBlockedUntil=0;guardAfterPause=null;setAccepting(false);
+        root.classList.remove('red-eye-struck');layer.style.removeProperty('--red-eye-proximity');
+      }
       const choosing=['selected','confirm','warning'].includes(next);selection.hidden=!choosing;stageCanvas.hidden=choosing;
       eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
       $('[data-red-finale-skip]').hidden=next!=='finale';
@@ -258,7 +296,7 @@
       $('.red-eye-heading>p:last-child').textContent=mode==='camera'||mode==='loading'?(handHints[lang]||handHints.en):c.eyeHint;
       layer.dataset.input=mode;root.dataset.redInput=mode;
     }
-    function stopCamera(){cameraRequest++;handGaze.seenAt=-1e9;tracker?.stop();video.srcObject?.getTracks?.().forEach(track=>track.stop());video.srcObject=null;handCtx?.clearRect(0,0,256,192);}
+    function stopCamera(){cameraRequest++;handGaze.seenAt=-1e9;handPose=null;tracker?.stop();video.srcObject?.getTracks?.().forEach(track=>track.stop());video.srcObject=null;handCtx?.clearRect(0,0,256,192);}
     function gazeTarget(now){
       if(mode!=='camera'&&mode!=='loading')return pointer;
       const bounds=visual?.eyeBounds?.()||{x:.39,y:.49,rx:.30,ry:.18};
@@ -270,7 +308,7 @@
     }
     function startManual(message){
       if(dead||phase!=='eye')return;
-      mode='manual';stopCamera();setAccepting(true);updateInput();paintPattern();say(message||'',1700);
+      mode='manual';stopCamera();cameraGuard=null;guardAfterPause=null;refreshInput();updateInput();paintPattern();say(message||'',1700);
       $('[data-pose="'+patterns[stage][step]+'"]').focus({preventScroll:true});
     }
     function cameraStatus(info){
@@ -283,7 +321,7 @@
       }
       if(state==='stopped'&&mode==='camera'){startManual(c.paused);return;}
       if(state==='tracking'){
-        if(mode==='loading'){mode='camera';setAccepting(true);updateInput();paintPattern();}
+        if(mode==='loading'){mode='camera';refreshInput();updateInput();paintPattern();}
         $('.red-input-hint').textContent=c.tracking;
         if(performance.now()>feedbackUntil)say(c.tracking);
       }else if(performance.now()>feedbackUntil){
@@ -295,6 +333,7 @@
     }
     function drawHand(points,details={}){
       if(dead||phase!=='eye'||(mode!=='camera'&&mode!=='loading'))return;
+      handPose=points?(details.pose||null):null;
       $('.red-hold-meter i').style.transform='scaleX('+clamp(details.progress||0)+')';
       $('.red-pose-label').textContent=details.pose?c[details.pose]||'':'';
       handCtx?.clearRect(0,0,256,192);if(!points)return;
@@ -313,7 +352,7 @@
     }
     async function startCamera(){
       if(dead||phase!=='eye'||stage>=patterns.length)return;
-      stopCamera();mode='loading';cameraGuard=null;setAccepting(false);updateInput();paintPattern();say(c.requesting);
+      stopCamera();mode='loading';cameraGuard=null;refreshInput();updateInput();paintPattern();say(c.requesting);
       const request=++cameraRequest;let reason='unavailable';
       if(!window.createFarlandHandTracker){startManual(c.unavailable);return;}
       const currentRequest=()=>!dead&&request===cameraRequest&&phase==='eye';
@@ -326,16 +365,16 @@
         const ok=await tracker.start();
         if(dead||request!==cameraRequest||phase!=='eye')return;
         if(!ok){startManual(/denied|permission/.test(reason)?c.denied:/model|network|load/.test(reason)?c.modelError:c.unavailable);return;}
-        mode='camera';setAccepting(true);updateInput();paintPattern();say(c.tracking);
+        mode='camera';refreshInput();updateInput();paintPattern();say(c.tracking);
       } catch (_) {if(!dead&&request===cameraRequest)startManual(c.unavailable);}
     }
     function gesture(pose){
-      if(dead||phase!=='eye'||!accepting||!['camera','manual'].includes(mode)||!poses.includes(pose))return;
+      if(dead||phase!=='eye'||document.hidden||!accepting||!['camera','manual'].includes(mode)||!poses.includes(pose))return;
       const expected=patterns[stage][step];hitAt=performance.now();
       if(pose!==expected){
-        const previous=stage;stage=Math.max(0,stage-1);step=0;setAccepting(false);audio?.cue('wrong');shake();
+        const previous=stage;stage=Math.max(0,stage-1);step=0;pauseInput(850,pose);audio?.cue('wrong');shake();
         say(previous?c.wrong:c.firstWrong,1900);paintPattern();
-        later(()=>{if(phase!=='eye'||stage>=patterns.length)return;setAccepting(true);cameraGuard=patterns[stage][step]===pose?null:pose;tracker?.resetPose?.();},850);return;
+        return;
       }
       step++;audio?.cue('correct');
       if(step===patterns[stage].length){
@@ -344,8 +383,28 @@
         if(stage===patterns.length){
           mode='won';stopCamera();setPhase('victory');audio?.setMood('off');$('.red-victory h2').focus({preventScroll:true});return;
         }
-        say(c.unlocked,1600);paintPattern();later(()=>{if(phase!=='eye'||stage>=patterns.length)return;setAccepting(true);cameraGuard=patterns[stage][step]===pose?null:pose;tracker?.resetPose?.();},1000);
+        say(c.unlocked,1600);paintPattern();pauseInput(1000,pose);
       }else{paintPattern();say(c.correct,1000);}
+    }
+    function overControl(event){
+      return !!event.target?.closest?.('button,a,input,select,textarea,[role="button"],.red-console,.opening-controls');
+    }
+    function strikeEye(event){
+      const now=performance.now();
+      if(dead||phase!=='eye'||!eyeShown||document.hidden||stage>=patterns.length||event.button!==0||event.isPrimary===false||overControl(event)||now-eyeStrikeAt<900)return;
+      const b=root.getBoundingClientRect();
+      if(!b.width||!b.height)return;
+      const x=(event.clientX-b.left)/b.width,y=(event.clientY-b.top)/b.height;
+      if(!visual?.hitTestPupil?.(x,y))return;
+      event.preventDefault();
+      const previous=stage,heldPose=mode==='camera'?(handPose||tracker?.state?.().pose||null):null;
+      eyeStrikeAt=hitAt=now;eyeHits++;stage=Math.max(0,stage-1);step=0;
+      pauseInput(900,heldPose);paintPattern();say(previous?c.eyeStrike:c.eyeFirstStrike,1900);
+      audio?.cue(reduced?'eyeHitQuiet':'eyeHit');
+      if(!reduced){
+        root.classList.remove('red-eye-struck');void root.offsetWidth;root.classList.add('red-eye-struck');
+        later(()=>root.classList.remove('red-eye-struck'),650);
+      }
     }
     function revealEye(){
       setPhase('eye');eyeShown=false;eyeUI.hidden=true;audio?.setMood('eye');
@@ -376,7 +435,10 @@
         const anger=stage>=patterns.length?1:(stage+(step/(patterns[stage]?.length||1))*.72)/patterns.length;
         try {
           if(phase==='finale')finale?.draw({age:(now-phaseAt)/1000,time:(now-born)/1000});
-          else visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer:gazeTarget(now),anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound});
+          else{
+            visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer:gazeTarget(now),hoverPointer,anger,hit:clamp(1-(now-hitAt)/600),strike:phase==='eye'?clamp(1-(now-eyeStrikeAt)/650):0,snapshot,cuts:cutSound});
+            if(phase==='eye')layer.style.setProperty('--red-eye-proximity',(visual?.proximity?.()||0).toFixed(2));
+          }
         }
         catch (_) {
           if(phase==='finale'){finale?.destroy();finale=null;onExit?.();return;}
@@ -386,8 +448,8 @@
       raf=requestAnimationFrame(frame);
     }
     function visibility(){
-      if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(raf);raf=0;audio?.suspend();finale?.suspend();if(mode==='camera'||mode==='loading')startManual(c.paused);}
-      else if(hiddenAt){const gap=performance.now()-hiddenAt;born+=gap;phaseAt+=gap;hiddenAt=0;lastDraw=0;audio?.resume();finale?.resume();raf=requestAnimationFrame(frame);}
+      if(document.hidden){hiddenAt=performance.now();hoverPointer.active=false;cancelAnimationFrame(raf);raf=0;audio?.suspend();finale?.suspend();if(mode==='camera'||mode==='loading')startManual(c.paused);else refreshInput();}
+      else if(hiddenAt){const gap=performance.now()-hiddenAt;born+=gap;phaseAt+=gap;hiddenAt=0;lastDraw=0;refreshInput();audio?.resume();finale?.resume();raf=requestAnimationFrame(frame);}
     }
     listen(entry,'click',enter);listen(back,'click',goBack);
     listen($('[data-red-camera]'),'click',startCamera);listen($('[data-red-manual]'),'click',()=>startManual());
@@ -395,8 +457,13 @@
     listen($('[data-red-skip]'),'click',()=>onExit?.());
     listen($('[data-red-finale-skip]'),'click',()=>onExit?.());
     layer.querySelectorAll('[data-pose]').forEach(button=>listen(button,'click',()=>gesture(button.dataset.pose)));
-    listen(root,'pointermove',event=>{const b=root.getBoundingClientRect();pointer.x=clamp((event.clientX-b.left)/b.width);pointer.y=clamp((event.clientY-b.top)/b.height);pointer.active=true;},{passive:true});
-    listen(root,'pointerleave',()=>{pointer.active=false;});
+    listen(root,'pointermove',event=>{
+      const b=root.getBoundingClientRect();if(!b.width||!b.height)return;
+      pointer.x=hoverPointer.x=clamp((event.clientX-b.left)/b.width);pointer.y=hoverPointer.y=clamp((event.clientY-b.top)/b.height);pointer.active=true;
+      hoverPointer.active=event.pointerType!=='touch'&&!overControl(event);
+    },{passive:true});
+    listen(root,'pointerleave',()=>{pointer.active=false;hoverPointer.active=false;});
+    listen(root,'pointerdown',strikeEye);
     listen(document,'keydown',event=>{
       if(phase!=='eye'||mode!=='manual'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
       if(keys[event.code]){event.preventDefault();gesture(keys[event.code]);}
@@ -404,8 +471,8 @@
     listen(window,'resize',resize,{passive:true});listen(document,'visibilitychange',visibility);
     listen(window,'pagehide',()=>destroy());
     function destroy(){
-      if(dead)return;dead=true;phase='closed';mode='closed';stopCamera();cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers.clear();
-      audio?.destroy();visual?.destroy();seal?.destroy();finale?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact','red-deep-impact');
+      if(dead)return;dead=true;phase='closed';mode='closed';cancelInputResume();inputBlockedUntil=0;stopCamera();cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers.clear();
+      audio?.destroy();visual?.destroy();seal?.destroy();finale?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact','red-deep-impact','red-eye-struck');
       ['redPhase','redInput','redLock','redStep'].forEach(key=>delete root.dataset[key]);
     }
     return {
@@ -414,7 +481,7 @@
       handleEscape(){if(phase==='confirm'||phase==='warning'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
       blocksScene(){return !['selected','confirm','warning','idle','closed'].includes(phase);},
       active(){return phase!=='idle'&&phase!=='closed';},destroy,
-      state(){return {phase,stage,step,mode,accepting,ready,audio:audio?.state(),tracker:tracker?.state(),finale:finale?.state()};}
+      state(){return {phase,stage,step,mode,accepting,ready,eyeHits,inputBlocked:performance.now()<inputBlockedUntil,proximity:visual?.proximity?.()||0,audio:audio?.state(),tracker:tracker?.state(),finale:finale?.state()};}
     };
   };
 })();
