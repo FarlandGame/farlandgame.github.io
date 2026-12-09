@@ -105,18 +105,21 @@
       error:'이 브라우저에서 도전을 실행할 수 없습니다. 사이트에는 입장할 수 있습니다.', lockLabel:'열린 자물쇠'
     }
   };
-  const patterns = [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
+  const guide=window.FarlandRedGestures;
+  const patterns=guide?.patterns || [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
   const palm = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31c-2-3-5-7-6-10-1-3 2-4 4-1l2 3V9c0-3 4-3 4 0v9V5c0-3 4-3 4 0v13V7c0-3 4-3 4 0v12V11c0-3 4-3 4 0v12c0 4-2 7-4 9Z"/></svg>';
   const fist = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31C5 26 5 23 5 18V11c0-3 5-3 5 0V9c0-3 5-3 5 0V8c0-3 5-3 5 0v2c0-3 5-3 5 0v12c0 4-2 7-4 10Z"/><path d="M10 15h12v7H12c-4 0-5-5-2-7Zm0-4v4m5-6v6m5-5v5"/></svg>';
-  const knife = '<svg class="red-mini-knife" viewBox="0 0 220 70" aria-hidden="true"><defs><linearGradient id="red-blade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4ddd0"/><stop offset=".40" stop-color="#727781"/><stop offset=".48" stop-color="#faf0da"/><stop offset=".55" stop-color="#50535d"/><stop offset="1" stop-color="#c6c1b6"/></linearGradient></defs><path d="M75 26 212 17c-15 24-75 34-138 22Z" fill="url(#red-blade)"/><path d="m82 39 113-13" stroke="#fff0d4" stroke-width="1"/><path d="M73 23v23" stroke="#bda998" stroke-width="6"/><path d="M9 25 68 23l4 19-62 3Q4 36 9 25" fill="#161217" stroke="#756157"/><path d="M22 25v17m9-18v19m10-19v18m10-19v19" stroke="#47383a" stroke-width="3"/><circle cx="15" cy="34" r="2" fill="#bb9c78"/><circle cx="61" cy="33" r="2" fill="#bb9c78"/></svg>';
+  const poses=guide?.ids || ['open','fist'],icons=guide?.icons || {open:palm,fist};
+  const keys=guide?.keys || {KeyO:'open',KeyF:'fist'};
+  const door='<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M7 32V5l18-3v30M4 32h24M11 8l10-2v23l-10 1Z"/><path d="M17 18h1"/></svg>';
   const lock = '<svg viewBox="0 0 40 48" aria-hidden="true"><path class="red-lock-shackle" d="M10 21V13a10 10 0 0 1 20 0v8"/><rect x="5" y="21" width="30" height="23" rx="2"/><path d="M20 29v8"/></svg>';
   const clamp = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
 
   window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onPhase}) {
-    const c=copy[lang] || copy.en;
+    const c={...(copy[lang] || copy.en),...(guide?.locales[lang] || guide?.locales.en || {})};
     let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
     let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
-    let tracker, snapshot, cameraRequest=0, cutSound=0, eyeShown=false, cameraGuard=null;
+    let tracker, snapshot, cameraRequest=0, cutSound=0, peelSound=0, eyeShown=false, cameraGuard=null;
     const pointer={x:.4,y:.5,active:false}, timers=new Set(), listeners=[];
     const layer=document.createElement('div');layer.className='red-experience';layer.lang=lang;layer.dir=lang==='fa'?'rtl':'ltr';
     layer.innerHTML=`
@@ -124,44 +127,59 @@
       <section class="red-selection">
         <div class="red-choice-heading"><p class="red-eyebrow">${c.door}</p><h2 class="red-title" tabindex="-1">${c.selected}</h2><p class="red-whisper">${c.whisper}</p></div>
         <div class="red-door-action"><p class="red-confirm-question" hidden>${c.sure}</p><div class="red-entry-wrap">
-          <button type="button" class="red-enter" data-red-enter disabled><span>${c.enter}</span><b aria-hidden="true">↗</b></button>
-          <span class="red-button-cover" aria-hidden="true"></span><span class="red-cut-line" aria-hidden="true"></span>${knife}
+          <button type="button" class="red-enter" data-red-enter disabled><span>${c.enter}</span>${door}</button>
+          <canvas class="red-peel-canvas" aria-hidden="true"></canvas>
         </div><button type="button" class="red-back" data-red-back hidden>${c.back}</button></div>
       </section>
       <section class="red-eye-interface" hidden>
         <header class="red-eye-heading"><p class="red-eyebrow">FARLAND / 01</p><h2 tabindex="-1">${c.watcher}</h2><p>${c.eyeHint}</p></header>
         <aside class="red-console" aria-label="${c.signal}">
-          <div class="red-console-top"><span class="red-signal-dot" aria-hidden="true"></span><span>${c.signal}</span><span class="red-console-number" aria-hidden="true">01—03</span></div>
-          <div class="red-locks" role="img" aria-label="${c.lockLabel}: 0 / 3">${lock}${lock}${lock}</div>
+          <div class="red-console-top"><span class="red-signal-dot" aria-hidden="true"></span><span>${c.signal}</span><span class="red-console-number" aria-hidden="true">01—${String(patterns.length).padStart(2,'0')}</span></div>
+          <div class="red-locks" role="img" aria-label="${c.lockLabel}: 0 / ${patterns.length}">${lock.repeat(patterns.length)}</div>
           <div class="red-camera-choice"><h3>${c.challenge}</h3><p>${c.choose}</p><button type="button" class="red-primary" data-red-camera>${c.camera}</button><button type="button" class="red-secondary" data-red-manual>${c.manual}</button><p class="red-privacy">${c.privacy}</p></div>
           <div class="red-puzzle" hidden>
             <div class="red-video-frame" hidden><video muted playsinline autoplay aria-label="${c.signal}"></video><canvas class="red-hand-points" width="256" height="192" aria-hidden="true"></canvas><span class="red-video-corners" aria-hidden="true"></span><span class="red-pose-label" aria-hidden="true"></span><span class="red-hold-meter" aria-hidden="true"><i></i></span></div>
-            <p class="red-round"></p><p class="red-pattern-instruction">${c.pattern}</p><ol class="red-pattern" dir="ltr"></ol><p class="red-next"></p>
-            <div class="red-manual-controls"><button type="button" data-pose="open">${palm}<span>${c.open}</span></button><button type="button" data-pose="fist">${fist}<span>${c.fist}</span></button></div>
+            <p class="red-round"></p><p class="red-pattern-instruction">${c.pattern}</p><ol class="red-pattern" dir="ltr"></ol><p class="red-next"></p><p class="red-gesture-help"></p>
+            <div class="red-manual-controls">${poses.map(pose=>`<button type="button" data-pose="${pose}">${icons[pose]}<span>${c[pose]}</span></button>`).join('')}</div>
             <p class="red-input-hint"></p><button type="button" class="red-mode-switch" data-red-mode></button>
           </div>
           <p class="red-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         </aside>
         <button type="button" class="red-skip" data-red-skip>${c.skip}</button>
       </section>
-      <div class="red-victory" hidden><span class="red-victory-seal" aria-hidden="true">${lock}</span><h2 tabindex="-1">${c.victory}</h2><p>${c.welcome}</p></div>`;
+      <div class="red-victory" hidden><h2 tabindex="-1">${c.victory}</h2></div>
+      <button type="button" class="red-skip red-finale-skip" data-red-finale-skip hidden>${c.enter}</button>`;
     root.append(layer);
     const $=selector=>layer.querySelector(selector);
     const stageCanvas=$('.red-stage'),selection=$('.red-selection'),entry=$('[data-red-enter]'),back=$('[data-red-back]');
     const eyeUI=$('.red-eye-interface'),cameraChoice=$('.red-camera-choice'),puzzle=$('.red-puzzle'),feedback=$('.red-feedback');
     const video=$('video'),videoFrame=$('.red-video-frame'),handCanvas=$('.red-hand-points'),handCtx=handCanvas.getContext('2d');
     const audio=window.createFarlandRedAudio?.();
-    let visual;
+    let visual,seal,finale;
     try { visual=window.createFarlandRedVisuals?.(stageCanvas,{reduced}); } catch (_) { /* The accessible puzzle remains usable. */ }
+    try { seal=window.createFarlandRedSeal?.($('.red-peel-canvas'),{label:c.door,reduced}); } catch (_) { /* Entry stays available without the seal. */ }
+    try {
+      finale=window.createFarlandRedFinale?.(stageCanvas,{reduced,onCue(name){
+        if(dead||phase!=='finale')return;
+        if(name==='clownRetreat')audio?.setMood('off');
+        audio?.cue(name);
+      }});
+      finale?.prepare().catch(()=>{});
+    } catch (_) { /* The portfolio remains reachable if video or canvas is unavailable. */ }
     function listen(target,name,fn,opts){target.addEventListener(name,fn,opts);listeners.push(()=>target.removeEventListener(name,fn,opts));}
     function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!dead)fn();},ms);timers.add(id);return id;}
     function say(text,hold=0){feedback.textContent=text;feedbackUntil=performance.now()+hold;}
     function setAccepting(value){accepting=value;layer.querySelectorAll('[data-pose]').forEach(button=>button.disabled=!value);}
-    function resize(){visual?.resize(root.clientWidth,root.clientHeight);}
+    function resize(){
+      const w=root.clientWidth,h=root.clientHeight;
+      visual?.resize(w,h);finale?.resize(w,h);
+      seal?.resize(entry.clientWidth,entry.clientHeight);
+    }
     function setPhase(next){
       phase=next;phaseAt=performance.now();root.dataset.redPhase=next;layer.dataset.phase=next;
       const choosing=next==='selected'||next==='confirm';selection.hidden=!choosing;stageCanvas.hidden=choosing;
       eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
+      $('[data-red-finale-skip]').hidden=next!=='finale';
       onPhase?.();
     }
     function shake(){if(reduced)return;root.classList.remove('red-impact');void root.offsetWidth;root.classList.add('red-impact');later(()=>root.classList.remove('red-impact'),420);}
@@ -172,8 +190,9 @@
       const title=$('.red-title'),r=title.getBoundingClientRect(),font=getComputedStyle(title);
       context.font=font.font;context.textAlign='center';context.textBaseline='middle';context.fillStyle='#f0ddd2';context.direction=layer.dir;
       context.fillText(title.textContent,r.x-bounds.x+r.width/2,r.y-bounds.y+r.height/2,r.width);
-      const b=entry.getBoundingClientRect();context.fillStyle='#f0d7c5';context.fillRect(b.x-bounds.x,b.y-bounds.y,b.width,b.height);
-      context.fillStyle='#260b12';context.font='600 17px system-ui, Vazirmatn, sans-serif';context.fillText(c.yes,b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width-30);
+      const b=entry.getBoundingClientRect();context.fillStyle='#25101a';context.fillRect(b.x-bounds.x,b.y-bounds.y,b.width,b.height);
+      context.strokeStyle='#9a5c60';context.lineWidth=1;context.strokeRect(b.x-bounds.x+.5,b.y-bounds.y+.5,b.width-1,b.height-1);
+      context.fillStyle='#f0d3bd';context.font='600 17px system-ui, Vazirmatn, sans-serif';context.fillText(c.yes,b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width-30);
       return result;
     }
     function enter(){
@@ -193,15 +212,16 @@
     }
     function paintPattern(){
       if(stage>=patterns.length)return;
-      $('.red-round').textContent=c.round.replace('{n}',(stage+1).toLocaleString(lang));
+      $('.red-round').textContent=c.round.replace('{n}',(stage+1).toLocaleString(lang)).replace('{total}',patterns.length.toLocaleString(lang));
       const sequence=$('.red-pattern');sequence.replaceChildren();
       patterns[stage].forEach((pose,i)=>{
         const li=document.createElement('li');li.dataset.state=i<step?'done':i===step?'current':'waiting';
         if(i===step)li.setAttribute('aria-current','step');
-        li.innerHTML=`<span class="red-step-number">${i+1}</span>${pose==='open'?palm:fist}<span>${c[pose]}</span>`;sequence.append(li);
+        li.innerHTML=`<span class="red-step-number">${i+1}</span>${icons[pose]}<span>${c[pose]}</span>`;sequence.append(li);
       });
       $('.red-next').textContent=c.next.replace('{pose}',c[patterns[stage][step]]);
-      const locks=$('.red-locks');locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / 3`);
+      $('.red-gesture-help').textContent=c.gestureHelp?.[patterns[stage][step]]||'';
+      const locks=$('.red-locks');locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / ${patterns.length}`);
       [...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));
       root.dataset.redLock=String(stage+1);root.dataset.redStep=String(step+1);
     }
@@ -264,7 +284,7 @@
       } catch (_) {if(!dead&&request===cameraRequest)startManual(c.unavailable);}
     }
     function gesture(pose){
-      if(dead||phase!=='eye'||!accepting||!['camera','manual'].includes(mode)||!['open','fist'].includes(pose))return;
+      if(dead||phase!=='eye'||!accepting||!['camera','manual'].includes(mode)||!poses.includes(pose))return;
       const expected=patterns[stage][step];hitAt=performance.now();
       if(pose!==expected){
         const previous=stage;stage=Math.max(0,stage-1);step=0;setAccepting(false);audio?.cue('wrong');shake();
@@ -274,9 +294,9 @@
       step++;audio?.cue('correct');
       if(step===patterns[stage].length){
         stage++;step=0;setAccepting(false);audio?.cue('unlock');
-        const locks=$('.red-locks');[...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / 3`);
+        const locks=$('.red-locks');[...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / ${patterns.length}`);
         if(stage===patterns.length){
-          mode='won';stopCamera();setPhase('victory');audio?.setMood('victory');$('.red-victory h2').focus({preventScroll:true});return;
+          mode='won';stopCamera();setPhase('victory');audio?.setMood('off');$('.red-victory h2').focus({preventScroll:true});return;
         }
         say(c.unlocked,1600);paintPattern();later(()=>{if(phase!=='eye'||stage>=patterns.length)return;setAccepting(true);cameraGuard=patterns[stage][step]===pose?null:pose;tracker?.resetPose?.();},1000);
       }else{paintPattern();say(c.correct,1000);}
@@ -288,52 +308,67 @@
     function frame(now){
       raf=0;if(dead||hiddenAt)return;
       const age=(now-phaseAt)/1000;
-      if(phase==='selected'&&!ready&&age>(reduced?.04:1.04)){
-        ready=true;entry.disabled=false;$('.red-entry-wrap').classList.add('is-revealed');
+      if(phase==='selected'&&!ready){
+        seal?.draw(age);
+        if(!reduced){
+          const events=[[.35,'peel'],[1.35,'peel'],[1.60,'groan'],[2.35,'peel']];
+          while(peelSound<events.length&&age>=events[peelSound][0]){const event=events[peelSound++];audio?.cue(event[1]);}
+        }
+        if(age>(seal?.duration||.08)){ready=true;entry.disabled=false;$('.red-entry-wrap').classList.add('is-revealed');}
       }
       if(phase==='destruction'){
         const number=Math.min(13,Math.max(0,Math.floor((age-.08)/.112)+1));
         if(number>cutSound){cutSound=number;audio?.cue(number===7||number===13?'shatter':'slash');}
         if(age>(reduced?.3:2.25)){setPhase('split');audio?.cue('split');}
       }else if(phase==='split'&&age>(reduced?.3:1.2)){revealEye();}
-      else if(phase==='victory'&&age>(reduced?1.0:2.65)){onExit?.();return;}
+      else if(phase==='victory'&&age>(reduced?1.0:2.65)){
+        if(!finale){onExit?.();return;}
+        setPhase('finale');audio?.setMood('clown');root.focus({preventScroll:true});
+      }else if(phase==='finale'&&age>(finale?.duration||.1)){onExit?.();return;}
       if(!stageCanvas.hidden&&now-lastDraw>=30){
         lastDraw=now;
-        const anger=stage>=3?1:(stage+(step/(patterns[stage]?.length||1))*.72)/3;
-        try { visual?.draw({phase:phase==='eye'?'eye':phase,age:(now-phaseAt)/1000,time:(now-born)/1000,pointer,anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound}); }
-        catch (_) {visual?.destroy();visual=null;stageCanvas.hidden=true;layer.classList.add('red-render-fallback');if(phase==='eye')say(c.error);}
+        const anger=stage>=patterns.length?1:(stage+(step/(patterns[stage]?.length||1))*.72)/patterns.length;
+        try {
+          if(phase==='finale')finale?.draw({age:(now-phaseAt)/1000,time:(now-born)/1000});
+          else visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer,anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound});
+        }
+        catch (_) {
+          if(phase==='finale'){finale?.destroy();finale=null;onExit?.();return;}
+          visual?.destroy();visual=null;stageCanvas.hidden=true;layer.classList.add('red-render-fallback');if(phase==='eye')say(c.error);
+        }
       }
       raf=requestAnimationFrame(frame);
     }
     function visibility(){
-      if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(raf);raf=0;audio?.suspend();if(mode==='camera'||mode==='loading')startManual(c.paused);}
-      else if(hiddenAt){const gap=performance.now()-hiddenAt;born+=gap;phaseAt+=gap;hiddenAt=0;lastDraw=0;audio?.resume();raf=requestAnimationFrame(frame);}
+      if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(raf);raf=0;audio?.suspend();finale?.suspend();if(mode==='camera'||mode==='loading')startManual(c.paused);}
+      else if(hiddenAt){const gap=performance.now()-hiddenAt;born+=gap;phaseAt+=gap;hiddenAt=0;lastDraw=0;audio?.resume();finale?.resume();raf=requestAnimationFrame(frame);}
     }
     listen(entry,'click',enter);listen(back,'click',goBack);
     listen($('[data-red-camera]'),'click',startCamera);listen($('[data-red-manual]'),'click',()=>startManual());
     listen($('[data-red-mode]'),'click',()=>mode==='manual'?startCamera():startManual());
     listen($('[data-red-skip]'),'click',()=>onExit?.());
+    listen($('[data-red-finale-skip]'),'click',()=>onExit?.());
     layer.querySelectorAll('[data-pose]').forEach(button=>listen(button,'click',()=>gesture(button.dataset.pose)));
     listen(root,'pointermove',event=>{const b=root.getBoundingClientRect();pointer.x=clamp((event.clientX-b.left)/b.width);pointer.y=clamp((event.clientY-b.top)/b.height);pointer.active=true;},{passive:true});
     listen(root,'pointerleave',()=>{pointer.active=false;});
     listen(document,'keydown',event=>{
       if(phase!=='eye'||mode!=='manual'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
-      if(event.code==='KeyO'||event.code==='KeyF'){event.preventDefault();gesture(event.code==='KeyO'?'open':'fist');}
+      if(keys[event.code]){event.preventDefault();gesture(keys[event.code]);}
     });
     listen(window,'resize',resize,{passive:true});listen(document,'visibilitychange',visibility);
     listen(window,'pagehide',()=>destroy());
     function destroy(){
       if(dead)return;dead=true;phase='closed';mode='closed';stopCamera();cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers.clear();
-      audio?.destroy();visual?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact');
+      audio?.destroy();visual?.destroy();seal?.destroy();finale?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact');
       ['redPhase','redInput','redLock','redStep'].forEach(key=>delete root.dataset[key]);
     }
     return {
-      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(ok&&!dead&&phase==='selected')audio.cue('select');});later(()=>{if(phase==='selected'||phase==='confirm')audio?.cue('slash');},180);raf=requestAnimationFrame(frame);},
+      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(ok&&!dead&&phase==='selected')audio.cue('select');});raf=requestAnimationFrame(frame);},
       setSound(value){sound=value;audio?.setEnabled(value);},
       handleEscape(){if(phase==='confirm'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
       blocksScene(){return phase!=='selected'&&phase!=='confirm'&&phase!=='idle'&&phase!=='closed';},
       active(){return phase!=='idle'&&phase!=='closed';},destroy,
-      state(){return {phase,stage,step,mode,accepting,ready,audio:audio?.state(),tracker:tracker?.state()};}
+      state(){return {phase,stage,step,mode,accepting,ready,audio:audio?.state(),tracker:tracker?.state(),finale:finale?.state()};}
     };
   };
 })();

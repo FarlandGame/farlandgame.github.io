@@ -9,8 +9,8 @@
   };
   const soundBase = new URL('.', document.currentScript.src);
   const scoreURL = new URL('assets/studio-score.mjs', soundBase).href;
-  const redScoreURL = new URL('red-audio.js?v=9.0', soundBase).href;
-  const redStyleURL = new URL('red-site.css?v=9.0', soundBase).href;
+  const redScoreURL = new URL('red-audio.js?v=10.0', soundBase).href;
+  const redStyleURL = new URL('red-site.css?v=10.0', soundBase).href;
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
   let redScore, redLoading, redRefresh = 0;
   function ensureRedStyle() {
@@ -125,7 +125,7 @@
     if(streamError)return;
     loadRedScore().then(async score=>{
       if(ticket!==redRefresh || !isRed() || !mayPlay() || !prefs.music || prefs.volume<=0)return;
-      score.setVolume(prefs.volume*.82);score.setMood('selection');
+      score.setVolume(prefs.volume*.82);score.setMood('haunted');
       if(score.state().paused)await score.resume();
       if(ticket!==redRefresh || !isRed() || !mayPlay() || !prefs.music || prefs.volume<=0)return;
       await score.setEnabled(true);show();
@@ -145,9 +145,8 @@
     }
     show();
   }
-  function unlock(event) {
-    if (document.documentElement.classList.contains('farland-opening-v4') || event.target?.closest?.('#farland-opening-v4') || mutedByOpening || !event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
-    if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
+  function activateAudio(entrance = false) {
+    if (mutedByOpening || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return false;
     if (!context) {
       try {
         context = new AudioEngine({latencyHint:'interactive'});
@@ -158,14 +157,22 @@
         const limiter = context.createDynamicsCompressor();
         limiter.threshold.value = -12; limiter.ratio.value = 3;
         master.connect(limiter).connect(context.destination);
-      } catch { return; }
+      } catch { context?.close().catch(()=>{});context=null;return false; }
     }
-    if (active && context.state === 'running') return;
     const first = !active;
     active = true;
     refresh();
+    if (first && entrance) context.resume().then(() => cue('entrance')).catch(() => {});
+    return true;
+  }
+  function unlock(event) {
+    if (document.documentElement.classList.contains('farland-opening-v4') || event.target?.closest?.('#farland-opening-v4') || mutedByOpening || !event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
+    if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
+    // A prior intro gesture can unlock the new score. If a browser deferred that
+    // resume, an ordinary trusted interaction retries both contexts here.
+    if (active && context?.state === 'running' && (!isRed() || !prefs.music || redScore?.state().playing)) return;
     const mediaIntent = event.target?.closest?.('video,audio,.deck-play,[data-track],.cutroom-play');
-    if (first && !mediaIntent) context.resume().then(() => cue('entrance')).catch(() => {});
+    activateAudio(!mediaIntent);
   }
   const gestures = ['pointerup','keydown','click'];
   for (const name of gestures) document.addEventListener(name,unlock,true);
@@ -220,7 +227,12 @@
   document.addEventListener('change', e=>{if(e.target.matches?.('select'))cue('select');});
   window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}else if(e.key==='farland-opening-muted'){mutedByOpening=openingMutePreference();refresh();}});
   document.addEventListener('visibilitychange', refresh);
-  window.addEventListener('farland:intro-end',()=>{mutedByOpening=openingMutePreference();refresh();});
+  window.addEventListener('farland:intro-end',()=>{
+    mutedByOpening=openingMutePreference();
+    const priorGesture=!navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if(isRed() && !mutedByOpening && prefs.music && prefs.volume>0 && priorGesture) activateAudio();
+    else refresh();
+  });
   new MutationObserver(()=>{ensureRedStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
   for (const name of ['play','playing','pause','ended','emptied','error']) {
     document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);

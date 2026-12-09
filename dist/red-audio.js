@@ -118,8 +118,48 @@
       oscillator(at + .04, f, duration - .04, gain * .7, {music:true, type:'triangle', detune:6.5, attack:1.1, release:1.8, pan:-pan});
       air(at + .08, duration - .08, gain * .24, 710, 960, {music:true, q:2.4, attack:1.2, release:1.2, pan});
     }
+    function characterVoice(at, duration, gain, options = {}) {
+      // A voiced glottal pulse through three moving vowel formants. All branches
+      // share one tracked source/envelope, so cuts and mute dispose of the voice.
+      const {frequency = 145, end = 78, music = false, pan = 0, vowel = 'ah', rasp = .1, attack = .035} = options;
+      const source = context.createBufferSource(), length = Math.ceil(context.sampleRate * duration);
+      const buffer = context.createBuffer(1, length, context.sampleRate), data = buffer.getChannelData(0);
+      let phase = 0, breath = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / context.sampleRate, progress = t / duration;
+        const hz = frequency * (end / frequency) ** progress * (1 + .014 * Math.sin(t * 37) + .008 * Math.sin(t * 91));
+        phase = (phase + hz / context.sampleRate) % 1;
+        const pulse = phase < .62 ? Math.sin(Math.PI * phase / .62) ** 2 : 0;
+        breath += .23 * (random() * 2 - 1 - breath);
+        data[i] = (pulse - .31) * (1 + .12 * Math.sin(t * 56)) + breath * rasp;
+      }
+      source.buffer = buffer;
+      const env = envelope(at, duration, gain, attack, duration * .46), nodes = [];
+      const bands = vowel === 'uh' ? [[530,440,5,.9],[1040,920,7,.47],[2380,2070,9,.16]]
+        : vowel === 'ee' ? [[390,320,5,.8],[1770,1620,8,.50],[2580,2410,10,.16]]
+        : [[760,630,5,1],[1210,1080,7,.50],[2470,2210,9,.18]];
+      for (const [from,to,q,weight] of bands) {
+        const filter = context.createBiquadFilter(), level = context.createGain();
+        filter.type = 'bandpass'; filter.Q.value = q;
+        filter.frequency.setValueAtTime(from, at); filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+        level.gain.value = weight;
+        source.connect(filter).connect(level).connect(env); nodes.push(filter,level);
+      }
+      const body = context.createBiquadFilter(), bodyLevel = context.createGain();
+      body.type = 'lowpass'; body.frequency.value = 290; body.Q.value = .4; bodyLevel.gain.value = .24;
+      source.connect(body).connect(bodyLevel).connect(env); nodes.push(body,bodyLevel);
+      voice(source, env, nodes, at, duration, music, pan);
+    }
+    function laughter(at, gain = .34, music = false, pan = -.22) {
+      const syllables = [[0,.22,181,137],[.27,.20,207,151],[.52,.25,173,113],[.85,.40,142,76]];
+      syllables.forEach(([delay,duration,from,to], i) => {
+        characterVoice(at + delay, duration, gain * (i === 3 ? .78 : 1), {frequency:from, end:to, music, pan:pan + i * .06, vowel:i === 1 ? 'ee' : 'ah', rasp:.17, attack:.012});
+        air(at + delay, .075, gain * .10, 1400, 730, {music, pan, attack:.004, q:.6});
+      });
+    }
     function compose(at, index, seconds) {
-      const bar = Math.floor(index / 4), position = index % 4, intense = mood === 'eye', isVictory = mood === 'victory';
+      const bar = Math.floor(index / 4), position = index % 4, clown = mood === 'clown', haunted = mood === 'haunted';
+      const intense = mood === 'eye' || clown, isVictory = mood === 'victory';
       const bass = [26,26,25,29][bar % 4]; // D / C-sharp / F: a restrained, unsettled pedal.
       if (position === 0) {
         bow(at, bass + 24, seconds * 7.8, intense ? .018 : .015, -.34);
@@ -132,11 +172,15 @@
       const note = motif[index % motif.length];
       if (note !== null && note !== undefined) piano(at + .08, note, intense ? .038 : .033, index % 3 === 0 ? -.38 : .32, seconds * 3.1);
       if (!isVictory && index % 16 === 11) piano(at + seconds * .71, 86, .007, -.56, 3.3);
+      // The same piano motif continues; only its shadows change after the ritual.
+      if (clown && position === 3) air(at + .12, seconds * 1.65, .025, 210, 1700, {music:true, attack:.48, q:1.7, pan:bar % 2 ? -.52 : .52});
+      if (haunted && index % 32 === 12) laughter(at + .29, .065, true, bar % 2 ? .48 : -.48);
+      if (haunted && position === 2 && bar % 3 === 1) air(at + .1, seconds * 2, .009, 830, 230, {music:true, attack:.45, q:2, pan:-.38});
     }
     function canPlay() { return !disposed && enabled && !paused && !document.hidden && context?.state === 'running'; }
     function clock() {
       if (!canPlay() || mood === 'off') { stopClock(); return; }
-      const seconds = 60 / (mood === 'eye' ? 78 : mood === 'victory' ? 61 : 64);
+      const seconds = 60 / (mood === 'eye' ? 78 : mood === 'clown' ? 72 : mood === 'victory' ? 61 : 64);
       while (nextBeat < context.currentTime + .45) {
         if (nextBeat < context.currentTime) nextBeat = context.currentTime + .025;
         compose(nextBeat, beat++, seconds); nextBeat += seconds;
@@ -165,7 +209,7 @@
     }
     function setMood(value) {
       if (disposed) return;
-      const next = ['selection','eye','victory','off'].includes(value) ? value : 'off';
+      const next = ['selection','eye','clown','haunted','victory','off'].includes(value) ? value : 'off';
       if (mood === next) { startMusic(); return; }
       mood = next;
       stopClock(); stopVoices(true);
@@ -209,6 +253,54 @@
         oscillator(at, 111, .77, .23, {end:37, attack:.006});
         piano(at + .045, 50, .09, -.15, 2.1, false);
         air(at, .54, .12, 1600, 130, {attack:.02, type:'lowpass'});
+      } else if (kind === 'peel') {
+        // A tacky stretch with irregular small releases, rather than a blade swipe.
+        air(at, .78, .13, 460, 1470, {attack:.11, release:.32, q:2.2, pan:-.23});
+        oscillator(at + .035, 156, .66, .037, {end:311, type:'sawtooth', filter:970, attack:.12, pan:.18});
+        for (let i = 0; i < 7; i++) {
+          const delay = .09 + i * .091 + (i % 2) * .018;
+          air(at + delay, .07 + (i % 3) * .017, .045 + i * .0035, 800 + i * 210, 420, {attack:.003, q:2.8, pan:-.32 + i * .10});
+        }
+        air(at + .69, .16, .12, 1950, 580, {attack:.004, q:1.4, pan:.32});
+      } else if (kind === 'groan') {
+        characterVoice(at, .86, .40, {frequency:126, end:61, vowel:'uh', rasp:.24, attack:.10, pan:-.12});
+        characterVoice(at + .12, .62, .095, {frequency:66, end:46, vowel:'ah', rasp:.1, attack:.12, pan:.15});
+        air(at + .05, .72, .035, 640, 200, {attack:.08, q:1.3});
+      } else if (kind === 'clownLaugh') {
+        laughter(at, .40, false, -.22);
+        characterVoice(at + 1.2, .56, .12, {frequency:108, end:64, vowel:'uh', rasp:.16, pan:.18});
+      } else if (kind === 'clownRetreat') {
+        characterVoice(at, .72, .15, {frequency:99, end:42, vowel:'uh', rasp:.19, pan:-.44, attack:.05});
+        air(at, .92, .075, 1510, 130, {attack:.05, q:.7, pan:.44});
+        oscillator(at, 52, .94, .08, {end:24, attack:.09});
+      } else if (kind === 'clownLunge') {
+        air(at, .35, .29, 500, 3000, {attack:.018, release:.27, q:1.1});
+        characterVoice(at + .012, .54, .48, {frequency:194, end:81, vowel:'ah', rasp:.39, attack:.006});
+        oscillator(at, 173, .49, .24, {end:38, attack:.003});
+        oscillator(at + .014, 932, .28, .055, {end:277, type:'sawtooth', filter:1900, attack:.003, pan:-.22});
+        oscillator(at + .027, 987, .31, .038, {end:301, type:'triangle', attack:.003, pan:.22});
+      } else if (kind === 'bombLift') {
+        air(at, 1.36, .12, 240, 1780, {attack:.20, release:.23, q:1.9, pan:.22});
+        oscillator(at + .08, 68, 1.34, .071, {end:142, type:'triangle', attack:.22, release:.22});
+        [0,.16,.41,.69,.97].forEach((delay,i) => {
+          air(at + delay, .10, .09, 4200 - i * 250, 1400, {attack:.003, q:2.6, pan:(i % 2 ? -.25 : .25)});
+          oscillator(at + delay, 650 + i * 71, .15, .023, {end:260 + i * 25, type:'triangle', attack:.002});
+        });
+      } else if (kind === 'bombSlam') {
+        oscillator(at, 144, .32, .36, {end:36, attack:.002});
+        air(at, .12, .31, 3100, 260, {attack:.002, type:'lowpass'});
+        air(at + .004, .09, .16, 5800, 1400, {attack:.002, type:'highpass'});
+      } else if (kind === 'bombBlast') {
+        oscillator(at, 123, 1.70, .44, {end:24, attack:.003, release:1.55});
+        oscillator(at + .018, 217, .51, .12, {end:42, type:'triangle', attack:.004});
+        air(at, .21, .46, 6200, 720, {attack:.002, type:'highpass'});
+        air(at + .015, 1.68, .38, 2500, 85, {attack:.005, release:1.5, type:'lowpass'});
+        air(at + .055, 2.10, .18, 660, 54, {attack:.024, release:1.92, type:'lowpass'});
+        for (let i = 0; i < 18; i++) {
+          const delay = .09 + i * .073 + (i % 3) * .014, pan = Math.sin(i * 2.3) * .85;
+          air(at + delay, .10 + (i % 4) * .036, .09 * Math.exp(-i * .055), 4100 - i * 110, 340, {attack:.002, q:2.5, pan});
+          if (i % 3 === 0) oscillator(at + delay, 460 + i * 63, .22, .022, {end:130 + i * 17, type:'triangle', attack:.002, pan});
+        }
       } else if (kind === 'slash') {
         air(at, .27, .20, 320, 4200, {attack:.10, q:.6, pan:-.66});
         air(at + .12, .23, .16, 6200, 1400, {attack:.003, q:.9, pan:.66});

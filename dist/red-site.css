@@ -106,3 +106,91 @@ html[data-farland-theme="red"] .project-page:has(.featured-case) {background:lin
 html[data-farland-theme="red"] .featured-case .static-image {color:#ebd5c9}
 html[data-farland-theme="red"] .featured-case .static-actions .archive-go {color:#e5b7a5}
 html[data-farland-theme="red"] .project-page :is(.study-link.hot,.study-tabs button[aria-pressed=true]) {background:#d6aa97;color:#27131a}
+
+/* A haunted film archive, carried through from the pixel gate. Decorations live
+   behind content, never on photographs or over controls, and only in this theme. */
+html[data-farland-theme="red"] {
+  --red-copper:#dc9a68;
+  --red-web:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 240'%3E%3Cg fill='none' stroke='%23bf8d7e' stroke-width='1' opacity='.42'%3E%3Cpath d='M240 0 0 0M240 0 0 55M240 0 14 112M240 0 55 185M240 0 112 226M240 0 185 240M240 0 240 240'/%3E%3Cpath d='M204 0 207 8 207 15 213 22 219 28 228 33 240 36M168 0 174 15 174 31 186 45 199 58 215 65 240 72M126 0 135 24 136 49 154 71 174 92 200 104 240 114M80 0 91 33 93 69 119 100 147 129 184 146 240 160M27 0 42 45 44 92 79 133 117 172 165 195 240 213'/%3E%3Cpath d='M139 46V132' stroke='%23c39e91' opacity='.8'/%3E%3C/g%3E%3Cg fill='%23140911' stroke='%23976863' stroke-width='1.5'%3E%3Cpath d='m138 136-9-8-7 5m16 7-12-2-9 8m21-3-10 5-4 11m18-23 9-8 7 5m-16 7 12-2 9 8m-21-3 10 5 4 11' fill='none'/%3E%3Cellipse cx='140' cy='142' rx='5' ry='7'/%3E%3Ccircle cx='140' cy='134' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  --red-pumpkin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 112' shape-rendering='crispEdges'%3E%3Cpath fill='%23794837' d='M56 2h10v8h-4v12H52V10h4z'/%3E%3Cpath fill='%233f1c1c' d='M23 27h13v-7h48v7h13v10h9v13h6v28h-6v15h-9v9H23v-9h-9V78H8V50h6V37h9z'/%3E%3Cpath fill='%237a3428' d='M29 30h62v8h9v12h5v27h-7v14H88v9H32v-9H21V78h-6V50h7V38h7z'/%3E%3Cpath fill='%2395462e' d='M45 25h30v10h8v56h-8v10H45V91h-8V35h8z'/%3E%3Cpath fill='%230e0a0e' d='M27 47h8v7h8v7H27zm66 0v14H77v-7h8v-7zM56 62h8v8h-8zM27 75h14v7h12v-7h14v7h12v-7h14v10h-8v8H35v-8h-8z'/%3E%3Cpath fill='%23f2b36b' d='M29 53h7v5h-7zm55 0h7v5h-7zM42 85h10v5H42zm25 0h10v5H67z'/%3E%3C/svg%3E");
+  --red-drips:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 120' preserveAspectRatio='none'%3E%3Cpath fill='%237e1e2b' opacity='.7' d='M0 0h1600v5h-31v20h-8V9h-19v37h-8V22h-14V8h-85v12h-9V7h-16v14h-5V8h-162v9h-6V6h-210v12h-7V9H795v16h-5V8H552v10h-8V7H376v18h-7V8H216v22h-9V8h-19v53h-8V27h-8V9h-36v16h-7V8H89v15h-9v22h-7V10H45v66h-10V45h-7V14H0z'/%3E%3Cpath fill='%23a83237' opacity='.42' d='M36 80h8v9h-8zM181 66h7v9h-7zM1535 51h8v9h-8zM29 97h6v6h-6zM1580 79h5v5h-5z'/%3E%3C/svg%3E");
+}
+html[data-farland-theme="red"] #studio .hero {
+  background:radial-gradient(ellipse at 2% 20%,#641e2c70 0,transparent 46%),radial-gradient(ellipse at 97% 82%,#983a2229 0,transparent 38%),radial-gradient(ellipse at 56% 90%,#26111e 0,transparent 65%),#0d090d;
+  box-shadow:inset 0 -24px 48px #07040880;
+}
+html[data-farland-theme="red"] #studio .hero::before {
+  background-image:var(--red-drips),radial-gradient(ellipse at 0 13%,#9a253a36 0,transparent 23%),radial-gradient(ellipse at 100% 1%,#9a253a32 0,transparent 17%),repeating-linear-gradient(0deg,#e7c7b505 0 1px,transparent 1px 5px);
+  background-size:100% 118px,100% 100%,100% 100%,auto;background-repeat:no-repeat,no-repeat,no-repeat,repeat;mask-image:none;
+}
+html[data-farland-theme="red"] #studio .hero::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:var(--red-web),var(--red-pumpkin),radial-gradient(ellipse at 50% 50%,transparent 48%,#03020745 100%);
+  background-position:right top,left 25px bottom 101px,center;
+  background-size:clamp(170px,20vw,290px) auto,clamp(61px,6.6vw,94px) auto,100% 100%;background-repeat:no-repeat;
+}
+html[data-farland-theme="red"] #studio .hero-name::before {
+  height:1.55em;width:1.7em;border-radius:0;background:var(--red-pumpkin) center / contain no-repeat;opacity:.94;
+}
+html[data-farland-theme="red"] #studio .hero-wordmark span {
+  color:#f1ddc2;text-shadow:2px 3px 0 #551b28,5px 6px 0 #0b070c;
+}
+html[data-farland-theme="red"] #studio .hero-wordmark em {
+  background-image:linear-gradient(174deg,#e4a77b 2%,#c16b58 30%,#bb4655 64%,#843041 95%);
+  filter:drop-shadow(3px 4px 0 #0d070d);
+}
+html[data-farland-theme="red"] #studio :is(.hero-alias,.kicker,.frame-title>b) {color:var(--red-copper)}
+html[data-farland-theme="red"] #studio .opening-glyph path {stroke:#b2384b}
+html[data-farland-theme="red"] #studio .projection-edge {border-color:#a4453a26;background:linear-gradient(90deg,#9f2d3712,transparent 17%)}
+html[data-farland-theme="red"] #studio .light-ribbons {opacity:.25;filter:sepia(1) hue-rotate(304deg) saturate(.8)}
+html[data-farland-theme="red"] #studio .hero :is(.button,.archive-go) {
+  border-radius:3px;box-shadow:3px 3px 0 #090509,0 0 0 1px #e6ac7d12;min-height:47px;
+}
+html[data-farland-theme="red"] #studio .hero .primary {
+  background:linear-gradient(120deg,#e0ba94,#cb987c);border-color:#e4bb94;color:#261118;
+}
+html[data-farland-theme="red"] #studio .hero .ghost {background:#241019c9;border-color:#985560}
+html[data-farland-theme="red"] #studio .hero .button:hover {box-shadow:3px 5px 0 #090509,0 0 24px #a22a3e26}
+html[data-farland-theme="red"] #studio .frame-contact {
+  background:linear-gradient(90deg,#28121c,#100b10 65%,#241217);border-block-color:#773243;
+}
+html[data-farland-theme="red"] #studio .frame-contact::before,html[data-farland-theme="red"] #studio .frame-contact::after {background:repeating-linear-gradient(90deg,#b0665055 0 9px,transparent 9px 19px)}
+html[data-farland-theme="red"] #studio .frame-cut {border-color:#6e3944;background:linear-gradient(110deg,#35202a,#1c1019);box-shadow:2px 2px 0 #050307}
+html[data-farland-theme="red"] #studio :is(.work-gallery,.photo-journal,.screening,.listening,.about,footer) {
+  background-image:radial-gradient(ellipse at 0 0,#7a22313b 0,transparent 31%),radial-gradient(ellipse at 100% 100%,#6b2b1d1c 0,transparent 32%);background-color:#120d11;
+}
+html[data-farland-theme="red"] #studio :is(.section-head,.ex-header,.journal-heading,.contact-row) {position:relative;isolation:isolate}
+html[data-farland-theme="red"] #studio .ex-header {background:transparent}
+html[data-farland-theme="red"] #studio :is(.section-head,.ex-header,.journal-heading)::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:-40px -3vw auto auto;width:190px;height:190px;opacity:.46;background:var(--red-web) right top / contain no-repeat;
+}
+html[data-farland-theme="red"] #studio :is(.section-head,.ex-header,.journal-heading,.contact-row) h2 {text-shadow:2px 3px 0 #5d1e2d65}
+html[data-farland-theme="red"] #studio :is(.kicker,.print-type,.ex-number) {color:var(--red-copper)}
+html[data-farland-theme="red"] #studio :is(.ex-panel,.ex-tab,.print-card,.deck) {border-radius:3px;box-shadow:3px 4px 0 #06040866}
+html[data-farland-theme="red"] #studio .ex-tab[aria-selected=true] {border-color:#bf6b60;box-shadow:inset 3px 0 0 #bc4050,3px 4px 0 #06040866}
+html[data-farland-theme="red"] #studio .ex-info {background:radial-gradient(ellipse at 98% 0,#86332942,transparent 48%),linear-gradient(158deg,#311822,#160e15 85%)}
+html[data-farland-theme="red"] #studio .ident-core::before {background:conic-gradient(from 45deg,#d29669 0 14%,#9e3446 23%,#522337 43%,#471d30 53%,#98574c 70%,#dfb28b 83%,#d29669)}
+html[data-farland-theme="red"] #studio .ident-choices button[aria-pressed=true] {border-color:#df9b77;outline-color:#a7354a}
+html[data-farland-theme="red"] #studio footer {background-image:var(--red-drips),radial-gradient(ellipse at 16% 0,#62202e5c,transparent 56%);background-position:top,center;background-size:100% 60px,100% 100%;background-repeat:no-repeat}
+html[data-farland-theme="red"] #studio .contact-row::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;inset:auto 0 -30px auto;width:100px;height:95px;opacity:.5;background:var(--red-pumpkin) center / contain no-repeat;
+}
+@media(min-width:701px) {
+  html[data-farland-theme="red"] #studio .hero::after {background-position:right top,left 15px bottom 98px,center}
+}
+@media(max-width:700px) {
+  html[data-farland-theme="red"] #studio .hero::after {background-size:140px auto,54px auto,100% 100%;background-position:right top,left 15px bottom 88px,center}
+  html[data-farland-theme="red"] #studio .hero::before {background-size:100% 66px,100% 100%,100% 100%,auto}
+  html[data-farland-theme="red"] #studio .hero-name::before {width:1.45em;height:1.35em}
+  html[data-farland-theme="red"] #studio :is(.section-head,.ex-header,.journal-heading)::after {width:126px;height:126px;inset:-22px -1vw auto auto;opacity:.3}
+  html[data-farland-theme="red"] #studio .contact-row::after {width:70px;height:65px;inset:auto 0 -35px auto;opacity:.28}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-farland-theme="red"][data-studio-motion="on"] #studio .hero::after {animation:red-lantern-breath 12s ease-in-out infinite alternate}
+}
+@keyframes red-lantern-breath {from{opacity:.79}to{opacity:1}}
+@media print {
+  html[data-farland-theme="red"] #studio :is(.hero,.section-head,.ex-header,.journal-heading,.contact-row)::after,
+  html[data-farland-theme="red"] #studio .hero::before {display:none}
+  html[data-farland-theme="red"] #studio :is(.hero,.work-gallery,.photo-journal,.screening,.listening,.about,footer) {background:#fff;box-shadow:none}
+}

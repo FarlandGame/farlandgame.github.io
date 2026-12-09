@@ -21,6 +21,37 @@
     ctx.fillStyle = fill; ctx.fill();
   }
 
+  function tint(from, to, amount) {
+    const a = from.match(/\w\w/g).map(v => parseInt(v, 16)), b = to.match(/\w\w/g).map(v => parseInt(v, 16));
+    return `rgb(${a.map((v, i) => Math.round(mix(v, b[i], amount))).join(',')})`;
+  }
+  // The actual final image is rasterized to large square pixels and a fixed horror
+  // palette. This is separate from the detailed drawing surface: scanlines alone
+  // did not produce the deliberately low-resolution look of the requested scene.
+  const horrorPalette = [
+    '020204','08050a','10080e','190b13','260d18','35111d','451522','591624',
+    '701b2b','8e2030','ad2935','cb3741','e14e47','ef7160','c77968','e3a18a',
+    'f0d7b8','d6bea0','bba58c','a18b7e','827071','68545c','4d3e4c','332735',
+    '251d29','3a1c24','57252d','78372f','97503d','b96846','d58a57','eaaa73',
+    'b9977c','8d695b','61483f','472b2a','81202c','a03940','b95b58','d88776'
+  ].map(hex => hex.match(/\w\w/g).map(v => parseInt(v, 16)));
+  let paletteLookup;
+  function getPaletteLookup() {
+    if (paletteLookup) return paletteLookup;
+    paletteLookup = new Uint8Array(32768 * 3);
+    for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
+      let closest = 0, best = Infinity;
+      for (let i = 0; i < horrorPalette.length; i++) {
+        const c = horrorPalette[i], dr = r * 8 + 4 - c[0], dg = g * 8 + 4 - c[1], db = b * 8 + 4 - c[2];
+        const difference = dr * dr * .85 + dg * dg * 1.15 + db * db;
+        if (difference < best) { best = difference; closest = i; }
+      }
+      const offset = ((r << 10) | (g << 5) | b) * 3;
+      paletteLookup.set(horrorPalette[closest], offset);
+    }
+    return paletteLookup;
+  }
+
   function irisTexture(angry) {
     const image = surface(320, 320), p = image.getContext('2d');
     const r = random(174229), cx = 160, cy = 160, R = 151;
@@ -72,6 +103,7 @@
     if (!main) return {resize() {}, draw() {}, eyeBounds: () => ({x: .39, y: .49, rx: .29, ry: .18}), destroy() {}};
     const pixel = surface(640, 360), p = pixel.getContext('2d', {alpha: false});
     const backdrop = surface(640, 360), back = backdrop.getContext('2d', {alpha: false});
+    const presentation = surface(320, 180), screen = presentation.getContext('2d', {alpha: false, willReadFrequently: true});
     const lastDestruction = surface(1, 1), fracture = lastDestruction.getContext('2d');
     const calmIris = irisTexture(false), hotIris = irisTexture(true);
     const rng = random(845311);
@@ -79,6 +111,12 @@
     const vessels = Array.from({length: 30}, (_, i) => ({
       side: i % 2 ? 1 : -1, u: .18 + rng() * .81, v: (rng() - .5) * 1.42,
       angle: rng() * TAU, reach: .20 + rng() * .40, branches: 1 + (rng() * 3 | 0), phase: rng() * TAU
+    }));
+    // Independent seed: the established destruction particles and knife cuts do not change.
+    const bloodRandom = random(782031);
+    const bloodVessels = Array.from({length: 18}, (_, i) => ({
+      side: i % 2 ? 1 : -1, u: .4 + bloodRandom() * .58, v: (bloodRandom() - .5) * 1.6,
+      angle: (bloodRandom() - .5) * 1.4, reach: .32 + bloodRandom() * .44, phase: bloodRandom() * TAU
     }));
     const edgeNoise = Array.from({length: 3300}, () => ({x: rng(), y: rng(), size: rng(), light: rng(), phase: rng() * TAU}));
     const debris = Array.from({length: 155}, (_, i) => ({
@@ -97,10 +135,10 @@
     let shards = [];
 
     function eyeShape(cx, cy, rx, ry, open, anger) {
-      const lift = ry * open, squint = 1 - anger * .27;
+      const lift = ry * open, squint = 1 - anger * .43;
       p.beginPath();
       p.moveTo(cx - rx, cy + ry * .06);
-      p.bezierCurveTo(cx - rx * .65, cy - lift * (.91 * squint), cx + rx * .44, cy - lift * (1.14 * squint), cx + rx, cy - ry * .02);
+      p.bezierCurveTo(cx - rx * .65, cy - lift * (.91 * squint + anger * .09), cx + rx * .44, cy - lift * (1.14 * squint - anger * .08), cx + rx, cy - ry * .02);
       p.bezierCurveTo(cx + rx * .58, cy + lift * .80, cx - rx * .43, cy + lift * .91, cx - rx, cy + ry * .06);
       p.closePath();
     }
@@ -197,6 +235,31 @@
       return 1 - Math.max(dip(3.13, .22), dip(6.42, .24), dip(6.82, .18)) * .985;
     }
 
+    function presentEye(anger, victory, age) {
+      const corruption = Math.floor(clamp(anger) * 4) / 4;
+      const width = Math.round(clamp(W / (mobile ? 2.75 : 4.2), mobile ? 116 : 220, mobile ? 156 : 344) * (1 - corruption * .18));
+      const height = Math.max(1, Math.round(width * H / W));
+      if (presentation.width !== width || presentation.height !== height) {
+        presentation.width = width; presentation.height = height;
+      }
+      screen.imageSmoothingEnabled = true;
+      screen.drawImage(pixel, 0, 0, width, height);
+      const frame = screen.getImageData(0, 0, width, height), data = frame.data, lookup = getPaletteLookup();
+      const dither = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+      for (let y = 0, offset = 0; y < height; y++) for (let x = 0; x < width; x++, offset += 4) {
+        const grain = (dither[(y & 3) * 4 + (x & 3)] - 7.5) * .63;
+        const r = clamp(data[offset] + grain, 0, 255) >> 3;
+        const g = clamp(data[offset + 1] + grain, 0, 255) >> 3;
+        const b = clamp(data[offset + 2] + grain, 0, 255) >> 3;
+        const index = ((r << 10) | (g << 5) | b) * 3;
+        data[offset] = lookup[index]; data[offset + 1] = lookup[index + 1]; data[offset + 2] = lookup[index + 2];
+      }
+      screen.putImageData(frame, 0, 0);
+      main.imageSmoothingEnabled = false;
+      main.drawImage(presentation, 0, 0, W, H);
+      if (victory && age >= 2.30) { main.fillStyle = '#000'; main.fillRect(0, 0, W, H); }
+    }
+
     function web(x, y, sx, sy, strength, time) {
       p.save(); p.translate(x, y); p.scale(sx, sy);
       const span = Math.min(pw * .22, ph * .25);
@@ -235,7 +298,8 @@
       p.restore();
     }
 
-    function drawEye({age = 2, time = 0, pointer, anger = 0, hit = 0, victory = false}) {
+    function drawEye({phase = 'eye', age = 2, time = 0, pointer, anger = 0, hit = 0, victory = false}) {
+      const splitting = phase === 'split';
       anger = clamp(anger); hit = reduced ? 0 : clamp(hit);
       p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
       p.drawImage(backdrop, 0, 0);
@@ -247,7 +311,7 @@
       const follow = lastPhase !== 'eye' && lastPhase !== 'victory' ? 1 : 1 - Math.exp(-dt * 9);
       gazeX = mix(gazeX, clamp((pointerX - bx) / brx, -1, 1) * rx * .17, follow);
       gazeY = mix(gazeY, clamp((pointerY - by) / (bry * 2), -1, 1) * ry * .20, follow);
-      const open = reduced ? 1 : smooth(age / 1.28) * blinkAt(time);
+      const open = reduced || victory ? 1 : smooth(age / 1.28) * blinkAt(time);
       const eyeOpen = victory ? open * (1 - smooth((age - 1.25) / .50)) : open;
       const ix = cx + gazeX, iy = cy + gazeY, irisR = ry * .93;
       const pupilR = irisR * clamp(.37 - near * .185 - anger * .045, .12, .39);
@@ -258,7 +322,12 @@
       oval(p, cx, cy, rx * 1.24, ry * 2.12, socket);
       p.save(); eyeShape(cx, cy, rx, ry, eyeOpen, anger); p.clip();
       const sclera = p.createRadialGradient(cx - rx * .18, cy + ry * .1, ry * .05, cx, cy - ry * .2, rx);
-      sclera.addColorStop(0, '#ded5bd'); sclera.addColorStop(.34, '#cdc0ac'); sclera.addColorStop(.65, '#a9988c'); sclera.addColorStop(.88, '#6d4b4d'); sclera.addColorStop(1, '#48232e');
+      const blood = smooth(anger * 1.10);
+      sclera.addColorStop(0, tint('ded5bd', 'cf7060', blood));
+      sclera.addColorStop(.34, tint('cdc0ac', 'b54948', blood));
+      sclera.addColorStop(.65, tint('a9988c', '8b2131', blood));
+      sclera.addColorStop(.88, tint('6d4b4d', '590e23', blood));
+      sclera.addColorStop(1, tint('48232e', '310b1b', blood));
       p.fillStyle = sclera; p.fillRect(cx - rx, cy - ry * 1.4, rx * 2, ry * 2.8);
       // Individually seeded translucent specks create tactile film grain. No frame noise.
       for (const f of fibers) {
@@ -268,14 +337,25 @@
       }
       for (const v of vessels) {
         const x = cx + v.side * rx * (.59 + v.u * .39), y = cy + v.v * ry;
-        vessel(x, y, -v.side, rx * v.reach, Math.cos(v.angle) * .8, v.branches, .10 + anger * .57, .36 + anger * .31, v.phase);
+        vessel(x, y, -v.side, rx * v.reach, Math.cos(v.angle) * .8, v.branches,
+          splitting ? .10 : .18 + anger * .78, splitting ? .36 : .65 + anger * 2.4, v.phase);
+      }
+      if (anger > .25) for (const v of bloodVessels) {
+        const x = cx + v.side * rx * v.u, y = cy + v.v * ry;
+        vessel(x, y, -v.side, rx * v.reach, v.angle, 3, smooth((anger - .25) / .60) * .78, .6 + anger * 1.9, v.phase);
       }
       // A subtle pink caruncle in the near corner and a wet lower tear line.
       oval(p, cx - rx * .955, cy + ry * .04, rx * .066, ry * .145, '#82454d');
       oval(p, cx - rx * .964, cy + ry * .015, rx * .035, ry * .055, '#cf9a91');
       oval(p, ix, iy, irisR, irisR, '#110b12');
       p.drawImage(calmIris, ix - irisR, iy - irisR, irisR * 2, irisR * 2);
-      p.globalAlpha = clamp(.15 + anger * .85); p.drawImage(hotIris, ix - irisR, iy - irisR, irisR * 2, irisR * 2); p.globalAlpha = 1;
+      p.globalAlpha = splitting ? .15 : clamp(.22 + anger * 1.22); p.drawImage(hotIris, ix - irisR, iy - irisR, irisR * 2, irisR * 2); p.globalAlpha = 1;
+      if (anger > .45) {
+        const fever = p.createRadialGradient(ix, iy, pupilR * 1.2, ix, iy, irisR);
+        fever.addColorStop(0, `rgba(196,24,42,${(anger - .45) * .55})`);
+        fever.addColorStop(.65, `rgba(191,26,38,${(anger - .45) * .30})`); fever.addColorStop(1, '#35051e00');
+        oval(p, ix, iy, irisR, irisR, fever);
+      }
       const limbal = p.createRadialGradient(ix, iy, irisR * .81, ix, iy, irisR * 1.03);
       limbal.addColorStop(0, '#09070d00'); limbal.addColorStop(.7, '#0b070f66'); limbal.addColorStop(1, '#0a060c');
       oval(p, ix, iy, irisR * 1.03, irisR * 1.03, limbal);
@@ -307,7 +387,7 @@
 
       // Eyelid rims, fold and asymmetrical eyelashes remain above the clipped eyeball.
       eyeShape(cx, cy, rx, ry, eyeOpen, anger); p.strokeStyle = '#120a0e'; p.lineWidth = ry * .055 + .8; p.stroke();
-      const upper = ry * eyeOpen * (1 - anger * .27);
+      const upper = ry * eyeOpen * (1 - anger * .43);
       p.beginPath(); p.moveTo(cx - rx, cy + ry * .07);
       p.bezierCurveTo(cx - rx * .61, cy - upper * 1.03, cx + rx * .44, cy - upper * 1.21, cx + rx, cy - ry * .02);
       p.strokeStyle = '#a06b6866'; p.lineWidth = .55; p.stroke();
@@ -323,6 +403,21 @@
         p.beginPath(); p.moveTo(cx - rx * .8, cy + ry * (.48 * eyeOpen + .32 + j * .09));
         p.bezierCurveTo(cx - rx * .18, cy + ry * (eyeOpen + .37 + j * .12), cx + rx * .53, cy + ry * (.81 * eyeOpen + .32 + j * .10), cx + rx * .93, cy + ry * .29);
         p.strokeStyle = '#b0787022'; p.lineWidth = .5; p.stroke();
+      }
+      if (anger > .3) {
+        // The increasingly angular upper socket and pixel blood tears are deliberate
+        // silhouettes, large enough to survive the final low-resolution raster.
+        p.globalAlpha = smooth((anger - .3) / .7);
+        p.strokeStyle = '#1c0711'; p.lineWidth = ry * .09;
+        p.beginPath(); p.moveTo(cx - rx * .85, cy - upper * .55 - ry * .26);
+        p.lineTo(cx - rx * .25, cy - upper * .70 - ry * .15); p.lineTo(cx + rx * .16, cy - upper * .86 - ry * .13); p.stroke();
+        if (anger > .6 && eyeOpen > .1) for (let i = 0; i < 4; i++) {
+          const x = cx + (i % 2 ? 1 : -1) * rx * (.54 + i * .06);
+          const y = cy + ry * eyeOpen * (.60 - i * .06), length = ry * (.12 + (i % 3) * .13) * smooth((anger - .6) / .4);
+          p.fillStyle = i % 2 ? '#6d0f25' : '#9d1c2b'; p.fillRect(Math.floor(x), Math.floor(y), 1.3 + i % 2, length);
+          p.fillRect(Math.floor(x - .5), Math.floor(y + length), 2.2, 1.8);
+        }
+        p.globalAlpha = 1;
       }
       // Sparse individual lashes along the top curve, with the greatest density laterally.
       for (let i = 0; i < 32; i++) {
@@ -343,7 +438,7 @@
       if (!reduced && near > .65 && previousNear <= .65 && time - nearGlitchAt > 1.2) nearGlitchAt = time;
       previousNear = near;
       const nearbyPulse = time - nearGlitchAt >= 0 && time - nearGlitchAt < .15;
-      const glitch = !reduced && ((cycle > 4.84 && cycle < 4.99) || nearbyPulse || hit > .05) ? .35 + near * .65 + hit : 0;
+      const glitch = !reduced && ((cycle > 4.84 && cycle < 4.99) || nearbyPulse || hit > .05) ? .35 + near * .65 + hit + anger * .75 : 0;
       if (glitch) {
         for (let i = 0; i < 7; i++) {
           const y = Math.floor(cy - ry * 1.2 + ((i * 43.27 + time * 16) % (ry * 2.4)));
@@ -351,8 +446,8 @@
           p.drawImage(pixel, sx, y, width, 1 + (i % 3), sx + Math.sin(i * 5 + time * 7) * glitch * 7, y, width, 1 + (i % 3));
           p.fillStyle = i % 2 ? '#bc3c4d48' : '#b4c9c120'; p.fillRect(sx + (i * 39 % Math.max(1, rx)), y - 1, width * .17, 1);
         }
-        p.font = '6px monospace'; p.fillStyle = '#d18182b3';
-        p.fillText('ERR_0x0' + (Math.floor(time) % 8), cx - rx * .98, cy + ry * 1.48);
+        p.font = splitting ? '6px monospace' : 'bold 9px monospace'; p.fillStyle = splitting ? '#d18182b3' : '#c95b64cc';
+        p.fillText((splitting ? 'ERR_0x0' : 'ERROR / 0x0') + (Math.floor(time) % 8), cx - rx * .98, cy + ry * 1.48);
         p.fillText('0xFF // 0x00', cx + rx * .30, cy - ry * 1.48);
       }
       // Fine scanlines are stable; there is no full-screen strobe.
@@ -370,8 +465,10 @@
         }
         p.fillStyle = `rgba(5,5,10,${smooth((age - 1.72) / .58)})`; p.fillRect(0, 0, pw, ph);
       }
-      main.imageSmoothingEnabled = false;
-      main.drawImage(pixel, 0, 0, W, H);
+      // The already-approved torn-page transition retains its original backdrop.
+      // Coarse palette corruption begins when the eye itself opens.
+      if (splitting) { main.imageSmoothingEnabled = false; main.drawImage(pixel, 0, 0, W, H); }
+      else presentEye(anger, victory, age);
     }
 
     function drawKnife(x, y, size, angle, glint = 1) {
@@ -476,7 +573,7 @@
       resize, draw,
       eyeBounds: () => ({x: bx, y: by, rx: brx, ry: bry}),
       destroy() {
-        disposed = true; calmIris.width = hotIris.width = pixel.width = backdrop.width = lastDestruction.width = 1;
+        disposed = true; calmIris.width = hotIris.width = pixel.width = presentation.width = backdrop.width = lastDestruction.width = 1;
         shards = [];
       }
     };
