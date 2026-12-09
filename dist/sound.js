@@ -11,21 +11,13 @@
   const scoreURL = new URL('assets/studio-score.mjs', soundBase).href;
   const redScoreURL = new URL('red-audio.js?v=14.0', soundBase).href;
   const redStyleURL = new URL('red-site.css?v=11.0', soundBase).href;
-  const blueScoreURL = new URL('blue-audio.js?v=1.0', soundBase).href;
-  const blueStyleURL = new URL('blue-site.css?v=1.0', soundBase).href;
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
-  const isBlue = () => document.documentElement.dataset.farlandTheme === 'cyan';
   let redScore, redLoading, redRefresh = 0;
-  let blueScore, blueLoading, blueRefresh = 0, blueError = false;
   function ensureRedStyle() {
     if (!isRed() || [...document.querySelectorAll('link[rel=stylesheet]')].some(link => new URL(link.href).pathname.endsWith('/red-site.css'))) return;
     const link=document.createElement('link');link.rel='stylesheet';link.href=redStyleURL;document.head.append(link);
   }
-  function ensureBlueStyle() {
-    if (!isBlue() || [...document.querySelectorAll('link[rel=stylesheet]')].some(link => new URL(link.href).pathname.endsWith('/blue-site.css'))) return;
-    const link=document.createElement('link');link.rel='stylesheet';link.href=blueStyleURL;document.head.append(link);
-  }
-  ensureRedStyle();ensureBlueStyle();
+  ensureRedStyle();
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   const settingsKey = 'farland-mix-v1';
   function settings() {
@@ -53,7 +45,7 @@
   }
   function show() {
     if (!ui) return;
-    const sounding = Boolean(prefs.volume > 0 && (isRed() ? redScore?.state().playing : isBlue() ? blueScore?.state().playing : source && context?.state === 'running'));
+    const sounding = Boolean(prefs.volume > 0 && (isRed() ? redScore?.state().playing : source && context?.state === 'running'));
     ui.dataset.playing = String(sounding);
     switchButton.disabled = !AudioEngine;
     switchButton.setAttribute('aria-label', words[1]);
@@ -66,7 +58,7 @@
     });
     rowLabels[2].textContent = words[4];
     volumeSlider.value = String(Math.round(100 * prefs.volume));
-    retry.hidden = mutedByOpening || !(isBlue() ? blueError : streamError) || !prefs.music;
+    retry.hidden = mutedByOpening || !streamError || !prefs.music;
     retry.textContent = words[6];
   }
 
@@ -83,7 +75,7 @@
     last.onended = () => { last.disconnect(); tail.disconnect(); };
   }
   function startScore() {
-    if (isRed() || isBlue()) return;
+    if (isRed()) return;
     if (source || !buffer || !prefs.music || !mayPlay() || context.state !== 'running') return;
     source = context.createBufferSource();
     const fade = context.createGain();
@@ -100,7 +92,6 @@
   }
   function ensureScore() {
     if (isRed()) { syncRedScore(); return; }
-    if (isBlue()) { syncBlueScore(); return; }
     if (buffer) { startScore(); return; }
     if (loading || streamError) return;
     loading = import(scoreURL).then(module => context.decodeAudioData(module.default())).then(audio => {
@@ -140,45 +131,8 @@
       await score.setEnabled(true);show();
     }).catch(()=>{streamError=true;show();});
   }
-  function loadBlueScore() {
-    if (blueScore) return Promise.resolve(blueScore);
-    if (blueLoading) return blueLoading;
-    if (typeof window.createFarlandBlueAudio === 'function') {
-      blueScore = window.createFarlandBlueAudio();
-      return Promise.resolve(blueScore);
-    }
-    blueLoading = new Promise((resolve,reject) => {
-      const script=document.createElement('script');script.src=blueScoreURL;
-      let settled=false;
-      const finish=error=>{
-        if(settled)return;settled=true;clearTimeout(timeout);script.onload=script.onerror=null;
-        if(error){script.remove();reject(error);}else resolve();
-      };
-      const timeout=setTimeout(()=>finish(new Error('Blue score unavailable')),12000);
-      script.onload=()=>finish(typeof window.createFarlandBlueAudio==='function'?null:new Error('Blue score unavailable'));
-      script.onerror=()=>finish(new Error('Blue score unavailable'));
-      document.head.append(script);
-    }).then(()=>blueScore=window.createFarlandBlueAudio()).finally(()=>{blueLoading=null;});
-    return blueLoading;
-  }
-  function syncBlueScore() {
-    const ticket=++blueRefresh;
-    const audible=isBlue() && prefs.music && prefs.volume>0 && mayPlay();
-    if(!audible){blueScore?.setEnabled(false);return;}
-    ensureBlueStyle();
-    if(blueError)return;
-    loadBlueScore().then(async score=>{
-      const current=()=>ticket===blueRefresh && isBlue() && mayPlay() && prefs.music && prefs.volume>0;
-      if(!current())return;
-      score.setVolume(prefs.volume*.85);score.setMood('site');
-      if(score.state().paused)await score.resume();
-      if(!current())return;
-      await score.setEnabled(true);show();
-    }).catch(()=>{blueError=true;show();});
-  }
   function refresh() {
     if (isRed()) {stopScore();syncRedScore();} else {redRefresh++;redScore?.setEnabled(false);}
-    if (isBlue()) {stopScore();syncBlueScore();} else {blueRefresh++;blueScore?.setEnabled(false);}
     if (!context) { show(); return; }
     master.gain.setTargetAtTime(prefs.volume, context.currentTime, .035);
     if (!mayPlay() || !prefs.music || prefs.volume === 0) stopScore();
@@ -216,7 +170,7 @@
     if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
     // A prior intro gesture can unlock the new score. If a browser deferred that
     // resume, an ordinary trusted interaction retries both contexts here.
-    if (active && context?.state === 'running' && (!prefs.music || (isRed() ? redScore?.state().playing : isBlue() ? blueScore?.state().playing : true))) return;
+    if (active && context?.state === 'running' && (!isRed() || !prefs.music || redScore?.state().playing)) return;
     const mediaIntent = event.target?.closest?.('video,audio,.deck-play,[data-track],.cutroom-play');
     activateAudio(!mediaIntent);
   }
@@ -276,10 +230,10 @@
   window.addEventListener('farland:intro-end',()=>{
     mutedByOpening=openingMutePreference();
     const priorGesture=!navigator.userActivation || navigator.userActivation.hasBeenActive;
-    if((isRed()||isBlue()) && !mutedByOpening && prefs.music && prefs.volume>0 && priorGesture) activateAudio();
+    if(isRed() && !mutedByOpening && prefs.music && prefs.volume>0 && priorGesture) activateAudio();
     else refresh();
   });
-  new MutationObserver(()=>{ensureRedStyle();ensureBlueStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
+  new MutationObserver(()=>{ensureRedStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
   for (const name of ['play','playing','pause','ended','emptied','error']) {
     document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);
   }
@@ -306,7 +260,7 @@
     rowLabels=Array.from(panel.querySelectorAll('label span'));
     musicBox=panel.querySelector('[data-channel=music]');fxBox=panel.querySelector('[data-channel=effects]');
     volumeSlider=panel.querySelector('input[type=range]');retry=panel.querySelector('.mix-retry');
-    retry.addEventListener('click',e=>{streamError=false;blueError=false;unlock(e);refresh();});
+    retry.addEventListener('click',e=>{streamError=false;unlock(e);refresh();});
     switchButton.addEventListener('click',()=>{
       if (!panel.hidden) {closePanel(true);return;}
       panel.hidden=false;switchButton.setAttribute('aria-expanded','true');
