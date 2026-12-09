@@ -45,10 +45,10 @@
 #farland-opening-v4 .red-eye-heading h2{font:600 clamp(17px,2.2vw,29px)/1.4 Vazirmatn,Georgia,serif;letter-spacing:.08em;margin:0;color:#d9b8ac;text-wrap:balance;text-shadow:2px 2px #4e0c1a}
 #farland-opening-v4 .red-experience[dir=rtl] .red-eye-heading h2{letter-spacing:0}
 #farland-opening-v4 .red-eye-heading>p:last-child{font-size:12px;line-height:1.75;color:#a78381;margin-top:9px}
-#farland-opening-v4 .red-console{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(260px,25vw,340px);max-height:calc(100% - 130px);overflow:auto;overscroll-behavior:contain;border:1px solid #9a5a675b;background:linear-gradient(150deg,#200e15ee,#100b10f5);box-shadow:0 24px 70px #000a,inset 0 0 32px #55223118;padding:21px 22px 18px;pointer-events:auto;scrollbar-color:#66383e #160c11;scrollbar-width:thin}
+#farland-opening-v4 .red-console{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(260px,25vw,340px);max-height:calc(100% - 130px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;border:1px solid #9a5a675b;background:linear-gradient(150deg,#200e15ee,#100b10f5);box-shadow:0 24px 70px #000a,inset 0 0 32px #55223118;padding:21px 22px 18px;pointer-events:auto;scrollbar-color:#66383e #160c11;scrollbar-width:thin}
 #farland-opening-v4 .red-console:before,#farland-opening-v4 .red-console:after{content:'';position:absolute;width:18px;height:18px;border:1px solid #ad7880;pointer-events:none}
-#farland-opening-v4 .red-console:before{left:-1px;top:-1px;border-right:0;border-bottom:0}
-#farland-opening-v4 .red-console:after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#farland-opening-v4 .red-console:before{left:0;top:0;border-right:0;border-bottom:0}
+#farland-opening-v4 .red-console:after{right:0;bottom:0;border-left:0;border-top:0}
 #farland-opening-v4 .red-console-top{display:flex;align-items:center;gap:8px;border-bottom:1px solid #76515a45;padding-bottom:13px;margin-bottom:17px;font:500 10px/1.3 ui-monospace,Vazirmatn,monospace;letter-spacing:.09em;color:#c59fa0}
 #farland-opening-v4 .red-console-number{margin-inline-start:auto;direction:ltr;color:#79565d;font-size:9px}
 #farland-opening-v4 .red-signal-dot{width:5px;height:5px;flex-shrink:0;background:#b85968;border-radius:50%;box-shadow:0 0 7px #bd3b5260}
