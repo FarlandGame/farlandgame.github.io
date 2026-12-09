@@ -46,3 +46,14 @@ html.farland-opening-v4 #farland-opening-v4{display:block;position:fixed;inset:0
 #farland-opening-v4 .opening-language-heading .opening-language-sub{position:static;left:auto;top:auto;width:100%;max-width:690px;font-size:clamp(12px,1.3vw,17px);font-weight:570;line-height:1.6;letter-spacing:0;color:#565e69;text-wrap:balance;overflow-wrap:normal}
 #farland-opening-v4 .opening-language-heading [dir=rtl]{font-family:Vazirmatn,system-ui,sans-serif}
 @media(max-height:550px){#farland-opening-v4 .opening-language-heading{gap:10px}#farland-opening-v4 .opening-language-heading .opening-language-title{font-size:clamp(19px,3.5vw,30px)}#farland-opening-v4 .opening-language-heading .opening-language-sub{font-size:12px;line-height:1.45}}
+
+/* Theme selection: the text arrives after the last cube lands; the background stays white. */
+#farland-opening-v4 .opening-theme-title{position:absolute;z-index:2;left:5%;width:90%;margin:0;text-align:center;pointer-events:none;font:800 clamp(23px,4vw,54px)/1.30 system-ui,Vazirmatn,sans-serif;letter-spacing:-.037em;overflow-wrap:anywhere;text-wrap:balance;transform-origin:center;color:#e42a36;-webkit-text-stroke:.45px var(--theme-title-edge,transparent);text-shadow:0 3px 15px #10141c12;transition:color .20s ease,-webkit-text-stroke-color .20s ease}
+#farland-opening-v4 .opening-theme-title[dir=rtl]{font-family:Vazirmatn,system-ui,sans-serif;letter-spacing:0}
+#farland-opening-v4 .opening-theme-title[hidden]{display:none!important}
+#farland-opening-v4 .opening-theme-hit{animation:farland-theme-slam .52s cubic-bezier(.15,.83,.2,1) both}
+@keyframes farland-theme-slam{0%{opacity:0;transform:scale(.62) translateY(-18px);filter:blur(5px)}36%{opacity:1;transform:scale(1.09) translateY(3px);filter:blur(0)}60%{transform:scale(.985) translateY(-1px)}100%{opacity:1;transform:none}}
+#farland-opening-v4 .cube-target[aria-pressed=true]::after{content:'';position:absolute;left:36%;right:36%;bottom:-6px;height:4px;border-radius:4px;background:currentColor;opacity:.72}
+#farland-opening-v4 .cube-target[data-cube="0"]{color:#e42a36}#farland-opening-v4 .cube-target[data-cube="1"]{color:#53c7f4}#farland-opening-v4 .cube-target[data-cube="2"]{color:#8b42dc}#farland-opening-v4 .cube-target[data-cube="3"]{color:#2fb95e}#farland-opening-v4 .cube-target[data-cube="4"]{color:#b99509}#farland-opening-v4 .cube-target[data-cube="5"]{color:#ff8b22}#farland-opening-v4 .cube-target[data-cube="6"]{color:#141414}#farland-opening-v4 .cube-target[data-cube="7"]{color:#f063b0}
+@media(max-height:520px){#farland-opening-v4 .opening-theme-title{font-size:clamp(18px,3.8vw,32px)}}
+@media(prefers-reduced-motion:reduce){#farland-opening-v4 .opening-theme-hit{animation:none!important}}

@@ -63,7 +63,7 @@ window.createFarlandLanguageGate=function languageGateFactory(opts){
   function shotProp(x,y,length,turn,recoil,charge){
     const flip=-Math.cos(Math.PI*clamp(turn)), width=Math.max(.075,Math.abs(flip))*(flip<0?-1:1);
     ctx.save();ctx.translate(x-recoil*length*.12,y-recoil*length*.016);
-    ctx.rotate(Math.sin(turn*Math.PI)*-.18-recoil*.125-charge.open*.105-charge.gesture*.065);ctx.scale(length/260*width,length/260);
+    ctx.rotate(Math.sin(turn*Math.PI)*-.18-recoil*.125-charge.open*.105);ctx.scale(length/260*width,length/260);
     const gradient=(x1,y1,x2,y2,stops)=>{const q=ctx.createLinearGradient(x1,y1,x2,y2);for(const [p,c] of stops)q.addColorStop(p,c);return q};
     function contour(fill,stroke,draw){
       ctx.beginPath();draw();ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.85;ctx.stroke();}
@@ -103,37 +103,6 @@ window.createFarlandLanguageGate=function languageGateFactory(opts){
     for(let i=0;i<13;i++){const xx=30+i*4.5;line([[xx,2],[xx-2,17]],'rgba(32,19,13,.62)',1.4);line([[xx+1,2],[xx-1,17]],'rgba(220,155,100,.37)',.6);}
     line([[27,0],[78,0],[88,4]],'#b88b66',.9);
     ctx.fillStyle='#909ba5';ctx.fillRect(14,-22,3,17);ctx.fillStyle='#2a3037';ctx.fillRect(18,-21,3,15);ctx.restore();
-    // A theatrical white-gloved performer, not a demonstration of real operation.
-    // Independent silhouettes and fabric highlights make the reload gesture read on screen.
-    function glove(gx,gy,angle,alpha,pinch,scale=1){
-      if(alpha<.01)return;
-      ctx.save();ctx.globalAlpha=alpha;ctx.translate(gx,gy);ctx.rotate(angle);ctx.scale(scale,scale);
-      const fabric=gradient(-21,-22,21,25,[[0,'#ffffff'],[.29,'#f7f8fa'],[.60,'#d9e0e7'],[.84,'#b2bac3'],[1,'#e4e9ee']]);
-      const seam='#a6b0ba',edge='#9ca6b0',finger=gradient(0,-12,0,7,[[0,'#fff'],[.42,'#e9eef3'],[1,'#bfc8d0']]);
-      const sleeve=gradient(-18,-28,18,28,[[0,'#444a53'],[.40,'#20252c'],[.76,'#0f141b'],[1,'#39414b']]);
-      // Cuff and a softly rounded palm.
-      contour(sleeve,'#20252a',()=>{ctx.moveTo(-17,-58);ctx.lineTo(21,-58);ctx.quadraticCurveTo(19,-42,16,-27);ctx.lineTo(-15,-25);ctx.quadraticCurveTo(-20,-40,-17,-58);});
-      contour(fabric,edge,()=>{ctx.moveTo(-15,-34);ctx.quadraticCurveTo(0,-37,16,-34);ctx.lineTo(17,-20);ctx.quadraticCurveTo(1,-17,-14,-19);});
-      line([[-13,-30],[13,-31]],'#fff',1.2);line([[-12,-21],[14,-22]],seam,.65);
-      contour(fabric,edge,()=>{ctx.moveTo(-13,-21);ctx.quadraticCurveTo(-18,-11,-17,1);ctx.quadraticCurveTo(-17,10,-11,14);ctx.bezierCurveTo(-5,19,8,19,15,12);ctx.quadraticCurveTo(22,6,20,-2);ctx.quadraticCurveTo(18,-13,13,-20);});
-      // Rounded fingers with an expressive pinch pose.
-      for(let j=0;j<4;j++){
-        const xx=-10+j*6.4,yy=8+Math.sin(j*1.13)*2,tip=15+(j===1?5:j===2?3:0)-pinch*(j===0?6:3);
-        ctx.save();ctx.translate(xx,yy);ctx.rotate((j-1.5)*(.08+.10*pinch));
-        contour(finger,edge,()=>{ctx.moveTo(-3.5,-2);ctx.quadraticCurveTo(-4.5,tip*.66,-2.6,tip-1);ctx.quadraticCurveTo(0,tip+4,3.1,tip);ctx.quadraticCurveTo(4.7,tip*.50,3.5,0);});
-        line([[-2.0,tip*.34],[2.5,tip*.34+.7]],'#b1bac4',.53);line([[-1.5,2],[-1.0,tip*.63]],'rgba(255,255,255,.82)',.8);ctx.restore();
-      }
-      contour(fabric,edge,()=>{ctx.moveTo(13,-9);ctx.bezierCurveTo(24,-5,27,1,25,7);ctx.quadraticCurveTo(23,11,19,9);ctx.lineTo(12+3*pinch,3);ctx.quadraticCurveTo(9,-1,13,-9);});
-      line([[-10,-13],[-8,-6],[-9,1]],seam,.65);line([[-1,-16],[2,-8],[3,0]],seam,.58);line([[8,-15],[12,-7],[12,-2]],seam,.58);
-      ctx.restore();
-    }
-    if(charge.hand>.01){
-      const handX=mix(40,12,charge.insert)+9*Math.sin(charge.insert*Math.PI),handY=mix(-85,-35,charge.insert);
-      glove(handX,handY,-.32+charge.insert*.20,charge.hand,.84,.77);
-    }
-    if(charge.gesture>.01){
-      glove(-37,-24,-.57,charge.gesture*.9,.50,.62);
-    }
     if(charge.alpha>.01){ctx.save();ctx.globalAlpha=charge.alpha;ctx.translate(mix(23,12,charge.insert),mix(-47,-8,charge.insert));ctx.rotate(mix(-.78,.05,charge.insert));const brass=gradient(0,-4,0,4,[[0,'#ffe7a3'],[.22,'#c78f3e'],[.60,'#8c5728'],[1,'#e4bd65']]);const lacquer=gradient(0,-4,0,4,[[0,'#fba295'],[.24,'#ac372c'],[.70,'#611b19'],[1,'#ad4c3d']]);ctx.fillStyle=lacquer;ctx.fillRect(-9,-3.7,18,7.4);ctx.fillStyle=brass;ctx.fillRect(-10,-4,5.1,8);line([[-10,-3.8],[-10,3.8]],'#ffe3a3',1.05);ctx.restore();}
     ctx.restore();
   }
@@ -190,9 +159,9 @@ window.createFarlandLanguageGate=function languageGateFactory(opts){
       const inP=clamp((age-times.enter)/.82),outP=smooth((age-times.break-.34)/.68);
       const x=mix(-propLength,restX,ease(inP))-outP*(restX+propLength);
       const turn=smooth((age-(times.enter+.06))/(times.spinEnd-times.enter-.06));
-      let recoil=0,charge={open:0,insert:0,alpha:0,hand:0,gesture:0};
+      let recoil=0,charge={open:0,insert:0,alpha:0};
       times.shots.forEach((s,i)=>{const d=age-s;if(d>=0)recoil+=(1+i*.30)*Math.exp(-d*9.5)*Math.sin(Math.min(1,d*32)*Math.PI/2);
-        const u=(age-(s-.86))/.77;if(u>=0&&u<=1){charge={open:smooth(u/.27)*(1-smooth((u-.70)/.30)),insert:smooth((u-.24)/.46),alpha:smooth((u-.19)/.15)*(1-smooth((u-.64)/.15)),hand:smooth((u-.08)/.18)*(1-smooth((u-.70)/.22)),gesture:smooth((u-.69)/.13)*(1-smooth((u-.86)/.14))};}});
+        const u=(age-(s-.86))/.77;if(u>=0&&u<=1){charge={open:smooth(u/.27)*(1-smooth((u-.70)/.30)),insert:smooth((u-.24)/.46),alpha:smooth((u-.19)/.15)*(1-smooth((u-.64)/.15))};}});
       softShadow(x,restY+propLength*.17,propLength*.58,12,.15*inP*(1-outP));
       shotProp(x,restY,propLength,turn,recoil,charge);
       times.shots.forEach((s,i)=>flashAndTrace(g,x+propLength*.50,restY-propLength*.052,age-s,i));

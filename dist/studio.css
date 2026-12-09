@@ -110,3 +110,37 @@ html[data-studio-motion="off"] *,html[data-studio-motion="off"] *::after,html[da
 .static-portraits{display:flex;align-items:end;gap:15px;margin-block:16px}.static-portraits img{max-width:52%;height:auto;border-radius:10px}
 
 .lab-shelf{padding-block:clamp(2rem,5vw,5rem)}.lab-shelf h2{font-size:clamp(2rem,4.4vw,4rem);margin:0 0 1rem}.lab-shelf>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.75rem,2vw,1.6rem)}.lab-shelf a{display:block;color:inherit;text-decoration:none;border-top:1px solid #67536f;padding-block-start:.6rem}.lab-shelf img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;transition:filter .2s}.lab-shelf h3{font-size:clamp(1.15rem,2vw,1.7rem);margin:.45rem 0 .15rem}.lab-shelf p{margin:0;color:#cfbfd7}.lab-shelf a:hover h3,.lab-shelf a:focus-visible h3{color:#f6aad7}.lab-shelf a:hover img{filter:brightness(1.14)}@media(max-width:680px){.lab-shelf>div{grid-template-columns:1fr}.lab-shelf a{display:grid;grid-template-columns:36% 1fr;column-gap:1rem;align-content:center}.lab-shelf img{grid-row:span 2;align-self:center}.lab-shelf h3{align-self:end}}
+
+/* Optional persisted visitor palette. Original brand assets and artwork retain their colors. */
+html[data-farland-theme="red"]{--theme-hue:355;--theme-sat:76%}
+html[data-farland-theme="cyan"]{--theme-hue:195;--theme-sat:76%}
+html[data-farland-theme="violet"]{--theme-hue:267;--theme-sat:69%}
+html[data-farland-theme="green"]{--theme-hue:140;--theme-sat:55%}
+html[data-farland-theme="yellow"]{--theme-hue:46;--theme-sat:85%}
+html[data-farland-theme="orange"]{--theme-hue:29;--theme-sat:88%}
+html[data-farland-theme="black"]{--theme-hue:0;--theme-sat:0%}
+html[data-farland-theme="pink"]{--theme-hue:329;--theme-sat:72%}
+html[data-farland-theme]{
+ --ink:hsl(var(--theme-hue) var(--theme-sat) 13%);--muted:hsl(var(--theme-hue) 12% 37%);
+ --night:hsl(var(--theme-hue) var(--theme-sat) 10%);--cream:hsl(var(--theme-hue) 28% 96%);--paper:#fff;
+ --violet:hsl(var(--theme-hue) var(--theme-sat) 76%);--pink:hsl(var(--theme-hue) var(--theme-sat) 78%);
+ --cherry:hsl(var(--theme-hue) var(--theme-sat) 53%);--lime:hsl(var(--theme-hue) 50% 87%);
+ --forest:hsl(var(--theme-hue) 28% 20%);--line:hsl(var(--theme-hue) 17% 83%);
+ --theme-strong:hsl(var(--theme-hue) var(--theme-sat) 33%);--theme-soft:hsl(var(--theme-hue) 28% 90%);--theme-glow:hsl(var(--theme-hue) var(--theme-sat) 23%)
+}
+html[data-farland-theme="black"]{--cream:#f3f3f3;--muted:#545454;--lime:#e6e6e6;--theme-soft:#e4e4e4;--line:#cfcfcf}
+html[data-farland-theme] :is(#studio,.project-page) :is(header,footer){background:var(--night);border-color:var(--forest)}
+html[data-farland-theme] #studio .hero{background:radial-gradient(ellipse at 22% 32%,var(--theme-glow),transparent 58%),radial-gradient(ellipse at 88% 68%,var(--forest),transparent 67%),var(--night)}
+html[data-farland-theme] #studio .hero-wordmark em{background:linear-gradient(108deg,var(--pink),var(--violet),#f7f7f7);background-clip:text;-webkit-background-clip:text;color:transparent}
+html[data-farland-theme] #studio :is(.brand-tail,.hero-alias,.email-line>a){color:var(--pink)}
+html[data-farland-theme] #studio .primary{background:var(--pink);color:#171717}
+html[data-farland-theme] #studio .primary:hover{background:var(--lime)}
+html[data-farland-theme] #studio :is(.screening,.listening){background:radial-gradient(ellipse at 15% 18%,var(--theme-glow),transparent 68%),var(--night)}
+html[data-farland-theme] #studio .about{background:var(--theme-soft)}
+html[data-farland-theme] #studio .signature{color:var(--theme-strong);border-color:var(--theme-strong)}
+html[data-farland-theme] #studio .kicker{color:var(--theme-strong)}
+html[data-farland-theme] #studio :is(.screening,footer,.listening) .kicker{color:var(--pink)}
+html[data-farland-theme] #studio .filters button[aria-pressed=true]{background:var(--theme-strong);border-color:var(--theme-strong);color:#fff}
+html[data-farland-theme] #studio :is(.archive-item:hover,.case-gallery figure){background:var(--theme-soft)}
+html[data-farland-theme] #studio #site-nav.shown{background:var(--night);border-color:var(--forest)}
+html[data-farland-theme] #studio :is(.archive-go,.about-links a,.search,.filters button){border-color:var(--line)}
