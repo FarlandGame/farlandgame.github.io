@@ -26,6 +26,8 @@ const copy = {
     intro: 'В RokhDesk мастер ведёт запись по иранскому календарю, сохраняет услуги каждого клиента и сразу видит состояние его счёта.'
   }
 };
+copy.es={heading:'Trabajos destacados',archive:'Ver el archivo',case:'Historia del proyecto',inspect:'Ampliar imagen',context:'Elegir proyecto',overview:'Vista general',detail:'Detalle',view:'Vista de la obra',close:'Cerrar',zoomIn:'Acercar',zoomOut:'Alejar',fit:'Ajustar imagen',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Libro de animación',apex:'THE APEX'},intro:'Con RokhDesk, el barbero organiza citas en el calendario iraní, registra servicios y consulta saldos de clientes en un mismo lugar.'};
+copy.ko={heading:'대표 작품',archive:'아카이브 보기',case:'프로젝트 이야기',inspect:'이미지 확대',context:'프로젝트 선택',overview:'전체 보기',detail:'자세히',view:'작품 보기',close:'닫기',zoomIn:'확대',zoomOut:'축소',fit:'이미지 맞춤',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'애니메이션 책',apex:'THE APEX'},intro:'RokhDesk에서 이발사는 이란 달력으로 예약을 관리하고 고객별 서비스와 잔액을 한곳에서 확인할 수 있습니다.'};
 const colors = {
   rokhdesk: ['#adf7c5','#1c5247','#10312c'],
   nova: ['#d6c0ff','#523575','#2f184a'],
@@ -97,7 +99,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
     if (!p.gallery?.length) currentView = 0;
     const art = sourceOf(p);
     const {section,label} = {rokhdesk:{section:'demo',label:'caseRokh'},apex:{section:'screening',label:'caseApex'},book:{section:'sample',label:'caseBook'},nova:{section:'chart',label:'caseNova'}}[p.id] || {section:'',label:'caseStudy'};
-    const projectPath = 'work/' + p.id + '/' + locale + '/';
+    const projectPath = 'work/' + p.id + '/' + (['es','ko'].includes(locale)?'en':locale) + '/';
     const [accent,glow,shade] = colors[p.id] || colors.book;
     host.style.setProperty('--ex-tone',accent);
     host.style.setProperty('--ex-glow',glow);

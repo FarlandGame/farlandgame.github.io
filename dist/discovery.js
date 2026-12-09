@@ -39,7 +39,7 @@
     const fullLink=document.getElementById('archive-full');
     const pageStart=standalone?Number(document.getElementById('archive-grid').dataset.start||0):0;
     const batch=standalone?24:12;
-    const href=r=>esc(r.path.replace('{lang}',lang));
+    const href=r=>esc(r.path.replace('{lang}',['es','ko'].includes(lang)?'en':lang));
     const title=r=>{
       const tr=display(r.title,lang);
       return '<bdi lang="'+esc(tr.language)+'">'+esc(tr.value)+'</bdi>';

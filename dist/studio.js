@@ -14,7 +14,8 @@ const num=n=>new Intl.NumberFormat(lang).format(n);
 const t=()=>labels[lang];
 const img=(file,alt,cls='')=>`<img loading="lazy" decoding="async" class="${cls}" src="assets/${esc(file)}" alt="${esc(alt)}">`;
 const keyLink=p=>`#project/${encodeURIComponent(p.id)}`;
-const langNames={fa:'فارسی',en:'English',ja:'日本語',ru:'Русский'};
+const langNames=Object.fromEntries(Object.entries({fa:'فارسی',en:'English',ja:'日本語',ru:'Русский',es:'Español',ko:'한국어'}).filter(([code])=>Object.hasOwn(labels,code)));
+const pageLocale=l=>['fa','en','ja','ru'].includes(l)?l:'en';
 const signature="Hi, my name is Mr. King of Gods, Bardiya Alizadeh, also known as Kabir. But you can call me Farland.";
 const preventScroll=()=>{document.body.classList.toggle('scroll-lock',!!document.querySelector('dialog[open]'))};
 function route(){
@@ -24,7 +25,7 @@ function route(){
  if(!project){if(d.open)d.close();preventScroll();return}
  const p=project,ui=t(),hasGallery=Array.isArray(p.gallery)&&p.gallery.length;
  d.innerHTML=`<div class="case-top"><span>${esc(ui.projectIndex)} <i>/</i> ${esc(ui[p.category])}</span><button class="circle" data-close aria-label="${ui.close}" autofocus>${icon('close')}</button></div>
- <article class="case-body"><img class="case-cover" src="assets/${esc(p.image)}" alt="${esc(local(p.title))}"><div class="case-text"><p class="category">${esc(ui[p.category])}</p><h2 id="case-title">${esc(local(p.title))}</h2><p class="case-lead">${esc(local(p.summary))}</p><div class="static-actions"><a class="button primary" href="work/${esc(p.id)}/${lang}/">${esc(ui.caseStudy)}</a></div><div class="case-block"><h3>${esc(ui.role)}</h3><p>${esc(local(p.role))}</p></div><div class="case-block"><h3>${esc(ui.story)}</h3><p>${esc(local(p.story))}</p></div><div class="case-block"><h3>${esc(ui.evidence)}</h3><p>${esc(local(p.evidence))}</p></div>${hasGallery?`<div class="case-gallery">${p.gallery.map(g=>`<figure>${img(g.image,local(g.caption))}<figcaption>${esc(local(g.caption))}</figcaption></figure>`).join('')}</div>`:''}
+ <article class="case-body"><img class="case-cover" src="assets/${esc(p.image)}" alt="${esc(local(p.title))}"><div class="case-text"><p class="category">${esc(ui[p.category])}</p><h2 id="case-title">${esc(local(p.title))}</h2><p class="case-lead">${esc(local(p.summary))}</p><div class="static-actions"><a class="button primary" href="work/${esc(p.id)}/${pageLocale(lang)}/">${esc(ui.caseStudy)}</a></div><div class="case-block"><h3>${esc(ui.role)}</h3><p>${esc(local(p.role))}</p></div><div class="case-block"><h3>${esc(ui.story)}</h3><p>${esc(local(p.story))}</p></div><div class="case-block"><h3>${esc(ui.evidence)}</h3><p>${esc(local(p.evidence))}</p></div>${hasGallery?`<div class="case-gallery">${p.gallery.map(g=>`<figure>${img(g.image,local(g.caption))}<figcaption>${esc(local(g.caption))}</figcaption></figure>`).join('')}</div>`:''}
  <div class="tech-list">${p.tech.map(x=>`<span dir="auto">${esc(x)}</span>`).join('')}</div><div class="static-actions"><a class="archive-go" href="${esc(local(p.url))}">${esc(ui.source)}</a></div></div></article>`;
  if(!d.open)d.showModal();d.scrollTop=0;preventScroll();
 }
@@ -38,7 +39,7 @@ function opening(code,includeAlbum=false){
  <nav id="site-nav"><a href="#work">${ui.work}</a><a href="#archive">${ui.allWorks}</a>${includeCase('personal')?`<a href="#journal">${ui.galleryAction}</a>`:''}${includeCase('apex')?`<a href="#screening">${ui.theatre}</a>`:''}${includeCase('music')?`<a href="#listening">${ui.music}</a>`:''}<a href="#contact">${ui.contact}</a></nav><div class="nav-tools"><div id="studio-sound"></div><div id="studio-motion"></div><label class="language">${icon('globe')}<select aria-label="${ui.lang}">${Object.entries(langNames).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')}</select></label><button class="nav-toggle" aria-label="${ui.menu}" aria-controls="site-nav" aria-expanded="false">${icon('menu')}</button></div></div></header>
  <main id="main"><section class="hero" id="identity"><canvas class="light-ribbons" aria-hidden="true"></canvas><div class="hero-inner">
  <div class="hero-heading"><p class="hero-name">${esc(ui.identity)}</p><h1 class="hero-wordmark" dir="ltr" aria-label="Farland_game"><span>Farland</span><em>_game</em></h1><p class="hero-alias">${esc(ui.stageName)}</p></div>
- <div class="hero-details"><p class="hero-intro">${esc(ui.intro)}</p><div class="hero-actions"><a href="resume/${lang}/" class="button primary">${icon('book')}${esc(ui.quickResume)}</a>${includeCase('apex')?`<a href="work/apex/${lang}/#screening" class="button ghost">${icon('play')}<bdi>${esc(ui.behindApex)}</bdi></a>`:''}</div></div><div id="identity-stage">${includeAlbum?window.identityMarkup(lang):''}</div></div></section>`;
+ <div class="hero-details"><p class="hero-intro">${esc(ui.intro)}</p>${ui.localeNotice?`<p class="hero-intro locale-notice" lang="${lang}" style="font-size:.84rem;opacity:.82">${esc(ui.localeNotice)}</p>`:''}<div class="hero-actions"><a href="resume/${pageLocale(lang)}/" class="button primary">${icon('book')}${esc(ui.quickResume)}</a>${includeCase('apex')?`<a href="work/apex/${pageLocale(lang)}/#screening" class="button ghost">${icon('play')}<bdi>${esc(ui.behindApex)}</bdi></a>`:''}</div></div><div id="identity-stage">${includeAlbum?window.identityMarkup(lang):''}</div></div></section>`;
 }
 if(window.STUDIO_PRERENDER){
  window.studioOpening=code=>opening(code,true)+'</main>';
@@ -49,13 +50,15 @@ function labShelf(lang){
   fa:['میزهای کار استودیو','میز زمان‌بندی حرکت','پخش فریم‌ها و بررسی مسیر حرکت','میز رنگ فریم','مقایسهٔ رنگ عکس و خروجی PNG','ارائهٔ پودمان ۲','۲۲ صحنهٔ تعاملی · فارسی و انگلیسی'],
   en:['Studio workbenches','Motion Timing Desk','Play the frames and explore their spacing','Frame Grade','Compare color grades and export a PNG','ICT · Module 02','22 interactive scenes · Persian and English'],
   ja:['スタジオのワークベンチ','モーション・タイミング','動きを再生してコマの間隔を比較','フレーム・カラー','色調を比較して PNG を保存','ICT 第2モジュール','22のシーン・ペルシア語と英語'],
-  ru:['Мастерская студии','Студия движения','Воспроизведение и интервалы между кадрами','Цветокоррекция кадра','Сравнение цвета и экспорт PNG','ИКТ · Модуль 2','22 интерактивные сцены · персидский и английский']
+  ru:['Мастерская студии','Студия движения','Воспроизведение и интервалы между кадрами','Цветокоррекция кадра','Сравнение цвета и экспорт PNG','ИКТ · Модуль 2','22 интерактивные сцены · персидский и английский'],
+  es:['Taller del estudio','Mesa de movimiento','Reproduce fotogramas y explora su ritmo','Color del fotograma','Compara colores y exporta PNG','TIC · Módulo 2','22 escenas interactivas · persa e inglés'],
+  ko:['스튜디오 작업실','모션 타이밍 데스크','프레임 재생과 간격 비교','프레임 컬러','색상 비교 및 PNG 내보내기','ICT · 모듈 2','22개 인터랙티브 장면 · 페르시아어와 영어']
  }[lang];
  const edition=lang==='fa'?'fa':'en';
  const cards=[
  ['https://farlandgame.github.io/Office-Portfolio/projects/ict-module-02/?lang='+edition,'assets/lab-ict.webp',labels[5],labels[6]],
- ['lab/motion-timing-desk/?lang='+lang,'lab/motion-timing-desk/preview.webp',labels[1],labels[2]],
- ['lab/frame-grade/?lang='+lang,'lab/frame-grade/preview.webp',labels[3],labels[4]]
+ ['lab/motion-timing-desk/?lang='+pageLocale(lang),'lab/motion-timing-desk/preview.webp',labels[1],labels[2]],
+ ['lab/frame-grade/?lang='+pageLocale(lang),'lab/frame-grade/preview.webp',labels[3],labels[4]]
  ];
  return '<section id="labs" class="area lab-shelf"><h2>'+labels[0]+'</h2><div>'+cards.map(([url,image,title,summary])=>'<a href="'+url+'"><img loading="lazy" width="640" height="360" src="'+image+'" alt=""><h3>'+title+'</h3><p>'+summary+'</p></a>').join('')+'</div></section>';
 }
@@ -70,12 +73,12 @@ function render(){
  <section id="updates" class="news-strip" hidden><div class="area news-inner"><h2>${esc(ui.latest)}</h2><ol></ol></div></section>
  ${labShelf(lang)}
  <div id="journal"></div>
- <section class="screening" id="screening"><div class="area"><p class="kicker"><i></i>THE APEX</p><h2>${ui.screen}</h2><div id="cut-room"></div><a class="screening-case button ghost" href="work/apex/${lang}/#screening">${icon('play')}${esc(ui.behindApex)}</a></div></section>
+ <section class="screening" id="screening"><div class="area"><p class="kicker"><i></i>THE APEX</p><h2>${ui.screen}</h2><div id="cut-room"></div><a class="screening-case button ghost" href="work/apex/${pageLocale(lang)}/#screening">${icon('play')}${esc(ui.behindApex)}</a></div></section>
  <section id="listening" class="listening"><div id="listening-room" class="area"></div></section>
- <section class="area archive" id="archive">${window.FarlandWall.heading('h2',lang,ui)}${window.FarlandWall.controls(lang,ui,[])}<div class="archive-feedback"><span id="archive-count" aria-live="polite"></span><button class="text-btn" type="button" id="archive-reset" hidden>${ui.clear}</button></div><div class="archive-grid" id="archive-grid"></div><div class="wall-actions"><button class="archive-go" type="button" id="archive-more" hidden>${ui.showMore}</button><a id="archive-full" class="wall-full" href="/archive/${lang}/">${window.FarlandWall.edition[lang].full} <span aria-hidden="true">↗</span></a></div>
+ <section class="area archive" id="archive">${window.FarlandWall.heading('h2',lang,ui)}${window.FarlandWall.controls(lang,ui,[])}<div class="archive-feedback"><span id="archive-count" aria-live="polite"></span><button class="text-btn" type="button" id="archive-reset" hidden>${ui.clear}</button></div><div class="archive-grid" id="archive-grid"></div><div class="wall-actions"><button class="archive-go" type="button" id="archive-more" hidden>${ui.showMore}</button><a id="archive-full" class="wall-full" href="/archive/${pageLocale(lang)}/">${window.FarlandWall.edition[lang].full} <span aria-hidden="true">↗</span></a></div>
  <details class="repositories"><summary>${ui.repos}</summary><div>${repos.map(r=>`<a href="${esc(r.url)}" dir="ltr">${esc(r.name)}</a>`).join('')}</div></details></section>
- <section id="about" class="about"><div class="area about-layout"><figure>${img('portrait-editorial.webp',ui.aboutCaption)}<figcaption>${ui.aboutCaption}</figcaption></figure><div><p class="kicker"><i></i>FARLAND_GAME</p><h2>${ui.aboutTitle}</h2><p>${ui.aboutBody}</p><blockquote class="signature" lang="en" dir="ltr">${signature}</blockquote><div class="about-links"><a href="#journal">${icon('camera')}${ui.storyLink}</a><a href="${home}/FarlandGame/blob/main/docs/credentials/README.${lang}.md">${icon('book')}${ui.credLink}</a></div></div></div></section></main>
- <footer id="contact"><div class="area"><div class="contact-row"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.contactTitle}</h2></div><div class="email-line"><a href="mailto:${contact}" dir="ltr">${contact}</a><button class="circle" data-copy aria-label="${ui.copy}" title="${ui.copy}">${icon('copy')}</button><small role="status" id="copy-status"></small></div></div><div class="footer-tail"><span dir="ltr">© Bardiya Alizadeh · Farland_game</span><div><a href="${home}">GitHub</a><a href="https://www.youtube.com/@Farland_animation">YouTube</a><a href="https://www.instagram.com/farland_game/">Instagram</a><a href="${journal}links/?lang=${lang}">${ui.links}</a></div><a href="#top">${ui.backTop}</a></div></div></footer><dialog id="case-dialog" aria-labelledby="case-title"></dialog>`;
+ <section id="about" class="about"><div class="area about-layout"><figure>${img('portrait-editorial.webp',ui.aboutCaption)}<figcaption>${ui.aboutCaption}</figcaption></figure><div><p class="kicker"><i></i>FARLAND_GAME</p><h2>${ui.aboutTitle}</h2><p>${ui.aboutBody}</p><blockquote class="signature" lang="en" dir="ltr">${signature}</blockquote><div class="about-links"><a href="#journal">${icon('camera')}${ui.storyLink}</a><a href="${home}/FarlandGame/blob/main/docs/credentials/README.${pageLocale(lang)}.md">${icon('book')}${ui.credLink}</a></div></div></div></section></main>
+ <footer id="contact"><div class="area"><div class="contact-row"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.contactTitle}</h2></div><div class="email-line"><a href="mailto:${contact}" dir="ltr">${contact}</a><button class="circle" data-copy aria-label="${ui.copy}" title="${ui.copy}">${icon('copy')}</button><small role="status" id="copy-status"></small></div></div><div class="footer-tail"><span dir="ltr">© Bardiya Alizadeh · Farland_game</span><div><a href="${home}">GitHub</a><a href="https://www.youtube.com/@Farland_animation">YouTube</a><a href="https://www.instagram.com/farland_game/">Instagram</a><a href="${journal}links/?lang=${pageLocale(lang)}">${ui.links}</a></div><a href="#top">${ui.backTop}</a></div></div></footer><dialog id="case-dialog" aria-labelledby="case-title"></dialog>`;
  if(root.dataset.prerendered) {
    // Preserve the actual LCP image node. Moving it to a new parent also repaints it in Chromium.
    const next=document.createElement('template');
@@ -101,14 +104,14 @@ function render(){
      root.querySelectorAll('a[href="#'+section+'"],a[href^="work/'+id+'/"]').forEach(a=>a.remove());
    }
  }
- window.mountIdentity(document.getElementById('identity-stage'),lang);
+ window.mountIdentity(document.getElementById('identity-stage'),pageLocale(lang));
  window.mountShowcase(document.getElementById('work-wall'),lang);
  if(visibleCases.has('music'))window.mountListening(document.getElementById('listening-room'),lang,songState);
  window.mountDiscovery(lang,archiveState);
  window.mountStudioSound?.(document.getElementById('studio-sound'),lang);
 
- if(visibleCases.has('personal') && typeof window.mountJournal==='function')window.mountJournal(document.getElementById('journal'),lang);
- if(visibleCases.has('apex') && typeof window.mountCutRoom==='function')window.mountCutRoom(document.getElementById('cut-room'),lang);
+ if(visibleCases.has('personal') && typeof window.mountJournal==='function')window.mountJournal(document.getElementById('journal'),pageLocale(lang));
+ if(visibleCases.has('apex') && typeof window.mountCutRoom==='function')window.mountCutRoom(document.getElementById('cut-room'),pageLocale(lang));
  const d=document.getElementById('case-dialog');d.addEventListener('cancel',ev=>{ev.preventDefault();closeCase()});d.addEventListener('close',()=>{preventScroll();lastFocus?.focus({preventScroll:true})});
  route();
  window.mountStudioMotion?.();
@@ -116,6 +119,7 @@ function render(){
 function changeLang(l){if(!Object.hasOwn(labels,l))return; const activeAnchor=Array.from(document.querySelectorAll('main > [id],footer')).find(s=>s.getBoundingClientRect().bottom>120)?.id;lang=l;
  try{localStorage.setItem('farland-language',lang)}catch{}const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(history.state,'',url);render();if(activeAnchor&&!location.hash.startsWith('#project/'))document.getElementById(activeAnchor)?.scrollIntoView({behavior:'instant',block:'start'});document.querySelector('.language select')?.focus({preventScroll:true});
 }
+window.FarlandSetLanguage=l=>{if(!Object.hasOwn(labels,l))return false;if(l!==lang)changeLang(l);return true;};
 function closeNav(){const m=document.querySelector('.nav-toggle');if(m){m.setAttribute('aria-expanded','false');document.getElementById('site-nav').classList.remove('shown')}}
 root.addEventListener('change',e=>{if(e.target.matches('.language select'))changeLang(e.target.value)});
 root.addEventListener('click',async e=>{

@@ -28,7 +28,7 @@
   function card(r,lang,ui) {
     const [tl,title]=translation(r.title,lang);
     const [sl,summary]=translation(r.summary,lang);
-    const href='/'+r.path.replace(/^\//,'').replace('{lang}',lang);
+    const href='/'+r.path.replace(/^\//,'').replace('{lang}',['es','ko'].includes(lang)?'en':lang);
     const safeID=/^[a-z][a-z0-9-]{0,90}$/.test(r.id);
     const photo=r.media && safeID ? '/assets/prints/'+r.id+'.webp' : r.cover;
     const cover=photo?'<img loading="lazy" decoding="async" alt="" src="'+escape(photo)+'">':'<span class="print-type" aria-hidden="true" dir="auto">'+escape(title)+'</span>';
@@ -69,7 +69,7 @@
     if(state.query?.trim())p.set('q',state.query.trim());
     if(state.type && state.type!=='all')p.set('type',state.type);
     if(state.status && state.status!=='all')p.set('status',state.status);
-    return '/archive/'+lang+'/'+(p.size?'?'+p:'');
+    return '/archive/'+(['es','ko'].includes(lang)?'en':lang)+'/'+(p.size?'?'+p:'');
   };
   const api={edition,escape,order,card,controls,heading,sleeves,searchable,normalize,paramURL};
   if(typeof module==='object' && module.exports) module.exports=api;
