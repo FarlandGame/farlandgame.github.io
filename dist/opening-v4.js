@@ -231,8 +231,9 @@ function syncUI(){root.dataset.controls=String(t>=.46||reduced);root.dataset.pha
 function updateHover(dt){const {s}=geometry();let moving=false;const selected=hover>=0?hover:keyFocus,k=1-Math.exp(-dt*18);for(let i=0;i<8;i++){const on=finished&&selected===i,sc=on?1.40:1,up=on?s*.30:0;hoverScale[i]=mix(hoverScale[i],sc,k);hoverLift[i]=mix(hoverLift[i],up,k);if(Math.abs(hoverScale[i]-sc)<.001)hoverScale[i]=sc;if(Math.abs(hoverLift[i]-up)<.05)hoverLift[i]=up;if(hoverScale[i]!==sc||hoverLift[i]!==up)moving=true;}return moving;}
 function gateSound(kind,i){if(!enabled||!bus||ac?.state!=='running'||document.hidden)return;const at=ac.currentTime+.012,pan=-.33;
  if(kind==='land'){landSound(at,0,true);return;}
- if(kind==='spin'){noise(at,180,6900,.78,.28,pan,.53);tone(at,72,235,.72,.085,pan,'triangle',.48);return;}
+ if(kind==='spin'){noise(at,180,6900,1.30,.26,pan,.68);tone(at,72,235,1.25,.085,pan,'triangle',.62);return;}
  if(kind==='open'){noise(at,2600,740,.12,.19,pan,.004,'bandpass',1.6);tone(at,330,125,.11,.07,pan,'triangle',.004);return;}
+ if(kind==='eject'){noise(at,5100,1800,.065,.13,pan,.002,'bandpass',2.8);tone(at+.015,1680,970,.13,.055,pan,'triangle',.002);tone(at+.08,2110,1380,.15,.035,-.5,'triangle',.003);return;}
  if(kind==='reload'){noise(at,7800,2200,.081,.19,pan,.002,'bandpass',2.3);tone(at+.045,850,340,.105,.09,pan,'triangle',.003);noise(at+.045,5200,1200,.071,.18,pan,.002,'bandpass',1.8);return;}
  if(kind==='close'){noise(at,4200,480,.14,.34,pan,.002,'bandpass',1.4);tone(at,222,87,.17,.19,pan,'triangle',.003);noise(at+.014,9800,3700,.063,.15,pan,.002,'highpass');return;}
  if(kind==='shot'){const force=1+i*.23; // Original, increasingly emphatic cinematic impact synthesis.

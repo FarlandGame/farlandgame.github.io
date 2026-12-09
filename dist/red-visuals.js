@@ -123,6 +123,15 @@
       const a=rnd()*TAU,r=R*(.38+rnd()*.20);q.save();q.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);q.rotate(a);
       oval(q,0,0,3+rnd()*8,1+rnd()*2.2,angry?'#53091c99':'#37212b99');q.restore();
     }
+    // Short, broken contraction furrows cross the radial fibres. Their irregular
+    // spacing gives the iris tissue depth without turning it into a target pattern.
+    for(let j=0;j<68;j++){
+      const a=rnd()*TAU,r=R*(.62+rnd()*.29),span=.14+rnd()*.43;
+      q.beginPath();for(let k=0;k<=24;k++){const t=k/24,angle=a+span*t,rr=r+Math.sin(angle*23+j)*1.8;
+        q[k?'lineTo':'moveTo'](c+Math.cos(angle)*rr,c+Math.sin(angle)*rr);}
+      q.strokeStyle=angry?'#35081962':'#26112356';q.lineWidth=.7+rnd()*.8;q.stroke();
+      q.strokeStyle=angry?'#f8aa9335':'#e6bfa036';q.lineWidth=.35;q.stroke();
+    }
     for(let j=0;j<3;j++){
       q.beginPath();for(let i=0;i<=500;i++){const a=i/500*TAU,r=R*(.395+j*.027)+Math.sin(a*43)*2.7+Math.sin(a*79)*1.3;const x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;q[i?'lineTo':'moveTo'](x,y);}
       q.strokeStyle=j===1?(angry?'#ffc1a572':'#ebc4a566'):'#49102078';q.lineWidth=j===1?1.1:1.8;q.stroke();
@@ -153,6 +162,11 @@
       side: i % 2 ? 1 : -1, u: .4 + bloodRandom() * .58, v: (bloodRandom() - .5) * 1.6,
       angle: (bloodRandom() - .5) * 1.4, reach: .32 + bloodRandom() * .44, phase: bloodRandom() * TAU
     }));
+    const capillaryRandom=random(419803);
+    const capillaries=Array.from({length:46},(_,i)=>({side:i%2?1:-1,
+      start:.76+capillaryRandom()*.22,y:(capillaryRandom()-.5)*1.6,
+      reach:.12+capillaryRandom()*.25,bend:(capillaryRandom()-.5)*.8,
+      fork:.32+capillaryRandom()*.34,light:capillaryRandom()}));
     const edgeNoise = Array.from({length: 3300}, () => ({x: rng(), y: rng(), size: rng(), light: rng(), phase: rng() * TAU}));
     const debris = Array.from({length: 155}, (_, i) => ({
       x: rng(), y: .25 + rng() * .35, vx: (rng() - .5) * 1.4, vy: -.12 - rng() * .33,
@@ -272,7 +286,7 @@
 
     function presentEye(anger, victory, age) {
       const corruption = Math.floor(clamp(anger) * 4) / 4;
-      const width = Math.round(clamp(W / (mobile ? 2.0 : 3.2), mobile ? 145 : 280, mobile ? 196 : 440) * (1 - corruption * .08));
+      const width = Math.round(clamp(W / (mobile ? 1.85 : 3.0), mobile ? 154 : 292, mobile ? 212 : 468) * (1 - corruption * .08));
       const height = Math.max(1, Math.round(width * H / W));
       if (presentation.width !== width || presentation.height !== height) {
         presentation.width = width; presentation.height = height;
@@ -280,9 +294,11 @@
       screen.imageSmoothingEnabled = true;
       screen.drawImage(pixel, 0, 0, width, height);
       const frame = screen.getImageData(0, 0, width, height), data = frame.data, lookup = getPaletteLookup();
-      const dither = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+      // A quiet coordinate hash avoids the repeating 4x4 checkerboard that can
+      // otherwise show through the skin while retaining a stable pixel palette.
       for (let y = 0, offset = 0; y < height; y++) for (let x = 0; x < width; x++, offset += 4) {
-        const grain = (dither[(y & 3) * 4 + (x & 3)] - 7.5) * .16;
+        const noise=(Math.imul(x+17,1973)^Math.imul(y+31,9277)^Math.imul(x*y+11,26699))>>>0;
+        const grain=(((noise^(noise>>>7))&15)-7.5)*.105;
         const r = clamp(data[offset] + grain, 0, 255) >> 3;
         const g = clamp(data[offset + 1] + grain, 0, 255) >> 3;
         const b = clamp(data[offset + 2] + grain, 0, 255) >> 3;
@@ -560,6 +576,21 @@
       for(const [at,normal,hot]of [[0,'f0d7be','e4a397'],[.29,'e2c6af','d07c74'],[.54,'c49f93','b14b53'],[.80,'98656b','7f1e35'],[1,'58283e','410c25']])sclera.addColorStop(at,tint(normal,hot,blood));
       p.fillStyle=sclera;p.fillRect(cx-rx,cy-ry*1.4,rx*2,ry*2.8);
       const rim=p.createLinearGradient(0,cy-ry,0,cy+ry);rim.addColorStop(0,'#2b0b28c9');rim.addColorStop(.42,'#50162a00');rim.addColorStop(.75,'#410f2200');rim.addColorStop(1,'#2f082c87');p.fillStyle=rim;p.fillRect(cx-rx,cy-ry,rx*2,ry*2);
+      // Deep vascular blush lives underneath the thin surface capillaries; it
+      // grows from the corners and limbus rather than washing the eye flat red.
+      for(const side of [-1,1]){
+        const blush=p.createRadialGradient(cx+side*rx*.84,cy+ry*.03,1,cx+side*rx*.76,cy,rx*.36);
+        blush.addColorStop(0,`rgba(147,19,43,${.06+blood*.25})`);blush.addColorStop(1,'#850b2900');
+        p.fillStyle=blush;p.fillRect(cx-rx,cy-ry,rx*2,ry*2);
+      }
+      for(const v of capillaries){
+        const x=cx+v.side*rx*v.start,y=cy+v.y*ry,dx=-v.side*rx*v.reach,dy=ry*v.bend;
+        p.beginPath();p.moveTo(x,y);p.bezierCurveTo(x+dx*.28,y+dy*.2,x+dx*.70,y+dy*.8,x+dx,y+dy);
+        p.strokeStyle=`rgba(151,21,43,${.07+blood*(.17+v.light*.17)})`;p.lineWidth=.22+blood*.17;p.stroke();
+        const t=v.fork,bx=x+dx*t,by=y+dy*(3*t*t-2*t*t*t);
+        p.beginPath();p.moveTo(bx,by);p.quadraticCurveTo(bx+dx*.13,by-dy*.27,bx+dx*.29,by-dy*.52+ry*.055);
+        p.strokeStyle=`rgba(178,32,49,${.06+blood*.25})`;p.lineWidth=.20;p.stroke();
+      }
       // Fine membrane texture and branching capillaries. Main vessels have a dark
       // core and translucent red edge; they do not become uniform thick stripes.
       for(const f of fibers){const x=cx+f.x*rx,y=cy+f.y*ry;p.fillStyle=f.a>.48?`rgba(255,232,210,${f.n*.10})`:`rgba(116,34,51,${f.n*.17})`;p.fillRect(x,y,f.a>.94?1.7:.6,.45);}
@@ -574,8 +605,14 @@
         const x=cx+v.side*rx*(.72+v.u*.22),y=cy+v.v*ry;
         vessel(x,y,-v.side,rx*v.reach*.79,v.angle,3,smooth((anger-.24)/.76)*.63,.40+anger*.86,v.phase);
       }
-      oval(p,cx-rx*.96,cy+ry*.04,rx*.057,ry*.115,'#a34f64');
-      oval(p,cx-rx*.973,cy+ry*.025,rx*.024,ry*.041,'#efd2c18f');
+      // The moist inner corner has a tapered caruncle, a darker fold and tiny
+      // punctum; it stays inside the same aperture throughout the blink.
+      p.save();p.translate(cx-rx*.948,cy+ry*.046);p.scale(rx*.049,ry*.117);
+      p.fillStyle=tint('b97677','a52649',blood);p.beginPath();p.moveTo(-1.1,.12);
+      p.bezierCurveTo(-.52,-.65,.22,-.74,.94,-.08);p.bezierCurveTo(.59,.43,-.39,.75,-1.1,.12);p.fill();
+      p.beginPath();p.moveTo(-.72,.23);p.quadraticCurveTo(.04,-.17,.77,.13);p.strokeStyle='#641e3b9c';p.lineWidth=.14;p.stroke();
+      oval(p,-.12,-.27,.28,.13,'#ffe0ce92');oval(p,.53,.26,.10,.08,'#4e1633');
+      p.restore();
       oval(p,ix,iy,irisR*1.012,irisR*1.012,'#401027');
       p.drawImage(detailedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);
       p.globalAlpha=.30+anger*.70;p.drawImage(detailedRedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);p.globalAlpha=1;
@@ -600,13 +637,28 @@
       livingEyePath(cx,cy,rx,ry,eyeOpen,anger);p.strokeStyle='#100309';p.lineWidth=1.35+ry*.018;p.stroke();
       p.beginPath();p.moveTo(cx-rx*.97,cy+ry*.07);p.bezierCurveTo(cx-rx*.52,cy-upper*1.05,cx+rx*.42,cy-upper*1.19,cx+rx*.98,cy-ry*.01);p.strokeStyle='#b5736f89';p.lineWidth=.8;p.stroke();
       p.beginPath();p.moveTo(cx-rx*.96,cy+ry*.10);p.bezierCurveTo(cx-rx*.40,cy+ry*eyeOpen*1.02,cx+rx*.57,cy+ry*eyeOpen*.90,cx+rx*.98,cy+ry*.025);p.strokeStyle='#6b263d';p.lineWidth=ry*.045+1.0;p.stroke();
-      p.strokeStyle='#deb0a3b5';p.lineWidth=.65;p.stroke();
+      p.strokeStyle='#deb0a39d';p.lineWidth=.60;p.stroke();
+      // Fine meniscus highlights and the gland openings break up the lid edge.
+      // Their placement follows the actual lower cubic, so they move with closure.
+      const wetPoint=t=>{const u=1-t;return{x:cx+rx*(-.96*u*u*u-1.20*u*u*t+1.71*u*t*t+.98*t*t*t),
+        y:cy+ry*(.10*u*u*u+eyeOpen*(3.06*u*u*t+2.70*u*t*t)+.025*t*t*t)};};
+      for(let j=0;j<33;j++){
+        const t=.09+j*.025,a=wetPoint(t),b=wetPoint(t+.009+(j%3)*.002);
+        p.beginPath();p.moveTo(a.x,a.y-.28);p.lineTo(b.x,b.y-.28);
+        p.strokeStyle=j%4?'#f3cbbb5b':'#ffdfcaae';p.lineWidth=.38+(j%4)*.06;p.stroke();
+        if(j%2===0){oval(p,a.x,a.y+.9,.34,.22,'#581d344f');}
+      }
       p.beginPath();p.moveTo(cx-rx*.79,cy-upper*.59-ry*.24);p.bezierCurveTo(cx-rx*.30,cy-upper*1.29-ry*.15,cx+rx*.45,cy-upper*1.23-ry*.17,cx+rx*.91,cy-upper*.24-ry*.16);p.strokeStyle='#050208a1';p.lineWidth=ry*.05+1.1;p.stroke();
       p.strokeStyle='#b46d684f';p.lineWidth=.68;p.stroke();
-      for(let j=0;j<7;j++){
-        const n=j/6;p.beginPath();p.moveTo(cx-rx*(.79-n*.09),cy+ry*(eyeOpen*.54+.28+j*.065));
+      for(let j=0;j<5;j++){
+        const n=j/4;p.beginPath();p.moveTo(cx-rx*(.79-n*.09),cy+ry*(eyeOpen*.54+.28+j*.065));
         p.bezierCurveTo(cx-rx*.27,cy+ry*(eyeOpen*.92+.27+j*.08),cx+rx*.45,cy+ry*(eyeOpen*.91+.23+j*.06),cx+rx*(.94-n*.05),cy+ry*(.31+j*.045));
         p.strokeStyle=j%2?'#08020849':'#b16b6140';p.lineWidth=j===0?.85:.45;p.stroke();
+      }
+      for(const side of [-1,1])for(let j=0;j<4;j++){
+        const x=cx+side*rx*(.91+j*.014),y=cy+ry*(.08+j*.10);
+        p.beginPath();p.moveTo(x,y);p.quadraticCurveTo(x+side*rx*.09,y+ry*(.06+j*.04),x+side*rx*.13,y+ry*(.12+j*.09));
+        p.strokeStyle=j%2?'#b46c6140':'#08020877';p.lineWidth=.42;p.stroke();
       }
       for(let i=0;i<42;i++){
         const q=i/41,x=cx-rx*.94+q*rx*1.88,yy=cy-Math.sin(q*Math.PI)*upper*.82+ry*.015,len=ry*(.06+.105*Math.sin(q*7.9)**2);

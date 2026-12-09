@@ -47,8 +47,8 @@
     video.playsInline = true; video.preload = 'auto'; video.disablePictureInPicture = true;
     video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
     video.setAttribute('aria-hidden', 'true'); video.tabIndex = -1;
-    const covered = new Image(), reveal = new Image();
-    covered.decoding = 'async'; reveal.decoding = 'async';
+    const covered = new Image(), reveal = new Image(), watcher = new Image();
+    covered.decoding = 'async'; reveal.decoding = 'async'; watcher.decoding='async';
     const rng = random(8041987);
     const dust = Array.from({length: 110}, () => ({x: rng(), y: rng(), speed: .1 + rng(), light: rng()}));
     const blood = Array.from({length:58},(_,i)=>({x:rng(),y:rng(),r:.006+rng()*.028,
@@ -60,7 +60,10 @@
     let preparePromise, videoFailed = false, playPending = false, started = false, hidden = document.hidden, suspended = false;
     let held = false, lastSeek = -10, phase = 'idle', currentAge = 0, fallbackUsed = false;
     let pixelReadable=true,liveFrame=false,mediaTime=null;
+    let watcherBackground='#fe0000',watcherStart=-1,watcherFrames=0,watcherDone=false,watcherActive=false;
     const fired = new Set(), cleanups = new Set();
+    const sourceDetails=new Map();
+    const sourceTone=Float32Array.from({length:256},(_,l)=>l*(1.17-.10*l/255)+Math.sin(Math.PI*l/255)*2);
 
     function loadImage(image, url) {
       return new Promise(resolve => {
@@ -92,8 +95,22 @@
         video.src = asset('red-clown-ritual.mp4'); video.load();
       });
       preparePromise = Promise.all([
-        movie, loadImage(covered, asset('red-clown-covered.webp')), loadImage(reveal, asset('red-clown-reveal.webp'))
-      ]).then(results => { prepared = !disposed; return !disposed && results.some(Boolean); });
+        movie, loadImage(covered, asset('red-clown-covered.webp')), loadImage(reveal, asset('red-clown-reveal.webp')),
+        reduced?Promise.resolve(false):loadImage(watcher,asset('red-watcher-flash.webp'))
+      ]).then(results => {
+        prepared=!disposed;
+        if(!disposed){
+          if(covered.naturalWidth)detailedSource(covered);if(reveal.naturalWidth)detailedSource(reveal);
+          if(watcher.naturalWidth){
+            // Sample the empty red corner once, so containment has no black bars.
+            const swatch=surface(1,1),c=swatch.getContext('2d',{willReadFrequently:true});
+            try{c.drawImage(watcher,0,0,watcher.naturalWidth*.06,watcher.naturalHeight*.06,0,0,1,1);
+              const color=c.getImageData(0,0,1,1).data;watcherBackground=`rgb(${color[0]},${color[1]},${color[2]})`;
+            }catch(_){/* The supplied image's red remains the safe fallback. */}
+          }
+        }
+        return !disposed&&results.some(Boolean);
+      });
       return preparePromise;
     }
     function visibility() {
@@ -129,9 +146,9 @@
     function resize(width, height) {
       if (disposed) return;
       W = Math.max(1, width); H = Math.max(1, height); dpr = Math.min(2, window.devicePixelRatio || 1);
-      // A 5px desktop / 2.3px phone grid. All artwork, including the original footage,
-      // shares it, so "pixel" is actual raster structure rather than a CSS filter.
-      pw = Math.max(112, Math.min(320, Math.round(W / (W < 700 ? 2.3 : 4.7))));
+      // A roughly 3.6px desktop / 2px phone grid keeps the source's mask, hair
+      // and costume detail legible while remaining a true nearest-neighbour raster.
+      pw = Math.max(128, Math.min(W < 700 ? 210 : 384, Math.round(W / (W < 700 ? 2.0 : 3.6))));
       ph = Math.max(80, Math.round(pw * H / W)); pixel.width = pw; pixel.height = ph;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       main.imageSmoothingEnabled=false;p.imageSmoothingEnabled=true;
@@ -197,6 +214,41 @@
       }
       p.restore();
     }
+    function detailedSource(source){
+      // Work only on the supplied pixels. This small, cached tone/detail pass
+      // reveals the photographed mask and fabric; it invents no facial anatomy.
+      let cache=sourceDetails.get(source);
+      if(!cache){const image=surface();cache={image,context:image.getContext('2d',{alpha:false,willReadFrequently:true}),key:null,raw:null,failed:false};sourceDetails.set(source,cache);}
+      if(cache.failed)return source;
+      const quality=source===video&&video.getVideoPlaybackQuality?video.getVideoPlaybackQuality():null;
+      const key=source===video?`${Math.floor(video.currentTime*18)}:${quality?.totalVideoFrames||0}`:'still';
+      if(cache.key===key)return cache.image;
+      const nativeW=source.videoWidth||source.naturalWidth||source.width,nativeH=source.videoHeight||source.naturalHeight||source.height;
+      if(!nativeW||!nativeH)return source;
+      const width=Math.min(360,nativeW),height=Math.round(width*nativeH/nativeW),c=cache.context;
+      if(cache.image.width!==width||cache.image.height!==height){cache.image.width=width;cache.image.height=height;cache.raw=new Uint8ClampedArray(width*height*4);}
+      try{
+        c.drawImage(source,0,0,width,height);
+        const frame=c.getImageData(0,0,width,height),d=frame.data,raw=cache.raw;raw.set(d);
+        // Lift recoverable midtones, retain true black and soften the old orange
+        // cast. The live 18fps clip uses a lookup pass; cached stills also receive
+        // a restrained local-detail pass, prepared before the lunge begins.
+        if(source===video){
+          for(let i=0;i<d.length;i+=4){
+            const lum=(raw[i]*54+raw[i+1]*183+raw[i+2]*19)>>8,tone=sourceTone[lum];
+            d[i]=tone+(raw[i]-lum)*.87;d[i+1]=tone+(raw[i+1]-lum)*.87;d[i+2]=tone+(raw[i+2]-lum)*.87;
+          }
+        }else for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=(y*width+x)*4,lum=(raw[i]*54+raw[i+1]*183+raw[i+2]*19)>>8,tone=sourceTone[lum];
+          const left=x?i-4:i,right=x<width-1?i+4:i,up=y?i-width*4:i,down=y<height-1?i+width*4:i;
+          for(let k=0;k<3;k++){
+            const edge=clamp(raw[i+k]-(raw[left+k]+raw[right+k]+raw[up+k]+raw[down+k])*.25,-14,14);
+            d[i+k]=tone+(raw[i+k]-lum)*.87+edge*.32;
+          }
+        }
+        c.putImageData(frame,0,0);cache.key=key;return cache.image;
+      }catch(_){cache.failed=true;return source;}
+    }
     function imageClown(source, box, alpha = 1) {
       p.save(); p.globalAlpha = clamp(alpha);
       try {
@@ -204,14 +256,14 @@
           // The source was filmed against black. Screen compositing lets that black
           // disappear into the theatre instead of exposing a rectangular video card.
           p.globalCompositeOperation = 'screen';
-          p.drawImage(source, Math.round(box.x), Math.round(box.y), Math.round(box.w), Math.round(box.h));
+          p.drawImage(detailedSource(source), Math.round(box.x), Math.round(box.y), Math.round(box.w), Math.round(box.h));
         } else { fallbackUsed = true; emergencyClown(box, source === reveal); }
       } catch (_) { fallbackUsed = true; emergencyClown(box, source === reveal); }
       p.restore();
     }
     function film(time, opacity = 1) {
       // Sparse fixed pixels and a very gentle rolling scanline. No flashing overlay.
-      p.globalAlpha = .12 * opacity; p.fillStyle = '#030106';
+      p.globalAlpha = .085 * opacity; p.fillStyle = '#030106';
       for (let y = 0; y < ph; y += 3) p.fillRect(0, y, pw, 1);
       p.globalAlpha = 1;
       const y = Math.floor((time * 9) % (ph + 24)) - 12;
@@ -396,12 +448,29 @@
         for (let i = 0; i < data.length; i += 4) {
           // Keep warm bone, deep wine and charcoal distinct while reducing the
           // photographic footage's smooth gradients to visible pixel-art tones.
-          data[i] = Math.round(data[i] / 11) * 11;
-          data[i + 1] = Math.round(data[i + 1] / 12) * 12;
-          data[i + 2] = Math.round(data[i + 2] / 13) * 13;
+          data[i] = Math.round(data[i] / 8) * 8;
+          data[i + 1] = Math.round(data[i + 1] / 9) * 9;
+          data[i + 2] = Math.round(data[i + 2] / 10) * 10;
         }
         p.putImageData(image, 0, 0);
       } catch (_) { pixelReadable = false; /* Nearest-neighbour rasterisation still works. */ }
+    }
+    function drawWatcherFlash(age){
+      watcherActive=false;
+      if(reduced||hidden||suspended||watcherDone)return;
+      if(age>=NORMAL.lunge){watcherDone=true;return;}
+      if(age<NORMAL.retreat+.20||!watcher.complete||!watcher.naturalWidth)return;
+      // A missed exact timestamp still gets one visible draw inside the black pause.
+      // Cap both elapsed time and draw count: one frame at30Hz, two at60Hz, no repeat.
+      if(watcherStart<0)watcherStart=age;
+      if(age-watcherStart>=1/30-.00001||watcherFrames>=2){watcherDone=true;return;}
+      watcherFrames++;watcherActive=true;phase='watcher-flash';
+      main.fillStyle=watcherBackground;main.fillRect(0,0,canvas.width,canvas.height);
+      const scale=Math.min(canvas.width/watcher.naturalWidth,canvas.height/watcher.naturalHeight);
+      const width=watcher.naturalWidth*scale,height=watcher.naturalHeight*scale;
+      main.imageSmoothingEnabled=true;
+      main.drawImage(watcher,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+      main.imageSmoothingEnabled=false;
     }
     function draw({age=0,time=age}={}){
       if(disposed||!main||!p)return;
@@ -430,13 +499,15 @@
       palette();
       main.setTransform(1,0,0,1,0,0);main.globalAlpha=1;main.globalCompositeOperation='source-over';
       main.imageSmoothingEnabled=false;main.clearRect(0,0,canvas.width,canvas.height);main.drawImage(pixel,0,0,canvas.width,canvas.height);
+      drawWatcherFlash(currentAge);
     }
     function destroy() {
       if(disposed)return;disposed=true;video.pause();try{onMediaTime(null);}catch(_){}
       document.removeEventListener('visibilitychange', visibility);
       for (const cancel of [...cleanups]) cancel(); cleanups.clear();
-      video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');
+      video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');watcher.removeAttribute('src');watcherDone=true;watcherActive=false;
       pixel.width=pixel.height=heldFrame.width=heldFrame.height=glassFrame.width=glassFrame.height=brokenFrame.width=brokenFrame.height=1;shards=[];
+      for(const cache of sourceDetails.values()){cache.image.width=cache.image.height=1;cache.raw=null;}sourceDetails.clear();
     }
     resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
     return {
@@ -446,7 +517,8 @@
       duration:reduced?QUIET.end:NORMAL.end,
       state: () => ({phase, age: currentAge, prepared, disposed, videoReady: video.readyState >= 2,
         videoFailed,videoPlaying:!video.paused,videoTime:video.currentTime,liveFrame,suspended,mediaTime,shards:shards.length,
-        fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired]})
+        fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired],
+        watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive}})
     };
   };
 })();

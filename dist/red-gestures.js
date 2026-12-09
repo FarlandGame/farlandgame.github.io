@@ -29,10 +29,20 @@
       'M17 18l4-1m-2 9 4-1m12-5 5 1m-7 8 5 1M38 37v8m9-4v8M29 59c7 0 12-2 16-6',
       'M12 36c4-1 7 3 11 6l9 5c5 3 3 8-1 8-4-1-7-4-11-6',
       'M50 42v8c-1 7-5 11-9 14v8l6 1v-7c5-4 9-10 9-16v-7Z'),
-    thumb:svg('M22 75V65c-7-3-11-9-11-16V38c0-7 5-11 10-15l3-14c1-6 7-6 9-1 2 6-1 14-1 20h16c7 0 10 4 9 9l-3 19c-1 5-5 9-10 11v8Z',
-      'M26 16l5 1M32 29c-3 7-4 15-4 25M32 37h19m-17 8h16m-16 8h14M21 60c4 3 9 4 13 4',
-      '',
-      'M52 31l-4 24c-1 5-4 9-10 12v5l6 1v-6c6-3 9-6 10-11l3-19c1-3-1-5-5-6Z'),
+    thumb:`<svg viewBox="0 0 64 80" aria-hidden="true" focusable="false">
+      <g stroke-linecap="round" stroke-linejoin="round">
+        <path d="M24 75V67c-5-2-8-5-9-8-4-1-6-5-3-8-4-2-3-7-1-9-3-4-1-9 3-11 2-5 8-5 13-4l11 2c4-5 4-11 6-20 1-7 8-7 9 0 1 5-2 12-1 18l3 12c2 11-2 21-8 28v8Z" fill="#e6c6ab" stroke="#67404a" stroke-width="2.1"/>
+        <path d="M14 31c6-4 15-3 25-1 6 1 8 6 4 9-2 2-6 2-9 1l-18-1c-6 0-6-5-2-8Z" fill="#d5ad91" stroke="#98675f" stroke-width="1.5"/>
+        <path d="M13 40c7-2 17-1 26 1 6 1 6 6 1 9l-24-1c-6 0-7-6-3-9Z" fill="#dcb699" stroke="#98675f" stroke-width="1.5"/>
+        <path d="M14 49c8-1 17 0 25 2 6 1 3 7 0 7H18c-6 0-8-6-4-9Z" fill="#dfb99d" stroke="#98675f" stroke-width="1.5"/>
+        <path d="M18 58c7-1 14-1 20 1 5 1 3 6-1 7H24c-5 0-8-3-6-8Z" fill="#e2bea2" stroke="#98675f" stroke-width="1.5"/>
+        <path d="M40 30c-2 6-2 11-1 18 1 8-2 14-7 18 7 3 13 0 17-7 4-9 3-21-2-29Z" fill="#a16c64" opacity=".28" stroke="none"/>
+        <path d="M35 64c6-3 9-9 9-16l-1-14c-1-4-1-7 0-11l2-15c1-5 6-5 7 0 2 6-1 12 0 19l3 12c2 10-2 20-8 27-4 3-8 3-12 1" fill="#edceb0" stroke="#98675f" stroke-width="1.7"/>
+        <path d="M46 20l5 1M48 9v5M25 67c4 2 9 2 13 2" fill="none" stroke="#976960" stroke-width="1.5"/>
+        <path d="M49 32c3 9 4 20-2 29l-4 5c5-1 8-6 10-12 3-9 1-15-1-21Z" fill="#a16c64" opacity=".22" stroke="none"/>
+        <path d="M21 71q13 3 28 0v10H21Z" fill="#492431" stroke="#aa7770" stroke-width="1.5"/>
+        <path d="M23 74q12 2 24 0" fill="none" stroke="#e4c4a4" stroke-width="1.1" opacity=".75"/>
+      </g></svg>`,
     pinch:svg('M24 75V66c-6-4-11-8-14-14-4-5-4-13-1-18 3-5 10-6 15-4l3 3V11c0-6 8-6 8 0l1 23 2-20c1-6 8-4 8 2l-1 21 4-12c2-7 9-4 8 2l-2 22c0 8-4 14-8 17v9ZM14 39c-2 3-1 9 3 10s8-3 7-7-7-6-10-3Z',
       'M30 20h3m-3 9h3m7-5 4 1m-4 7 4 1m7 0 3 1M24 37l4 3m-15 15c7 5 11-1 14-7M30 57c5 2 11 0 15-5',
       '',

@@ -1,6 +1,7 @@
-/* Farland / THE WATCHER — an original procedural score and foley library.
- * Foley is synthesized locally. The supplied clown video's matching soundtrack
- * is loaded from this site's own assets; camera audio is never requested.
+/* Farland / THE WATCHER — an original score, foley, and recorded voices.
+ * Foley is synthesized locally. The owner's clown soundtrack and a downloaded
+ * CC0 evil laugh are served locally. See assets/red-audio-credits.txt.
+ * Camera audio is never requested.
  * Music and effects have separate buses: a stopped score cannot leak into a cut.
  */
 (() => {
@@ -8,6 +9,7 @@
   const Engine = window.AudioContext || window.webkitAudioContext;
   const SCRIPT_URL=document.currentScript?.src||new URL('red-audio.js',document.baseURI).href;
   const CLOWN_SOURCE=new URL('assets/red-clown-voice.m4a',SCRIPT_URL).href;
+  const LAUGH_SOURCE=new URL('assets/red-evil-laugh.mp3',SCRIPT_URL).href;
   const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
   const midi = n => 440 * 2 ** ((n - 69) / 12);
   window.createFarlandRedAudio = function createFarlandRedAudio() {
@@ -16,6 +18,8 @@
     let timer = 0, beat = 0, nextBeat = 0, generation = 0, stopTimer = 0;
     let scorePlaying = false, randomSeed = 929319;
     let clownData=null,clownBuffer=null,clownLoad=null,clownDecode=null,clownVoice=null,clownPosition=null,clownFailed=false;
+    let laughData=null,laughBuffer=null,laughLoad=null,laughDecode=null,laughFailed=false;
+    let laughVoice=null,laughPlayback=null,laughCues=0;
     const clownAbort=new AbortController();
     const voices = new Set();
     const random = () => ((randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -195,6 +199,9 @@
       return clownDecode;
     }
     async function prepareClownTrack(){
+      // The controller already preloads this soundtrack at theme selection.
+      // Fetching the short laugh at the same time does not create/play audio.
+      if(!disposed)prepareRecordedLaugh();
       if(disposed||clownFailed)return false;
       if(clownBuffer)return true;
       if(clownData)return decodeClownTrack();
@@ -226,6 +233,84 @@
       const record={source,level,started:now,offset:clownPosition};clownVoice=record;
       source.onended=()=>{if(clownVoice===record)clownVoice=null;try{source.disconnect();level.disconnect();}catch(_){}};
       try{source.start(now,clownPosition);}catch(_){stopClownTrack();}
+    }
+    async function decodeRecordedLaugh(){
+      if(disposed||laughFailed||!laughData)return false;
+      if(laughBuffer||!context)return true;
+      if(laughDecode)return laughDecode;
+      const current=context;
+      laughDecode=current.decodeAudioData(laughData.slice(0)).then(buffer=>{
+        if(disposed||current!==context)return false;
+        laughBuffer=buffer;return true;
+      }).catch(()=>{laughFailed=true;return false;}).finally(()=>{laughDecode=null;});
+      return laughDecode;
+    }
+    async function prepareRecordedLaugh(){
+      if(disposed||laughFailed)return false;
+      if(laughBuffer)return true;
+      if(laughData)return decodeRecordedLaugh();
+      if(laughLoad)return laughLoad;
+      laughLoad=fetch(LAUGH_SOURCE,{signal:clownAbort.signal,credentials:'same-origin'}).then(response=>{
+        if(!response.ok)throw new Error('Recorded laugh unavailable');
+        return response.arrayBuffer();
+      }).then(data=>{
+        if(disposed)return false;laughData=data;return decodeRecordedLaugh();
+      }).catch(()=>{if(!disposed)laughFailed=true;return false;}).finally(()=>{laughLoad=null;});
+      return laughLoad;
+    }
+    function laughPosition(){
+      if(!laughPlayback)return 0;
+      return laughPlayback.frozen?laughPlayback.offset:Math.max(0,(performance.now()-laughPlayback.started)/1000);
+    }
+    function stopRecordedLaugh(){
+      const last=laughVoice;laughVoice=null;if(!last)return;
+      try{last.source.stop();last.source.disconnect();last.level.disconnect();}catch(_){}
+    }
+    function freezeRecordedLaugh(){
+      if(laughPlayback&&!laughPlayback.frozen){laughPlayback.offset=laughPosition();laughPlayback.frozen=true;}
+      stopRecordedLaugh();
+    }
+    function thawRecordedLaugh(){
+      if(laughPlayback?.frozen){laughPlayback.started=performance.now()-laughPlayback.offset*1000;laughPlayback.frozen=false;}
+    }
+    function playRecordedLaugh(){
+      const request=laughPlayback;
+      if(!request||request.frozen||laughVoice||!laughBuffer||!canPlay())return;
+      const offset=laughPosition(),duration=Math.min(request.duration,laughBuffer.duration),remaining=duration-offset;
+      if(remaining<=.025){laughPlayback=null;return;}
+      const at=context.currentTime+Math.max(0,(request.started-performance.now())/1000);
+      const source=context.createBufferSource(),level=context.createGain();
+      const gain=request.quiet?.25:.76,attack=Math.min(request.quiet?.06:.009,remaining*.3);
+      const release=Math.min(request.quiet?.42:.13,remaining*.5);
+      source.buffer=laughBuffer;
+      level.gain.setValueAtTime(0,at);level.gain.linearRampToValueAtTime(gain,at+attack);
+      level.gain.setValueAtTime(gain,at+Math.max(attack,remaining-release));
+      level.gain.linearRampToValueAtTime(0,at+remaining);
+      // This is the recorded human performance itself; no synthesized laughing
+      // voices, oscillator doubles, or artificial syllables are layered over it.
+      source.connect(level).connect(master);
+      const record={source,level};laughVoice=record;
+      source.onended=()=>{
+        if(laughVoice===record){laughVoice=null;if(laughPlayback===request)laughPlayback=null;}
+        try{source.disconnect();level.disconnect();}catch(_){}
+      };
+      try{source.start(at,offset,remaining);}catch(_){stopRecordedLaugh();}
+    }
+    function recordedLaugh(at,quiet=false){
+      stopRecordedLaugh();laughCues++;
+      const request={started:performance.now()+Math.max(0,at-context.currentTime)*1000,offset:0,frozen:false,quiet,duration:quiet?2.7:3.6};
+      laughPlayback=request;
+      if(laughBuffer)playRecordedLaugh();
+      else prepareRecordedLaugh().then(ok=>{
+        if(laughPlayback!==request)return;
+        if(ok)playRecordedLaugh();else laughPlayback=null;
+      });
+      // If the local file cannot load, impact/foley still complete the passage.
+      // Do not substitute the rejected synthetic laugh or play a late catch-up.
+    }
+    function mediaVisibility(){
+      if(document.hidden){freezeRecordedLaugh();stopClownTrack();}
+      else if(!paused){thawRecordedLaugh();playRecordedLaugh();}
     }
     function clock() {
       if (!canPlay() || mood === 'off') { stopClock(); return; }
@@ -276,7 +361,7 @@
       const ticket = ++generation;
       clearTimeout(stopTimer);
       if (!enabled) {
-        stopClock();stopVoices();stopClownTrack();
+        stopClock();stopVoices();stopClownTrack();stopRecordedLaugh();
         if (context) {
           master.gain.setTargetAtTime(0, context.currentTime, .018);
           stopTimer = window.setTimeout(() => { if (!enabled && !disposed) context?.suspend().catch(() => {}); }, 90);
@@ -288,7 +373,9 @@
         await context.resume();
         if (disposed || ticket !== generation || !enabled || paused || document.hidden) return false;
         master.gain.setTargetAtTime(volume * .67, context.currentTime, .08);
-        startMusic();if(clownData&&!clownBuffer)decodeClownTrack();return context.state === 'running';
+        startMusic();if(clownData&&!clownBuffer)decodeClownTrack();
+        prepareRecordedLaugh().then(ok=>{if(ok)playRecordedLaugh();});
+        return context.state === 'running';
       } catch { return false; }
     }
     function setVolume(value) {
@@ -326,14 +413,7 @@
         air(at,.29,.26,350,2900,{attack:.018,release:.12,q:1.0});
         oscillator(at,168,.30,.19,{end:45,attack:.006});
       } else if(kind==='evilLaugh'||kind==='quietLaugh'){
-        const gain=kind==='quietLaugh'?.18:.49;
-        const syllables=[[0,.25,177,106],[.30,.23,199,119],[.61,.30,162,94],
-          [.98,.32,151,82],[1.40,.23,196,108],[1.72,.38,144,71],[2.12,.56,116,52]];
-        syllables.forEach(([delay,duration,from,to],i)=>{
-          characterVoice(at+delay,duration,gain*(i===6?.75:1),{frequency:from,end:to,vowel:i%3===1?'ee':'ah',rasp:.27,attack:.009,pan:Math.sin(i*1.9)*.26});
-          if(i%2===0)characterVoice(at+delay+.018,duration,gain*.16,{frequency:from*.51,end:to*.51,vowel:'uh',rasp:.12,attack:.03,pan:-.22});
-          air(at+delay,.09,gain*.09,1700,420,{attack:.005,q:.8,pan:.22});
-        });
+        recordedLaugh(at,kind==='quietLaugh');
       } else if(kind==='glassImpact'){
         oscillator(at,137,.38,.32,{end:33,attack:.002});
         air(at,.12,.27,4900,1100,{attack:.001,type:'highpass'});
@@ -387,34 +467,37 @@
     }
     function suspend() {
       if (disposed) return;
-      paused=true;generation++;stopClock();stopVoices();stopClownTrack();
+      freezeRecordedLaugh();paused=true;generation++;stopClock();stopVoices();stopClownTrack();
       if (context) { master.gain.setValueAtTime(0, context.currentTime); context.suspend().catch(() => {}); }
     }
     async function resume() {
       if (disposed) return false;
-      paused = false;
+      paused = false;thawRecordedLaugh();
       if (!enabled || !context || document.hidden) return false;
       const ticket = ++generation;
       try {
         await context.resume();
         if (disposed || ticket !== generation || !enabled || paused || document.hidden) return false;
-        master.gain.setTargetAtTime(volume * .67, context.currentTime, .08); startMusic(); return true;
+        master.gain.setTargetAtTime(volume * .67, context.currentTime, .08); startMusic();playRecordedLaugh();return true;
       } catch { return false; }
     }
     function destroy() {
       if (disposed) return;
-      disposed=true;enabled=false;paused=true;mood='off';generation++;clearTimeout(stopTimer);stopClock();stopVoices();stopClownTrack();clownAbort.abort();clownData=clownBuffer=null;
+      disposed=true;enabled=false;paused=true;mood='off';generation++;clearTimeout(stopTimer);stopClock();stopVoices();stopClownTrack();stopRecordedLaugh();clownAbort.abort();clownData=clownBuffer=laughData=laughBuffer=laughPlayback=null;
       for (const record of [...voices]) {
         try { record.source.stop(); record.source.disconnect(); } catch {}
         for (const node of record.nodes) { try { node.disconnect(); } catch {} }
       }
       voices.clear();
       window.removeEventListener('pagehide', suspend);
+      document.removeEventListener('visibilitychange',mediaVisibility);
       context?.close().catch(() => {});
     }
     window.addEventListener('pagehide', suspend);
-    return {setEnabled,setMood,setVolume,cue,suspend,resume,destroy,prepareClownTrack,syncClownTrack,
-      state:()=>({enabled,mood,paused,disposed,playing:(scorePlaying||!!clownVoice)&&canPlay(),contextState:context?.state||'uninitialized',voices:voices.size+(clownVoice?1:0),volume,
+    document.addEventListener('visibilitychange',mediaVisibility);
+    return {setEnabled,setMood,setVolume,cue,suspend,resume,destroy,prepareClownTrack,syncClownTrack,prepareRecordedLaugh,
+      state:()=>({enabled,mood,paused,disposed,playing:(scorePlaying||!!clownVoice||!!laughVoice)&&canPlay(),contextState:context?.state||'uninitialized',voices:voices.size+(clownVoice?1:0)+(laughVoice?1:0),volume,
+        laughReady:!!laughBuffer,laughFailed,laughPlaying:!!laughVoice&&canPlay(),laughPosition:laughPlayback?Math.min(laughPlayback.duration,laughPosition()):null,laughDuration:laughBuffer?.duration||0,laughCues,
         originalReady:!!clownBuffer,originalFailed:clownFailed,originalPlaying:!!clownVoice&&canPlay(),originalPosition:clownVoice?clownVoice.offset+context.currentTime-clownVoice.started:clownPosition,
         originalDuration:clownBuffer?.duration||0})};
   };

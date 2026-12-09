@@ -1,0 +1,34 @@
+FARLAND — RED THEME AUDIO CREDITS
+
+Recorded jump-scare laugh
+------------------------
+File used by this site: red-evil-laugh.mp3
+Source title: Taunting Evil Laughter
+Creator: amauri8BIT / Super Amauri
+Creator's website: https://doublerareworld.com/
+Original sound page: https://freesound.org/people/amauri8BIT/sounds/786073/
+Public high-quality source recording:
+https://cdn.freesound.org/previews/786/786073_11123204-hq.mp3
+
+License: Creative Commons CC0 1.0 Universal / Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+License checked on the original sound page: 2026-12-09
+
+The creator identifies the recording as a pitch-deepened evil laugh. The
+original sound page explicitly marks it Creative Commons 0 and permits copying,
+modification, distribution, and performance, including commercial use.
+Attribution is optional under CC0; this credit is retained voluntarily.
+No endorsement by the creator is implied.
+
+Site edit: excerpt from 0.25s to 3.85s, leading silence removed, 55 Hz high-pass,
+loudness normalized (decoded result: -19.4 LUFS, -2.5 dBTP), short click-free
+fades, and MP3 encoding at 128 kb/s / 44.1 kHz stereo. The recording
+retains its original pitch and speed. Reduced-motion mode uses a quieter
+2.7-second excerpt with a soft ending. No synthesized laugh is layered over it.
+
+SHA-256 of downloaded high-quality source MP3:
+bb54cab735457c5fc3fa74334d533ac14acb72280bfe81f02e27c3144aa02dd6
+
+The separate red-clown-voice.m4a performance soundtrack comes from the owner's
+supplied clown video. It has not been replaced by this sound effect. Other
+score and impact/foley effects are generated locally by the site's audio code.
