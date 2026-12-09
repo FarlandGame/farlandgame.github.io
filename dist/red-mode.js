@@ -1,0 +1,339 @@
+/* The crimson door: optional, local-camera puzzle and a complete pointer/keyboard route. */
+(() => {
+  'use strict';
+  const copy = {
+    fa: {
+      door:'دروازهٔ سرخ', selected:'تم رنگی قرمز انتخاب شد', whisper:'چیزی آن‌طرفِ صفحه بیدار شده است.',
+      enter:'ورود به سایت', sure:'مطمئنی؟', yes:'آره، مطمئنم', back:'برگشت', warning:'اگر ادامه بدهی، او هم تو را می‌بیند.',
+      watcher:'نگهبان بیدار است', eyeHint:'نزدیک‌تر بیا. او نگاهت را دنبال می‌کند.', signal:'سیگنال دست',
+      challenge:'سه قفل. یک نگهبان.', choose:'الگو را با دستت اجرا کن، یا با دکمه‌ها قفل را باز کن.',
+      camera:'فعال‌کردن دوربین', manual:'بدون دوربین بازی کن', privacy:'تصویر دوربین فقط روی دستگاه تو پردازش می‌شود؛ هیچ تصویری ارسال یا ذخیره نمی‌شود.',
+      requesting:'اجازهٔ دوربین را در مرورگر انتخاب کن…', loading:'در حال آماده‌کردن تشخیص دست…',
+      tracking:'دستت را داخل قاب بگیر. هر حالت را کمی نگه دار.', noHand:'یک دست را داخل قاب بیاور.',
+      unavailable:'دوربین در دسترس نیست. با دکمه‌ها ادامه بده.', denied:'دوربین فعال نشد. همان چالش با دکمه‌ها آماده است.',
+      modelError:'تشخیص دست بارگیری نشد. با دکمه‌ها ادامه بده.', paused:'دوربین متوقف شد. با دکمه‌ها ادامه بده یا دوباره فعالش کن.',
+      retry:'تلاش دوباره با دوربین', switch:'ادامه با دکمه‌ها', round:'قفل {n} از ۳', pattern:'الگو را از چپ به راست دنبال کن.',
+      open:'کف دست باز', fist:'مشت', next:'حرکت بعدی: {pose}', manualHint:'روی حرکت درست بزن؛ کلید O برای دست باز و F برای مشت هم کار می‌کند.',
+      correct:'درست است. او عصبانی‌تر شد.', unlocked:'قفل باز شد. آمادهٔ الگوی بعدی باش.',
+      wrong:'حرکت اشتباه. یک قفل به عقب برگشتی.', firstWrong:'حرکت اشتباه. این قفل دوباره بسته شد.',
+      victory:'قفل آخر شکست.', welcome:'به جهان فارلند خوش آمدی.', skip:'عبور از چالش',
+      error:'چالش در این مرورگر اجرا نشد. می‌توانی وارد سایت شوی.', lockLabel:'قفل‌های بازشده'
+    },
+    en: {
+      door:'THE CRIMSON DOOR', selected:'Red color theme selected', whisper:'Something on the other side has awakened.',
+      enter:'Enter site', sure:'Are you sure?', yes:'Yes, I’m sure', back:'Go back', warning:'If you go further, it sees you too.',
+      watcher:'THE WATCHER IS AWAKE', eyeHint:'Come closer. It follows your gaze.', signal:'HAND SIGNAL',
+      challenge:'Three locks. One watcher.', choose:'Perform the pattern with your hand, or use the buttons to unlock the door.',
+      camera:'Enable camera', manual:'Play without camera', privacy:'Camera images are processed only on your device. Nothing is sent or saved.',
+      requesting:'Choose camera permission in your browser…', loading:'Preparing hand tracking…',
+      tracking:'Keep one hand in frame. Hold each pose briefly.', noHand:'Bring one hand into the frame.',
+      unavailable:'Camera unavailable. Continue with the buttons.', denied:'Camera was not enabled. The same challenge is ready with buttons.',
+      modelError:'Hand tracking could not load. Continue with the buttons.', paused:'Camera stopped. Use the buttons or enable it again.',
+      retry:'Try camera again', switch:'Use buttons instead', round:'LOCK {n} OF 3', pattern:'Follow the pattern from left to right.',
+      open:'Open palm', fist:'Fist', next:'Next: {pose}', manualHint:'Choose the correct pose. Keyboard: O for open palm, F for fist.',
+      correct:'Correct. Its anger is growing.', unlocked:'Lock opened. Get ready for the next pattern.',
+      wrong:'Wrong gesture. You went back one lock.', firstWrong:'Wrong gesture. This lock has reset.',
+      victory:'The final lock is broken.', welcome:'Welcome to Farland’s world.', skip:'Skip challenge',
+      error:'This browser could not run the challenge. You can still enter the site.', lockLabel:'Locks opened'
+    },
+    ja: {
+      door:'深紅の扉', selected:'赤のカラーテーマを選択しました', whisper:'画面の向こうで、何かが目を覚ました。',
+      enter:'サイトへ進む', sure:'本当に進みますか？', yes:'はい、進みます', back:'戻る', warning:'先へ進めば、向こうからも見られる。',
+      watcher:'監視者が目覚めた', eyeHint:'近づいて。視線があなたを追っている。', signal:'ハンドシグナル',
+      challenge:'三つの鍵。一人の監視者。', choose:'手でパターンを再現するか、ボタンで鍵を開けてください。',
+      camera:'カメラを有効にする', manual:'カメラなしで遊ぶ', privacy:'カメラ画像はこの端末内だけで処理され、送信も保存もされません。',
+      requesting:'ブラウザーでカメラの許可を選んでください…', loading:'手の認識を準備しています…',
+      tracking:'片手を枠内に入れ、各ポーズを少し保ってください。', noHand:'片手を枠の中に入れてください。',
+      unavailable:'カメラを利用できません。ボタンで続けてください。', denied:'カメラは有効になりませんでした。ボタンで同じチャレンジを遊べます。',
+      modelError:'手の認識を読み込めませんでした。ボタンで続けてください。', paused:'カメラを停止しました。ボタンで続けるか、再度有効にしてください。',
+      retry:'カメラを再試行', switch:'ボタン操作に切り替える', round:'鍵 {n} / 3', pattern:'左から右へパターンを再現してください。',
+      open:'パー', fist:'グー', next:'次：{pose}', manualHint:'正しいポーズを押してください。キーボードでは O がパー、F がグーです。',
+      correct:'正解。怒りが増している。', unlocked:'鍵が開いた。次のパターンに備えて。',
+      wrong:'違うポーズです。一つ前の鍵に戻りました。', firstWrong:'違うポーズです。この鍵がリセットされました。',
+      victory:'最後の鍵が壊れた。', welcome:'ファーランドの世界へようこそ。', skip:'チャレンジをスキップ',
+      error:'このブラウザーではチャレンジを実行できません。サイトには進めます。', lockLabel:'開いた鍵'
+    },
+    ru: {
+      door:'БАГРОВАЯ ДВЕРЬ', selected:'Выбрана красная цветовая тема', whisper:'По ту сторону экрана что-то проснулось.',
+      enter:'Войти на сайт', sure:'Ты уверен?', yes:'Да, я уверен', back:'Назад', warning:'Если пойдёшь дальше, оно тоже тебя увидит.',
+      watcher:'СТРАЖ ПРОСНУЛСЯ', eyeHint:'Подойди ближе. Его взгляд следит за тобой.', signal:'СИГНАЛ РУКИ',
+      challenge:'Три замка. Один страж.', choose:'Повтори последовательность рукой или открой замки кнопками.',
+      camera:'Включить камеру', manual:'Играть без камеры', privacy:'Изображение обрабатывается только на твоём устройстве. Ничего не отправляется и не сохраняется.',
+      requesting:'Выбери разрешение камеры в браузере…', loading:'Подготовка распознавания руки…',
+      tracking:'Держи одну руку в кадре. Ненадолго задерживай каждый жест.', noHand:'Покажи одну руку в рамке.',
+      unavailable:'Камера недоступна. Продолжи с кнопками.', denied:'Камера не включена. Та же задача доступна с кнопками.',
+      modelError:'Не удалось загрузить распознавание руки. Используй кнопки.', paused:'Камера остановлена. Используй кнопки или включи её снова.',
+      retry:'Попробовать камеру снова', switch:'Перейти к кнопкам', round:'ЗАМОК {n} ИЗ 3', pattern:'Повторяй последовательность слева направо.',
+      open:'Ладонь', fist:'Кулак', next:'Дальше: {pose}', manualHint:'Выбери правильный жест. На клавиатуре: O — ладонь, F — кулак.',
+      correct:'Верно. Его гнев растёт.', unlocked:'Замок открыт. Приготовься к следующей последовательности.',
+      wrong:'Неверный жест. Ты вернулся на один замок назад.', firstWrong:'Неверный жест. Этот замок снова закрыт.',
+      victory:'Последний замок сломан.', welcome:'Добро пожаловать в мир Farland.', skip:'Пропустить испытание',
+      error:'Этот браузер не смог запустить испытание. На сайт всё равно можно войти.', lockLabel:'Открытые замки'
+    },
+    es: {
+      door:'LA PUERTA CARMESÍ', selected:'Tema de color rojo seleccionado', whisper:'Algo al otro lado de la pantalla ha despertado.',
+      enter:'Entrar al sitio', sure:'¿Estás seguro?', yes:'Sí, estoy seguro', back:'Volver', warning:'Si sigues adelante, también podrá verte.',
+      watcher:'EL VIGILANTE HA DESPERTADO', eyeHint:'Acércate. Su mirada te sigue.', signal:'SEÑAL DE LA MANO',
+      challenge:'Tres cerraduras. Un vigilante.', choose:'Repite el patrón con tu mano o usa los botones para abrir la puerta.',
+      camera:'Activar cámara', manual:'Jugar sin cámara', privacy:'Las imágenes se procesan solo en tu dispositivo. No se envían ni se guardan.',
+      requesting:'Elige el permiso de cámara en tu navegador…', loading:'Preparando el reconocimiento de la mano…',
+      tracking:'Mantén una mano en el encuadre y cada gesto durante un momento.', noHand:'Pon una mano dentro del encuadre.',
+      unavailable:'Cámara no disponible. Continúa con los botones.', denied:'La cámara no se activó. El mismo reto está listo con botones.',
+      modelError:'No se pudo cargar el reconocimiento. Continúa con los botones.', paused:'Cámara detenida. Usa los botones o actívala de nuevo.',
+      retry:'Reintentar cámara', switch:'Usar botones', round:'CERRADURA {n} DE 3', pattern:'Sigue el patrón de izquierda a derecha.',
+      open:'Palma abierta', fist:'Puño', next:'Siguiente: {pose}', manualHint:'Elige el gesto correcto. Teclado: O para palma abierta y F para puño.',
+      correct:'Correcto. Su ira crece.', unlocked:'Cerradura abierta. Prepárate para el siguiente patrón.',
+      wrong:'Gesto incorrecto. Has retrocedido una cerradura.', firstWrong:'Gesto incorrecto. Esta cerradura se ha reiniciado.',
+      victory:'La última cerradura se ha roto.', welcome:'Bienvenido al mundo de Farland.', skip:'Saltar el reto',
+      error:'Este navegador no pudo ejecutar el reto. Puedes entrar al sitio.', lockLabel:'Cerraduras abiertas'
+    },
+    ko: {
+      door:'진홍빛 문', selected:'빨간색 테마가 선택되었습니다', whisper:'화면 너머에서 무언가 깨어났습니다.',
+      enter:'사이트 입장', sure:'정말 들어가시겠습니까?', yes:'네, 들어가겠습니다', back:'돌아가기', warning:'더 다가가면, 그것도 당신을 보게 됩니다.',
+      watcher:'감시자가 깨어났습니다', eyeHint:'가까이 오세요. 시선이 당신을 따라갑니다.', signal:'손 신호',
+      challenge:'세 개의 자물쇠. 한 명의 감시자.', choose:'손으로 순서를 따라 하거나 버튼으로 자물쇠를 여세요.',
+      camera:'카메라 켜기', manual:'카메라 없이 플레이', privacy:'카메라 영상은 기기 안에서만 처리되며 전송하거나 저장하지 않습니다.',
+      requesting:'브라우저에서 카메라 권한을 선택하세요…', loading:'손 인식을 준비하는 중…',
+      tracking:'한 손을 화면 안에 두고 각 동작을 잠시 유지하세요.', noHand:'한 손을 화면 안에 보여 주세요.',
+      unavailable:'카메라를 사용할 수 없습니다. 버튼으로 계속하세요.', denied:'카메라가 켜지지 않았습니다. 같은 도전을 버튼으로 진행할 수 있습니다.',
+      modelError:'손 인식을 불러오지 못했습니다. 버튼으로 계속하세요.', paused:'카메라가 꺼졌습니다. 버튼을 사용하거나 다시 켜세요.',
+      retry:'카메라 다시 시도', switch:'버튼으로 전환', round:'자물쇠 {n} / 3', pattern:'왼쪽에서 오른쪽 순서로 따라 하세요.',
+      open:'손바닥 펴기', fist:'주먹', next:'다음: {pose}', manualHint:'맞는 동작을 누르세요. 키보드 O는 손바닥, F는 주먹입니다.',
+      correct:'정답. 분노가 커지고 있습니다.', unlocked:'자물쇠가 열렸습니다. 다음 순서를 준비하세요.',
+      wrong:'틀린 동작입니다. 이전 자물쇠로 돌아갔습니다.', firstWrong:'틀린 동작입니다. 이 자물쇠가 초기화되었습니다.',
+      victory:'마지막 자물쇠가 부서졌습니다.', welcome:'Farland의 세계에 오신 것을 환영합니다.', skip:'도전 건너뛰기',
+      error:'이 브라우저에서 도전을 실행할 수 없습니다. 사이트에는 입장할 수 있습니다.', lockLabel:'열린 자물쇠'
+    }
+  };
+  const patterns = [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
+  const palm = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31c-2-3-5-7-6-10-1-3 2-4 4-1l2 3V9c0-3 4-3 4 0v9V5c0-3 4-3 4 0v13V7c0-3 4-3 4 0v12V11c0-3 4-3 4 0v12c0 4-2 7-4 9Z"/></svg>';
+  const fist = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31C5 26 5 23 5 18V11c0-3 5-3 5 0V9c0-3 5-3 5 0V8c0-3 5-3 5 0v2c0-3 5-3 5 0v12c0 4-2 7-4 10Z"/><path d="M10 15h12v7H12c-4 0-5-5-2-7Zm0-4v4m5-6v6m5-5v5"/></svg>';
+  const knife = '<svg class="red-mini-knife" viewBox="0 0 220 70" aria-hidden="true"><defs><linearGradient id="red-blade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4ddd0"/><stop offset=".40" stop-color="#727781"/><stop offset=".48" stop-color="#faf0da"/><stop offset=".55" stop-color="#50535d"/><stop offset="1" stop-color="#c6c1b6"/></linearGradient></defs><path d="M75 26 212 17c-15 24-75 34-138 22Z" fill="url(#red-blade)"/><path d="m82 39 113-13" stroke="#fff0d4" stroke-width="1"/><path d="M73 23v23" stroke="#bda998" stroke-width="6"/><path d="M9 25 68 23l4 19-62 3Q4 36 9 25" fill="#161217" stroke="#756157"/><path d="M22 25v17m9-18v19m10-19v18m10-19v19" stroke="#47383a" stroke-width="3"/><circle cx="15" cy="34" r="2" fill="#bb9c78"/><circle cx="61" cy="33" r="2" fill="#bb9c78"/></svg>';
+  const lock = '<svg viewBox="0 0 40 48" aria-hidden="true"><path class="red-lock-shackle" d="M10 21V13a10 10 0 0 1 20 0v8"/><rect x="5" y="21" width="30" height="23" rx="2"/><path d="M20 29v8"/></svg>';
+  const clamp = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
+
+  window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onPhase}) {
+    const c=copy[lang] || copy.en;
+    let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
+    let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
+    let tracker, snapshot, cameraRequest=0, cutSound=0, eyeShown=false, cameraGuard=null;
+    const pointer={x:.4,y:.5,active:false}, timers=new Set(), listeners=[];
+    const layer=document.createElement('div');layer.className='red-experience';layer.lang=lang;layer.dir=lang==='fa'?'rtl':'ltr';
+    layer.innerHTML=`
+      <canvas class="red-stage" aria-hidden="true" hidden></canvas>
+      <section class="red-selection">
+        <div class="red-choice-heading"><p class="red-eyebrow">${c.door}</p><h2 class="red-title" tabindex="-1">${c.selected}</h2><p class="red-whisper">${c.whisper}</p></div>
+        <div class="red-door-action"><p class="red-confirm-question" hidden>${c.sure}</p><div class="red-entry-wrap">
+          <button type="button" class="red-enter" data-red-enter disabled><span>${c.enter}</span><b aria-hidden="true">↗</b></button>
+          <span class="red-button-cover" aria-hidden="true"></span><span class="red-cut-line" aria-hidden="true"></span>${knife}
+        </div><button type="button" class="red-back" data-red-back hidden>${c.back}</button></div>
+      </section>
+      <section class="red-eye-interface" hidden>
+        <header class="red-eye-heading"><p class="red-eyebrow">FARLAND / 01</p><h2 tabindex="-1">${c.watcher}</h2><p>${c.eyeHint}</p></header>
+        <aside class="red-console" aria-label="${c.signal}">
+          <div class="red-console-top"><span class="red-signal-dot" aria-hidden="true"></span><span>${c.signal}</span><span class="red-console-number" aria-hidden="true">01—03</span></div>
+          <div class="red-locks" role="img" aria-label="${c.lockLabel}: 0 / 3">${lock}${lock}${lock}</div>
+          <div class="red-camera-choice"><h3>${c.challenge}</h3><p>${c.choose}</p><button type="button" class="red-primary" data-red-camera>${c.camera}</button><button type="button" class="red-secondary" data-red-manual>${c.manual}</button><p class="red-privacy">${c.privacy}</p></div>
+          <div class="red-puzzle" hidden>
+            <div class="red-video-frame" hidden><video muted playsinline autoplay aria-label="${c.signal}"></video><canvas class="red-hand-points" width="256" height="192" aria-hidden="true"></canvas><span class="red-video-corners" aria-hidden="true"></span><span class="red-pose-label" aria-hidden="true"></span><span class="red-hold-meter" aria-hidden="true"><i></i></span></div>
+            <p class="red-round"></p><p class="red-pattern-instruction">${c.pattern}</p><ol class="red-pattern" dir="ltr"></ol><p class="red-next"></p>
+            <div class="red-manual-controls"><button type="button" data-pose="open">${palm}<span>${c.open}</span></button><button type="button" data-pose="fist">${fist}<span>${c.fist}</span></button></div>
+            <p class="red-input-hint"></p><button type="button" class="red-mode-switch" data-red-mode></button>
+          </div>
+          <p class="red-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+        </aside>
+        <button type="button" class="red-skip" data-red-skip>${c.skip}</button>
+      </section>
+      <div class="red-victory" hidden><span class="red-victory-seal" aria-hidden="true">${lock}</span><h2 tabindex="-1">${c.victory}</h2><p>${c.welcome}</p></div>`;
+    root.append(layer);
+    const $=selector=>layer.querySelector(selector);
+    const stageCanvas=$('.red-stage'),selection=$('.red-selection'),entry=$('[data-red-enter]'),back=$('[data-red-back]');
+    const eyeUI=$('.red-eye-interface'),cameraChoice=$('.red-camera-choice'),puzzle=$('.red-puzzle'),feedback=$('.red-feedback');
+    const video=$('video'),videoFrame=$('.red-video-frame'),handCanvas=$('.red-hand-points'),handCtx=handCanvas.getContext('2d');
+    const audio=window.createFarlandRedAudio?.();
+    let visual;
+    try { visual=window.createFarlandRedVisuals?.(stageCanvas,{reduced}); } catch (_) { /* The accessible puzzle remains usable. */ }
+    function listen(target,name,fn,opts){target.addEventListener(name,fn,opts);listeners.push(()=>target.removeEventListener(name,fn,opts));}
+    function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!dead)fn();},ms);timers.add(id);return id;}
+    function say(text,hold=0){feedback.textContent=text;feedbackUntil=performance.now()+hold;}
+    function setAccepting(value){accepting=value;layer.querySelectorAll('[data-pose]').forEach(button=>button.disabled=!value);}
+    function resize(){visual?.resize(root.clientWidth,root.clientHeight);}
+    function setPhase(next){
+      phase=next;phaseAt=performance.now();root.dataset.redPhase=next;layer.dataset.phase=next;
+      const choosing=next==='selected'||next==='confirm';selection.hidden=!choosing;stageCanvas.hidden=choosing;
+      eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
+      onPhase?.();
+    }
+    function shake(){if(reduced)return;root.classList.remove('red-impact');void root.offsetWidth;root.classList.add('red-impact');later(()=>root.classList.remove('red-impact'),420);}
+    function capture(){
+      const result=document.createElement('canvas');result.width=canvas.width;result.height=canvas.height;
+      const context=result.getContext('2d');context.drawImage(canvas,0,0);
+      const bounds=root.getBoundingClientRect(),scale=result.width/bounds.width;context.scale(scale,scale);
+      const title=$('.red-title'),r=title.getBoundingClientRect(),font=getComputedStyle(title);
+      context.font=font.font;context.textAlign='center';context.textBaseline='middle';context.fillStyle='#f0ddd2';context.direction=layer.dir;
+      context.fillText(title.textContent,r.x-bounds.x+r.width/2,r.y-bounds.y+r.height/2,r.width);
+      const b=entry.getBoundingClientRect();context.fillStyle='#f0d7c5';context.fillRect(b.x-bounds.x,b.y-bounds.y,b.width,b.height);
+      context.fillStyle='#260b12';context.font='600 17px system-ui, Vazirmatn, sans-serif';context.fillText(c.yes,b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width-30);
+      return result;
+    }
+    function enter(){
+      if(dead||!ready)return;
+      if(phase==='selected'){
+        setPhase('confirm');$('.red-confirm-question').hidden=false;back.hidden=false;entry.querySelector('span').textContent=c.yes;
+        $('.red-whisper').textContent=c.warning;audio?.cue('confirm');shake();return;
+      }
+      if(phase!=='confirm')return;
+      snapshot=capture();audio?.setMood('off');cameraRequest++;setAccepting(false);cutSound=0;
+      setPhase('destruction');audio?.cue('slash');$('.red-title').blur();root.focus({preventScroll:true});
+    }
+    function goBack(){
+      if(phase!=='confirm')return;
+      setPhase('selected');$('.red-confirm-question').hidden=true;back.hidden=true;entry.querySelector('span').textContent=c.enter;
+      $('.red-whisper').textContent=c.whisper;entry.focus({preventScroll:true});
+    }
+    function paintPattern(){
+      if(stage>=patterns.length)return;
+      $('.red-round').textContent=c.round.replace('{n}',(stage+1).toLocaleString(lang));
+      const sequence=$('.red-pattern');sequence.replaceChildren();
+      patterns[stage].forEach((pose,i)=>{
+        const li=document.createElement('li');li.dataset.state=i<step?'done':i===step?'current':'waiting';
+        if(i===step)li.setAttribute('aria-current','step');
+        li.innerHTML=`<span class="red-step-number">${i+1}</span>${pose==='open'?palm:fist}<span>${c[pose]}</span>`;sequence.append(li);
+      });
+      $('.red-next').textContent=c.next.replace('{pose}',c[patterns[stage][step]]);
+      const locks=$('.red-locks');locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / 3`);
+      [...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));
+      root.dataset.redLock=String(stage+1);root.dataset.redStep=String(step+1);
+    }
+    function updateInput(){
+      cameraChoice.hidden=mode!=='choice';puzzle.hidden=mode==='choice';
+      videoFrame.hidden=mode!=='camera';$('.red-manual-controls').hidden=mode==='camera'||mode==='loading';
+      $('.red-input-hint').textContent=mode==='camera'?c.tracking:mode==='loading'?c.requesting:c.manualHint;
+      const switcher=$('[data-red-mode]');switcher.textContent=mode==='camera'||mode==='loading'?c.switch:c.retry;
+      layer.dataset.input=mode;root.dataset.redInput=mode;
+    }
+    function stopCamera(){cameraRequest++;tracker?.stop();video.srcObject?.getTracks?.().forEach(track=>track.stop());video.srcObject=null;handCtx?.clearRect(0,0,256,192);}
+    function startManual(message){
+      if(dead||phase!=='eye')return;
+      mode='manual';stopCamera();setAccepting(true);updateInput();paintPattern();say(message||'',1700);
+      $('[data-pose="'+patterns[stage][step]+'"]').focus({preventScroll:true});
+    }
+    function cameraStatus(info){
+      if(dead||phase!=='eye'||(mode!=='camera'&&mode!=='loading'))return;
+      const state=info.state;
+      if(state==='error'){
+        // A camera may fail after start() has already resolved (unplugged device or inference error).
+        if(mode==='camera')startManual(/model|network|load|inference/.test(info.reason||'')?c.modelError:c.unavailable);
+        return;
+      }
+      if(state==='stopped'&&mode==='camera'){startManual(c.paused);return;}
+      if(state==='tracking'){
+        if(mode==='loading'){mode='camera';setAccepting(true);updateInput();paintPattern();}
+        $('.red-input-hint').textContent=c.tracking;
+        if(performance.now()>feedbackUntil)say(c.tracking);
+      }else if(performance.now()>feedbackUntil){
+        if(state==='loading')say(c.loading);
+        if(state==='requesting')say(c.requesting);
+        if(state==='no-hand')say(c.noHand);
+      }
+      if(state==='no-hand')$('.red-input-hint').textContent=c.noHand;
+    }
+    function drawHand(points,details={}){
+      $('.red-hold-meter i').style.transform='scaleX('+clamp(details.progress||0)+')';
+      $('.red-pose-label').textContent=details.pose?c[details.pose]||'':'';
+      if(!handCtx)return;handCtx.clearRect(0,0,256,192);if(!points||mode!=='camera')return;
+      const hand=Array.isArray(points[0])?points[0]:points;
+      if(!hand[0]||!Number.isFinite(hand[0].x))return;
+      handCtx.strokeStyle='#e6d2b9';handCtx.fillStyle='#e54458';handCtx.lineWidth=1.5;
+      for(const path of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]]){
+        handCtx.beginPath();path.forEach((id,i)=>{const p=hand[id];if(p)handCtx[i?'lineTo':'moveTo'](p.x*256,p.y*192);});handCtx.stroke();
+      }
+      for(const p of hand){handCtx.beginPath();handCtx.arc(p.x*256,p.y*192,2,0,Math.PI*2);handCtx.fill();}
+    }
+    async function startCamera(){
+      if(dead||phase!=='eye'||stage>=patterns.length)return;
+      stopCamera();mode='loading';cameraGuard=null;setAccepting(false);updateInput();paintPattern();say(c.requesting);
+      const request=++cameraRequest;let reason='unavailable';
+      if(!window.createFarlandHandTracker){startManual(c.unavailable);return;}
+      tracker=window.createFarlandHandTracker({video,onGesture:pose=>{if(pose===cameraGuard)return;cameraGuard=null;gesture(pose);},onLandmarks:drawHand,onStatus:info=>{if(info.state==='error')reason=info.reason||'unavailable';cameraStatus(info);}});
+      try {
+        const ok=await tracker.start();
+        if(dead||request!==cameraRequest||phase!=='eye')return;
+        if(!ok){startManual(/denied|permission/.test(reason)?c.denied:/model|network|load/.test(reason)?c.modelError:c.unavailable);return;}
+        mode='camera';setAccepting(true);updateInput();paintPattern();say(c.tracking);
+      } catch (_) {if(!dead&&request===cameraRequest)startManual(c.unavailable);}
+    }
+    function gesture(pose){
+      if(dead||phase!=='eye'||!accepting||!['camera','manual'].includes(mode)||!['open','fist'].includes(pose))return;
+      const expected=patterns[stage][step];hitAt=performance.now();
+      if(pose!==expected){
+        const previous=stage;stage=Math.max(0,stage-1);step=0;setAccepting(false);audio?.cue('wrong');shake();
+        say(previous?c.wrong:c.firstWrong,1900);paintPattern();
+        later(()=>{if(phase!=='eye'||stage>=patterns.length)return;setAccepting(true);cameraGuard=patterns[stage][step]===pose?null:pose;tracker?.resetPose?.();},850);return;
+      }
+      step++;audio?.cue('correct');
+      if(step===patterns[stage].length){
+        stage++;step=0;setAccepting(false);audio?.cue('unlock');
+        const locks=$('.red-locks');[...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / 3`);
+        if(stage===patterns.length){
+          mode='won';stopCamera();setPhase('victory');audio?.setMood('victory');$('.red-victory h2').focus({preventScroll:true});return;
+        }
+        say(c.unlocked,1600);paintPattern();later(()=>{if(phase!=='eye'||stage>=patterns.length)return;setAccepting(true);cameraGuard=patterns[stage][step]===pose?null:pose;tracker?.resetPose?.();},1000);
+      }else{paintPattern();say(c.correct,1000);}
+    }
+    function revealEye(){
+      setPhase('eye');eyeShown=false;eyeUI.hidden=true;audio?.setMood('eye');
+      later(()=>{if(phase!=='eye')return;eyeShown=true;eyeUI.hidden=false;eyeUI.classList.add('is-visible');$('.red-eye-heading h2').focus({preventScroll:true});},reduced?30:1200);
+    }
+    function frame(now){
+      raf=0;if(dead||hiddenAt)return;
+      const age=(now-phaseAt)/1000;
+      if(phase==='selected'&&!ready&&age>(reduced?.04:1.04)){
+        ready=true;entry.disabled=false;$('.red-entry-wrap').classList.add('is-revealed');
+      }
+      if(phase==='destruction'){
+        const number=Math.min(13,Math.max(0,Math.floor((age-.08)/.112)+1));
+        if(number>cutSound){cutSound=number;audio?.cue(number===7||number===13?'shatter':'slash');}
+        if(age>(reduced?.3:2.25)){setPhase('split');audio?.cue('split');}
+      }else if(phase==='split'&&age>(reduced?.3:1.2)){revealEye();}
+      else if(phase==='victory'&&age>(reduced?1.0:2.65)){onExit?.();return;}
+      if(!stageCanvas.hidden&&now-lastDraw>=30){
+        lastDraw=now;
+        const anger=stage>=3?1:(stage+(step/(patterns[stage]?.length||1))*.72)/3;
+        try { visual?.draw({phase:phase==='eye'?'eye':phase,age:(now-phaseAt)/1000,time:(now-born)/1000,pointer,anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound}); }
+        catch (_) {visual?.destroy();visual=null;stageCanvas.hidden=true;layer.classList.add('red-render-fallback');if(phase==='eye')say(c.error);}
+      }
+      raf=requestAnimationFrame(frame);
+    }
+    function visibility(){
+      if(document.hidden){hiddenAt=performance.now();cancelAnimationFrame(raf);raf=0;audio?.suspend();if(mode==='camera'||mode==='loading')startManual(c.paused);}
+      else if(hiddenAt){const gap=performance.now()-hiddenAt;born+=gap;phaseAt+=gap;hiddenAt=0;lastDraw=0;audio?.resume();raf=requestAnimationFrame(frame);}
+    }
+    listen(entry,'click',enter);listen(back,'click',goBack);
+    listen($('[data-red-camera]'),'click',startCamera);listen($('[data-red-manual]'),'click',()=>startManual());
+    listen($('[data-red-mode]'),'click',()=>mode==='manual'?startCamera():startManual());
+    listen($('[data-red-skip]'),'click',()=>onExit?.());
+    layer.querySelectorAll('[data-pose]').forEach(button=>listen(button,'click',()=>gesture(button.dataset.pose)));
+    listen(root,'pointermove',event=>{const b=root.getBoundingClientRect();pointer.x=clamp((event.clientX-b.left)/b.width);pointer.y=clamp((event.clientY-b.top)/b.height);pointer.active=true;},{passive:true});
+    listen(root,'pointerleave',()=>{pointer.active=false;});
+    listen(document,'keydown',event=>{
+      if(phase!=='eye'||mode!=='manual'||event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
+      if(event.code==='KeyO'||event.code==='KeyF'){event.preventDefault();gesture(event.code==='KeyO'?'open':'fist');}
+    });
+    listen(window,'resize',resize,{passive:true});listen(document,'visibilitychange',visibility);
+    listen(window,'pagehide',()=>destroy());
+    function destroy(){
+      if(dead)return;dead=true;phase='closed';mode='closed';stopCamera();cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers.clear();
+      audio?.destroy();visual?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact');
+      ['redPhase','redInput','redLock','redStep'].forEach(key=>delete root.dataset[key]);
+    }
+    return {
+      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(ok&&!dead&&phase==='selected')audio.cue('select');});later(()=>{if(phase==='selected'||phase==='confirm')audio?.cue('slash');},180);raf=requestAnimationFrame(frame);},
+      setSound(value){sound=value;audio?.setEnabled(value);},
+      handleEscape(){if(phase==='confirm'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
+      blocksScene(){return phase!=='selected'&&phase!=='confirm'&&phase!=='idle'&&phase!=='closed';},
+      active(){return phase!=='idle'&&phase!=='closed';},destroy,
+      state(){return {phase,stage,step,mode,accepting,ready,audio:audio?.state(),tracker:tracker?.state()};}
+    };
+  };
+})();

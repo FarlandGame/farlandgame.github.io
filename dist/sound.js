@@ -7,7 +7,17 @@
     ja: ['音', 'スタジオのサウンド設定', '背景音楽', '操作音', '音量', 'このブラウザーでは音声を再生できません。', '音楽を再読み込み'],
     ru: ['Звук', 'Настройки звука', 'Фоновая музыка', 'Звуки интерфейса', 'Громкость', 'Браузер не поддерживает звук студии.', 'Загрузить музыку ещё раз']
   };
-  const scoreURL = new URL('assets/studio-score.mjs', document.currentScript.src).href;
+  const soundBase = new URL('.', document.currentScript.src);
+  const scoreURL = new URL('assets/studio-score.mjs', soundBase).href;
+  const redScoreURL = new URL('red-audio.js?v=9.0', soundBase).href;
+  const redStyleURL = new URL('red-site.css?v=9.0', soundBase).href;
+  const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
+  let redScore, redLoading, redRefresh = 0;
+  function ensureRedStyle() {
+    if (!isRed() || [...document.querySelectorAll('link[rel=stylesheet]')].some(link => new URL(link.href).pathname.endsWith('/red-site.css'))) return;
+    const link=document.createElement('link');link.rel='stylesheet';link.href=redStyleURL;document.head.append(link);
+  }
+  ensureRedStyle();
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   const settingsKey = 'farland-mix-v1';
   function settings() {
@@ -17,6 +27,8 @@
   }
 
   let prefs = settings();
+  function openingMutePreference() {try{return localStorage.getItem('farland-opening-muted')==='true';}catch{return false;}}
+  let mutedByOpening=openingMutePreference();
   let context, master, scoreLevel, buffer, source, loading, streamError = false;
   let origin = 0, offset = 0, active = false, foreground = true, lastHover = -1, lastTap = -1;
   let ui, words = messages.fa, switchButton, panel, musicBox, fxBox, volumeSlider, retry, rowLabels;
@@ -29,11 +41,11 @@
     return Array.from(document.querySelectorAll('video,audio')).some(el => !el.paused && !el.ended && !el.error);
   }
   function mayPlay() {
-    return active && !document.documentElement.classList.contains('farland-opening-v4') && !document.hidden && foreground && !mediaPlaying();
+    return active && !mutedByOpening && !document.documentElement.classList.contains('farland-opening-v4') && !document.hidden && foreground && !mediaPlaying();
   }
   function show() {
     if (!ui) return;
-    const sounding = Boolean(source && context?.state === 'running' && prefs.volume > 0);
+    const sounding = Boolean(prefs.volume > 0 && (isRed() ? redScore?.state().playing : source && context?.state === 'running'));
     ui.dataset.playing = String(sounding);
     switchButton.disabled = !AudioEngine;
     switchButton.setAttribute('aria-label', words[1]);
@@ -41,12 +53,12 @@
     ui.querySelector('.studio-sound-label').textContent = words[0];
     panel.setAttribute('aria-label', words[1]);
     [musicBox, fxBox].forEach((box,i) => {
-      box.checked = i === 0 ? prefs.music : prefs.effects;
+      box.checked = !mutedByOpening && (i === 0 ? prefs.music : prefs.effects);
       rowLabels[i].textContent = words[i+2];
     });
     rowLabels[2].textContent = words[4];
     volumeSlider.value = String(Math.round(100 * prefs.volume));
-    retry.hidden = !streamError || !prefs.music;
+    retry.hidden = mutedByOpening || !streamError || !prefs.music;
     retry.textContent = words[6];
   }
 
@@ -63,6 +75,7 @@
     last.onended = () => { last.disconnect(); tail.disconnect(); };
   }
   function startScore() {
+    if (isRed()) return;
     if (source || !buffer || !prefs.music || !mayPlay() || context.state !== 'running') return;
     source = context.createBufferSource();
     const fade = context.createGain();
@@ -78,6 +91,7 @@
     show();
   }
   function ensureScore() {
+    if (isRed()) { syncRedScore(); return; }
     if (buffer) { startScore(); return; }
     if (loading || streamError) return;
     loading = import(scoreURL).then(module => context.decodeAudioData(module.default())).then(audio => {
@@ -85,7 +99,40 @@
       startScore();
     }).catch(() => { streamError = true; }).finally(() => { loading = null; show(); });
   }
+  function loadRedScore() {
+    if (redScore) return Promise.resolve(redScore);
+    if (redLoading) return redLoading;
+    if (typeof window.createFarlandRedAudio === 'function') {
+      redScore = window.createFarlandRedAudio();
+      return Promise.resolve(redScore);
+    }
+    redLoading = new Promise((resolve,reject) => {
+      const script=document.createElement('script');script.src=redScoreURL;
+      script.onload=()=>{
+        if(typeof window.createFarlandRedAudio==='function')resolve();
+        else reject(new Error('Red score unavailable'));
+      };
+      script.onerror=()=>{script.remove();reject(new Error('Red score unavailable'));};
+      document.head.append(script);
+    }).then(()=>redScore=window.createFarlandRedAudio()).finally(()=>{redLoading=null;});
+    return redLoading;
+  }
+  function syncRedScore() {
+    const ticket=++redRefresh;
+    const audible=isRed() && prefs.music && prefs.volume>0 && mayPlay();
+    if(!audible){if(redScore)redScore.setEnabled(false);return;}
+    ensureRedStyle();
+    if(streamError)return;
+    loadRedScore().then(async score=>{
+      if(ticket!==redRefresh || !isRed() || !mayPlay() || !prefs.music || prefs.volume<=0)return;
+      score.setVolume(prefs.volume*.82);score.setMood('selection');
+      if(score.state().paused)await score.resume();
+      if(ticket!==redRefresh || !isRed() || !mayPlay() || !prefs.music || prefs.volume<=0)return;
+      await score.setEnabled(true);show();
+    }).catch(()=>{streamError=true;show();});
+  }
   function refresh() {
+    if (isRed()) {stopScore();syncRedScore();} else {redRefresh++;redScore?.setEnabled(false);}
     if (!context) { show(); return; }
     master.gain.setTargetAtTime(prefs.volume, context.currentTime, .035);
     if (!mayPlay() || !prefs.music || prefs.volume === 0) stopScore();
@@ -99,7 +146,7 @@
     show();
   }
   function unlock(event) {
-    if (document.documentElement.classList.contains('farland-opening-v4') || event.target?.closest?.('#farland-opening-v4') || !event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
+    if (document.documentElement.classList.contains('farland-opening-v4') || event.target?.closest?.('#farland-opening-v4') || mutedByOpening || !event.isTrusted || (!prefs.music && !prefs.effects) || !AudioEngine || document.hidden) return;
     if (event.type === 'keydown' && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^(Alt|Control|Meta|Shift|Escape)$/.test(event.key))) return;
     if (!context) {
       try {
@@ -141,6 +188,7 @@
     }
     const peaks = {entrance:.18,open:.19,close:.16,select:.15,tap:.12,hover:.032};
     cues[kind].forEach(([note,delay,duration],i) => {
+      if(isRed())note-=12;
       const start=now+delay+.004, hz=440 * 2 ** ((note-69)/12);
       const env=context.createGain(), osc=context.createOscillator(), overtone=context.createOscillator(), high=context.createGain();
       osc.type = kind === 'tap' ? 'triangle' : 'sine';
@@ -170,9 +218,10 @@
     cue(kind);
   },true);
   document.addEventListener('change', e=>{if(e.target.matches?.('select'))cue('select');});
-  window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}});
+  window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}else if(e.key==='farland-opening-muted'){mutedByOpening=openingMutePreference();refresh();}});
   document.addEventListener('visibilitychange', refresh);
-  window.addEventListener('farland:intro-end', refresh);
+  window.addEventListener('farland:intro-end',()=>{mutedByOpening=openingMutePreference();refresh();});
+  new MutationObserver(()=>{ensureRedStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
   for (const name of ['play','playing','pause','ended','emptied','error']) {
     document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);
   }
@@ -213,7 +262,12 @@
       musicBox.focus({preventScroll:true});
     });
     panel.addEventListener('input',e=>{
-      prefs={music:musicBox.checked,effects:fxBox.checked,volume:Number(volumeSlider.value)/100};
+      if(e.target===volumeSlider){prefs={...prefs,volume:Number(volumeSlider.value)/100};}
+      else {
+        prefs={music:musicBox.checked,effects:fxBox.checked,volume:Number(volumeSlider.value)/100};
+        mutedByOpening=false;
+        try{localStorage.setItem('farland-opening-muted',String(!prefs.music&&!prefs.effects));}catch{}
+      }
       save();unlock(e);refresh();
     });
     ui.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closePanel(true);}});

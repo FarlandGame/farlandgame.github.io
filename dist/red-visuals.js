@@ -1,0 +1,484 @@
+/* The crimson observatory. Original canvas artwork, deterministic textures, no remote assets. */
+(() => {
+  'use strict';
+
+  const TAU = Math.PI * 2;
+  const clamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
+  const mix = (a, b, q) => a + (b - a) * q;
+  const smooth = q => { q = clamp(q); return q * q * (3 - 2 * q); };
+  const easeOut = q => 1 - (1 - clamp(q)) ** 3;
+  function random(seed) {
+    let value = seed >>> 0;
+    return () => { value = (Math.imul(value, 1664525) + 1013904223) >>> 0; return value / 4294967296; };
+  }
+  function surface(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+  function oval(ctx, x, y, rx, ry, fill) {
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(.01, rx), Math.max(.01, ry), 0, 0, TAU);
+    ctx.fillStyle = fill; ctx.fill();
+  }
+
+  function irisTexture(angry) {
+    const image = surface(320, 320), p = image.getContext('2d');
+    const r = random(174229), cx = 160, cy = 160, R = 151;
+    const base = p.createRadialGradient(cx, cy, 23, cx, cy, R);
+    base.addColorStop(0, angry ? '#4a1515' : '#3a2729');
+    base.addColorStop(.24, angry ? '#bc3e35' : '#9d6d57');
+    base.addColorStop(.50, angry ? '#802523' : '#70514a');
+    base.addColorStop(.78, angry ? '#9a302d' : '#6f4a43');
+    base.addColorStop(.94, angry ? '#461219' : '#35252c');
+    base.addColorStop(1, '#0b090f');
+    oval(p, cx, cy, R, R, base);
+    p.save(); p.beginPath(); p.arc(cx, cy, R, 0, TAU); p.clip();
+    // Radial crypts, delicate stromal filaments and irregular collarette. These are drawn
+    // once at full resolution, then sampled by the low resolution scene surface.
+    for (let i = 0; i < 1450; i++) {
+      const a = i * TAU / 1450 + r() * .012, bend = (r() - .5) * .068;
+      const inner = 28 + r() * 40, end = R * (.72 + r() * .29);
+      const light = r(), alpha = .12 + r() * .49;
+      p.strokeStyle = light > .58
+        ? (angry ? `rgba(255,${100 + (r() * 65 | 0)},${72 + (r() * 40 | 0)},${alpha})` : `rgba(221,${160 + (r() * 49 | 0)},${126 + (r() * 47 | 0)},${alpha})`)
+        : `rgba(16,6,13,${alpha * .78})`;
+      p.lineWidth = .30 + r() * 1.12;
+      p.beginPath(); p.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+      p.bezierCurveTo(cx + Math.cos(a + bend) * R * .46, cy + Math.sin(a + bend) * R * .46,
+        cx + Math.cos(a - bend * .6) * R * .78, cy + Math.sin(a - bend * .6) * R * .78,
+        cx + Math.cos(a) * end, cy + Math.sin(a) * end);
+      p.stroke();
+    }
+    for (let j = 0; j < 5; j++) {
+      p.beginPath();
+      for (let i = 0; i <= 360; i++) {
+        const a = i * TAU / 360, n = R * (.38 + j * .11) + Math.sin(a * 31 + j) * 1.8 + Math.sin(a * 17) * 1.2;
+        const x = cx + Math.cos(a) * n, y = cy + Math.sin(a) * n;
+        if (i) p.lineTo(x, y); else p.moveTo(x, y);
+      }
+      p.strokeStyle = j % 2 ? '#0e050d46' : '#f3a08736'; p.lineWidth = .55; p.stroke();
+    }
+    for (let i = 0; i < 180; i++) {
+      const a = r() * TAU, rad = 47 + r() * 88;
+      p.save(); p.translate(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); p.rotate(a);
+      oval(p, 0, 0, .6 + r() * 1.2, 1 + r() * 2.3, `rgba(18,6,12,${.16 + r() * .4})`); p.restore();
+    }
+    p.restore();
+    return image;
+  }
+
+  window.createFarlandRedVisuals = (canvas, {reduced = false} = {}) => {
+    const main = canvas.getContext('2d', {alpha: true});
+    if (!main) return {resize() {}, draw() {}, eyeBounds: () => ({x: .39, y: .49, rx: .29, ry: .18}), destroy() {}};
+    const pixel = surface(640, 360), p = pixel.getContext('2d', {alpha: false});
+    const backdrop = surface(640, 360), back = backdrop.getContext('2d', {alpha: false});
+    const lastDestruction = surface(1, 1), fracture = lastDestruction.getContext('2d');
+    const calmIris = irisTexture(false), hotIris = irisTexture(true);
+    const rng = random(845311);
+    const fibers = Array.from({length: 1200}, () => ({x: rng() * 2 - 1, y: rng() * 2 - 1, a: rng(), n: rng()}));
+    const vessels = Array.from({length: 30}, (_, i) => ({
+      side: i % 2 ? 1 : -1, u: .18 + rng() * .81, v: (rng() - .5) * 1.42,
+      angle: rng() * TAU, reach: .20 + rng() * .40, branches: 1 + (rng() * 3 | 0), phase: rng() * TAU
+    }));
+    const edgeNoise = Array.from({length: 3300}, () => ({x: rng(), y: rng(), size: rng(), light: rng(), phase: rng() * TAU}));
+    const debris = Array.from({length: 155}, (_, i) => ({
+      x: rng(), y: .25 + rng() * .35, vx: (rng() - .5) * 1.4, vy: -.12 - rng() * .33,
+      spin: (rng() - .5) * 15, size: .002 + rng() * .009, delay: rng() * .74, color: i % 8,
+      texture: i % 3
+    }));
+    const knifeCuts = Array.from({length: 13}, (_, i) => ({
+      at: .08 + i * .112, fromLeft: i % 2 === 0, y: .14 + rng() * .69,
+      angle: (rng() - .5) * .78, target: .25 + rng() * .5, size: .09 + rng() * .045
+    }));
+    let W = 1, H = 1, dpr = 1, pw = 640, ph = 360, mobile = false, disposed = false;
+    let bx = .39, by = .49, brx = .30, bry = .18;
+    let gazeX = 0, gazeY = 0, lastTime = 0, lastPhase = '', splitReady = false;
+    let previousNear = 0, nearGlitchAt = -10;
+    let shards = [];
+
+    function eyeShape(cx, cy, rx, ry, open, anger) {
+      const lift = ry * open, squint = 1 - anger * .27;
+      p.beginPath();
+      p.moveTo(cx - rx, cy + ry * .06);
+      p.bezierCurveTo(cx - rx * .65, cy - lift * (.91 * squint), cx + rx * .44, cy - lift * (1.14 * squint), cx + rx, cy - ry * .02);
+      p.bezierCurveTo(cx + rx * .58, cy + lift * .80, cx - rx * .43, cy + lift * .91, cx - rx, cy + ry * .06);
+      p.closePath();
+    }
+
+    function rebuildBackdrop() {
+      backdrop.width = pw; backdrop.height = ph;
+      const gx = pw * bx, gy = ph * by, rx = pw * brx, ry = ph * bry;
+      back.fillStyle = '#08070b'; back.fillRect(0, 0, pw, ph);
+      const g = back.createRadialGradient(gx, gy, rx * .15, gx, gy, rx * 1.8);
+      g.addColorStop(0, '#431c24'); g.addColorStop(.34, '#24121b'); g.addColorStop(.65, '#100b11'); g.addColorStop(1, '#08070b');
+      back.fillStyle = g; back.fillRect(0, 0, pw, ph);
+      // Stippled film/skin just outside the almond. Density follows the organic socket,
+      // leaving black negative space for the actual interface panel.
+      for (const n of edgeNoise) {
+        const x = n.x * pw, y = n.y * ph;
+        const ex = (x - gx) / (rx * 1.16), ey = (y - gy) / (ry * 1.25);
+        const ell = ex * ex + ey * ey;
+        const scatter = Math.max(0, 1 - Math.abs(ell - 1.12) / .95);
+        if (scatter < .05 || (mobile && y > ph * .59) || (!mobile && x > pw * .74)) continue;
+        const a = scatter * (.055 + n.light * .27);
+        back.fillStyle = `rgba(${128 + (n.light * 85 | 0)},${62 + (n.light * 59 | 0)},${64 + (n.light * 60 | 0)},${a})`;
+        const s = 1 + (n.size * 3 | 0);
+        back.fillRect(Math.floor(x), Math.floor(y), s * (n.size > .85 ? 3 : 1), s);
+      }
+      // Faint framing ticks are part of the specimen view, not UI copy.
+      back.strokeStyle = '#b2716b22'; back.lineWidth = .6;
+      const left = gx - rx * 1.12, right = gx + rx * 1.12, top = gy - ry * 1.51, bottom = gy + ry * 1.5;
+      for (const [x, y, sx, sy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
+        back.beginPath(); back.moveTo(x, y + sy * 8); back.lineTo(x, y); back.lineTo(x + sx * 12, y); back.stroke();
+      }
+    }
+
+    function createShards() {
+      const r = random(4429), cols = 8, rows = 5, points = [];
+      for (let y = 0; y <= rows; y++) {
+        points[y] = [];
+        for (let x = 0; x <= cols; x++) points[y][x] = [
+          x === 0 ? 0 : x === cols ? W : W * (x / cols + (r() - .5) * .065),
+          y === 0 ? 0 : y === rows ? H : H * (y / rows + (r() - .5) * .09)
+        ];
+      }
+      shards = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const a = points[y][x], b = points[y][x + 1], c = points[y + 1][x + 1], d = points[y + 1][x];
+        for (const poly of [[a, b, c], [a, c, d]]) shards.push({
+          poly, cx: poly.reduce((n, q) => n + q[0], 0) / 3, cy: poly.reduce((n, q) => n + q[1], 0) / 3,
+          delay: .5 + r() * .62, vx: (r() - .5) * W * .26, vy: (-.3 + r() * .22) * H,
+          rotate: (r() - .5) * 1.4, light: r()
+        });
+      }
+    }
+
+    function resize(width, height) {
+      if (disposed) return;
+      W = Math.max(1, width); H = Math.max(1, height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      mobile = W <= 760;
+      bx = mobile ? .5 : .385; by = mobile ? .305 : .47;
+      // Match the real console's clamp(260px,25vw,340px) and its 4% right margin.
+      // Near the desktop breakpoint a fixed eye width would extend into that panel.
+      const consoleWidth = clamp(W * .25, 260, 340);
+      const clearRight = .96 - consoleWidth / W - bx - 14 / W;
+      brx = mobile ? .445 : Math.max(.15, Math.min(.315, (W - 330) / W * .435, clearRight));
+      bry = Math.min(mobile ? .145 : .235, W * brx * .49 / H);
+      // Keep square pixels even when the viewport aspect ratio changes.
+      pw = Math.max(320, Math.min(700, Math.round(W / (mobile ? 1.45 : 2.0))));
+      ph = Math.max(180, Math.round(pw * H / W));
+      pixel.width = pw; pixel.height = ph;
+      lastDestruction.width = Math.round(W * dpr); lastDestruction.height = Math.round(H * dpr);
+      splitReady = false; rebuildBackdrop(); createShards();
+      main.imageSmoothingEnabled = false;
+    }
+
+    function vessel(x, y, direction, length, angle, branchCount, alpha, width, phase) {
+      const dx = Math.cos(angle) * length * direction, dy = Math.sin(angle) * length * .35;
+      p.beginPath(); p.moveTo(x, y);
+      p.bezierCurveTo(x + dx * .32, y + dy * .4 + Math.sin(phase) * length * .09,
+        x + dx * .69, y + dy - Math.cos(phase) * length * .08, x + dx, y + dy);
+      p.strokeStyle = `rgba(118,17,28,${alpha})`; p.lineWidth = width; p.stroke();
+      for (let j = 0; j < branchCount; j++) {
+        const at = .30 + j * .19, xx = x + dx * at, yy = y + dy * at;
+        const turn = (j % 2 ? 1 : -1) * (.7 + Math.sin(phase + j) * .4);
+        p.beginPath(); p.moveTo(xx, yy);
+        p.quadraticCurveTo(xx + dx * .17, yy + length * turn * .12, xx + dx * .30, yy + length * turn * .23);
+        p.strokeStyle = `rgba(134,23,35,${alpha * .68})`; p.lineWidth = Math.max(.25, width * .58); p.stroke();
+      }
+    }
+
+    function blinkAt(time) {
+      if (reduced) return 1;
+      const cycle = time % 9.2;
+      const dip = (start, width) => { const q = (cycle - start) / width; return q > 0 && q < 1 ? Math.sin(q * Math.PI) ** 2 : 0; };
+      return 1 - Math.max(dip(3.13, .22), dip(6.42, .24), dip(6.82, .18)) * .985;
+    }
+
+    function web(x, y, sx, sy, strength, time) {
+      p.save(); p.translate(x, y); p.scale(sx, sy);
+      const span = Math.min(pw * .22, ph * .25);
+      p.strokeStyle = `rgba(203,174,172,${strength})`; p.lineWidth = .42;
+      const rays = 7;
+      for (let i = 0; i < rays; i++) {
+        const a = .03 + i / (rays - 1) * 1.5;
+        p.beginPath(); p.moveTo(0, 0); p.lineTo(Math.cos(a) * span, Math.sin(a) * span); p.stroke();
+      }
+      for (let k = 1; k < 8; k++) {
+        const rad = span * (k / 8) ** 1.15;
+        for (let i = 0; i < rays - 1; i++) {
+          const a = .03 + i / (rays - 1) * 1.5, b = .03 + (i + 1) / (rays - 1) * 1.5;
+          p.beginPath(); p.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          p.quadraticCurveTo(Math.cos((a + b) / 2) * rad * .90, Math.sin((a + b) / 2) * rad * .90,
+            Math.cos(b) * rad, Math.sin(b) * rad); p.stroke();
+        }
+      }
+      p.restore();
+    }
+
+    function spider(x, y, size, phase, time, alpha) {
+      const sway = reduced ? 0 : Math.sin(time * .62 + phase) * 1.3;
+      p.strokeStyle = `rgba(167,142,143,${alpha * .33})`; p.lineWidth = .4;
+      p.beginPath(); p.moveTo(x - sway, 0); p.lineTo(x + sway, y); p.stroke();
+      p.save(); p.translate(x + sway, y); p.fillStyle = '#100a10'; p.strokeStyle = `rgba(183,139,145,${alpha})`; p.lineWidth = .6;
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
+        const wave = reduced ? 0 : Math.sin(time * 1.6 + i + phase) * .18;
+        p.beginPath(); p.moveTo(side * size * .2, size * (.12 + i * .04));
+        p.lineTo(side * size * (.9 + i * .08), size * (-.7 + i * .40 + wave));
+        p.lineTo(side * size * (1.2 - i * .1), size * (.28 + i * .22)); p.stroke();
+      }
+      oval(p, 0, size * .36, size * .5, size * .65, '#21111a');
+      oval(p, 0, -size * .14, size * .31, size * .32, '#3a1c24');
+      p.fillStyle = '#b54c4d'; p.fillRect(-.65, -size * .22, .45, .45); p.fillRect(.3, -size * .22, .45, .45);
+      p.restore();
+    }
+
+    function drawEye({age = 2, time = 0, pointer, anger = 0, hit = 0, victory = false}) {
+      anger = clamp(anger); hit = reduced ? 0 : clamp(hit);
+      p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
+      p.drawImage(backdrop, 0, 0);
+      const cx = pw * bx, cy = ph * by, rx = pw * brx, ry = ph * bry;
+      const pointerX = pointer?.active ? clamp(pointer.x, -.2, 1.2) : bx + Math.sin(time * .19) * .065;
+      const pointerY = pointer?.active ? clamp(pointer.y, -.2, 1.2) : by + Math.sin(time * .27) * .045;
+      const near = pointer?.active ? clamp(1 - Math.hypot((pointerX - bx) / brx, (pointerY - by) / (bry * 1.8)) / 1.35) : .15;
+      const dt = clamp(time - lastTime, 0, .08); lastTime = time;
+      const follow = lastPhase !== 'eye' && lastPhase !== 'victory' ? 1 : 1 - Math.exp(-dt * 9);
+      gazeX = mix(gazeX, clamp((pointerX - bx) / brx, -1, 1) * rx * .17, follow);
+      gazeY = mix(gazeY, clamp((pointerY - by) / (bry * 2), -1, 1) * ry * .20, follow);
+      const open = reduced ? 1 : smooth(age / 1.28) * blinkAt(time);
+      const eyeOpen = victory ? open * (1 - smooth((age - 1.25) / .50)) : open;
+      const ix = cx + gazeX, iy = cy + gazeY, irisR = ry * .93;
+      const pupilR = irisR * clamp(.37 - near * .185 - anger * .045, .12, .39);
+
+      // The socket has several translucent tissue planes instead of a flat eye icon.
+      const socket = p.createRadialGradient(cx, cy, ry * .55, cx, cy, rx * 1.22);
+      socket.addColorStop(0, '#130a11'); socket.addColorStop(.42, '#3b2028'); socket.addColorStop(.67, '#21131d'); socket.addColorStop(1, '#08070b00');
+      oval(p, cx, cy, rx * 1.24, ry * 2.12, socket);
+      p.save(); eyeShape(cx, cy, rx, ry, eyeOpen, anger); p.clip();
+      const sclera = p.createRadialGradient(cx - rx * .18, cy + ry * .1, ry * .05, cx, cy - ry * .2, rx);
+      sclera.addColorStop(0, '#ded5bd'); sclera.addColorStop(.34, '#cdc0ac'); sclera.addColorStop(.65, '#a9988c'); sclera.addColorStop(.88, '#6d4b4d'); sclera.addColorStop(1, '#48232e');
+      p.fillStyle = sclera; p.fillRect(cx - rx, cy - ry * 1.4, rx * 2, ry * 2.8);
+      // Individually seeded translucent specks create tactile film grain. No frame noise.
+      for (const f of fibers) {
+        const x = cx + f.x * rx, y = cy + f.y * ry;
+        p.fillStyle = f.a > .5 ? `rgba(254,238,218,${f.n * .11})` : `rgba(70,23,31,${f.n * .16})`;
+        p.fillRect(x | 0, y | 0, f.a > .92 ? 2 : 1, .6);
+      }
+      for (const v of vessels) {
+        const x = cx + v.side * rx * (.59 + v.u * .39), y = cy + v.v * ry;
+        vessel(x, y, -v.side, rx * v.reach, Math.cos(v.angle) * .8, v.branches, .10 + anger * .57, .36 + anger * .31, v.phase);
+      }
+      // A subtle pink caruncle in the near corner and a wet lower tear line.
+      oval(p, cx - rx * .955, cy + ry * .04, rx * .066, ry * .145, '#82454d');
+      oval(p, cx - rx * .964, cy + ry * .015, rx * .035, ry * .055, '#cf9a91');
+      oval(p, ix, iy, irisR, irisR, '#110b12');
+      p.drawImage(calmIris, ix - irisR, iy - irisR, irisR * 2, irisR * 2);
+      p.globalAlpha = clamp(.15 + anger * .85); p.drawImage(hotIris, ix - irisR, iy - irisR, irisR * 2, irisR * 2); p.globalAlpha = 1;
+      const limbal = p.createRadialGradient(ix, iy, irisR * .81, ix, iy, irisR * 1.03);
+      limbal.addColorStop(0, '#09070d00'); limbal.addColorStop(.7, '#0b070f66'); limbal.addColorStop(1, '#0a060c');
+      oval(p, ix, iy, irisR * 1.03, irisR * 1.03, limbal);
+      const pupil = p.createRadialGradient(ix - pupilR * .14, iy + pupilR * .1, pupilR * .12, ix, iy, pupilR * 1.22);
+      pupil.addColorStop(0, '#010104'); pupil.addColorStop(.68, '#020207'); pupil.addColorStop(.86, '#08040a'); pupil.addColorStop(1, '#1b090eaa');
+      oval(p, ix, iy, pupilR * 1.22, pupilR * 1.22, pupil);
+      // Pigment frill follows the changing pupil radius.
+      p.strokeStyle = '#19070ca0'; p.lineWidth = .7;
+      for (let k = 0; k < 95; k++) {
+        const a = k * TAU / 95, length = irisR * (.035 + .022 * Math.sin(k * 12.73));
+        p.beginPath(); p.moveTo(ix + Math.cos(a) * pupilR * 1.02, iy + Math.sin(a) * pupilR * 1.02);
+        p.lineTo(ix + Math.cos(a + .01) * (pupilR + length), iy + Math.sin(a + .01) * (pupilR + length)); p.stroke();
+      }
+      if (anger > .25) {
+        const red = p.createRadialGradient(ix, iy, pupilR * .13, ix, iy, pupilR * .9);
+        red.addColorStop(0, `rgba(111,11,26,${anger * .24})`); red.addColorStop(1, '#17030a00');
+        oval(p, ix, iy, pupilR * .95, pupilR * .95, red);
+      }
+      // Reflected rectangular lights give the curved cornea scale and moisture.
+      p.save(); p.translate(ix - irisR * .34, iy - irisR * .35); p.rotate(-.27);
+      p.fillStyle = '#f9eee2c2'; p.fillRect(-irisR * .08, -irisR * .035, irisR * .14, irisR * .055);
+      p.fillStyle = '#f9eee241'; p.fillRect(irisR * .085, -irisR * .025, irisR * .045, irisR * .045); p.restore();
+      oval(p, ix + irisR * .41, iy + irisR * .43, irisR * .038, irisR * .018, '#f4cabb75');
+      // Real upper lid shadow moves with the aperture and darkens the upper iris.
+      const shade = p.createLinearGradient(0, cy - ry, 0, cy + ry);
+      shade.addColorStop(0, '#100912ed'); shade.addColorStop(.18, '#1c1014a3'); shade.addColorStop(.42, '#21101815'); shade.addColorStop(.76, '#10070d00'); shade.addColorStop(1, '#10070d99');
+      p.fillStyle = shade; p.fillRect(cx - rx, cy - ry * 1.25, rx * 2, ry * 2.5);
+      p.restore();
+
+      // Eyelid rims, fold and asymmetrical eyelashes remain above the clipped eyeball.
+      eyeShape(cx, cy, rx, ry, eyeOpen, anger); p.strokeStyle = '#120a0e'; p.lineWidth = ry * .055 + .8; p.stroke();
+      const upper = ry * eyeOpen * (1 - anger * .27);
+      p.beginPath(); p.moveTo(cx - rx, cy + ry * .07);
+      p.bezierCurveTo(cx - rx * .61, cy - upper * 1.03, cx + rx * .44, cy - upper * 1.21, cx + rx, cy - ry * .02);
+      p.strokeStyle = '#a06b6866'; p.lineWidth = .55; p.stroke();
+      p.beginPath(); p.moveTo(cx - rx * .96, cy + ry * .12);
+      p.bezierCurveTo(cx - rx * .43, cy + ry * eyeOpen * .95, cx + rx * .59, cy + ry * eyeOpen * .82, cx + rx * .98, cy + ry * .03);
+      p.strokeStyle = '#d1aaa17a'; p.lineWidth = .75; p.stroke();
+      for (let j = 0; j < 4; j++) {
+        p.beginPath(); p.moveTo(cx - rx * .80, cy - upper * .54 - ry * (.23 + j * .12));
+        p.bezierCurveTo(cx - rx * .33, cy - upper * 1.17 - ry * (.20 + j * .10), cx + rx * .38, cy - upper * 1.16 - ry * (.14 + j * .09), cx + rx * .9, cy - upper * .25 - ry * (.17 + j * .07));
+        p.strokeStyle = j % 2 ? '#04050b4d' : '#8c5c542d'; p.lineWidth = j === 0 ? 1 : .55; p.stroke();
+      }
+      for (let j = 0; j < 3; j++) {
+        p.beginPath(); p.moveTo(cx - rx * .8, cy + ry * (.48 * eyeOpen + .32 + j * .09));
+        p.bezierCurveTo(cx - rx * .18, cy + ry * (eyeOpen + .37 + j * .12), cx + rx * .53, cy + ry * (.81 * eyeOpen + .32 + j * .10), cx + rx * .93, cy + ry * .29);
+        p.strokeStyle = '#b0787022'; p.lineWidth = .5; p.stroke();
+      }
+      // Sparse individual lashes along the top curve, with the greatest density laterally.
+      for (let i = 0; i < 32; i++) {
+        const q = i / 31, x = cx - rx * .92 + q * rx * 1.84;
+        const yy = cy - Math.sin(q * Math.PI) * upper * .82 + ry * .02;
+        const len = ry * (.08 + .10 * Math.sin(q * 7.3) ** 2) * (q < .15 ? .35 : 1);
+        p.beginPath(); p.moveTo(x, yy); p.quadraticCurveTo(x + (q - .4) * len, yy - len * .6, x + (q - .32) * len * 1.35, yy - len);
+        p.strokeStyle = '#07060be0'; p.lineWidth = .5; p.stroke();
+      }
+
+      web(pw * .032, ph * .075, 1, 1, .14 + anger * .05, time);
+      web(pw * (mobile ? .96 : .69), ph * (mobile ? .52 : .82), -1, -1, .09 + anger * .08, time);
+      spider(pw * .075, ph * (mobile ? .22 : .32) + (reduced ? 0 : Math.sin(time * .18) * ph * .02), 2.2, .4, time, .45);
+      if (anger > .45) spider(pw * (mobile ? .91 : .66), ph * (mobile ? .15 : .24), 1.65, 2.8, time, .35);
+
+      // Terminal corruption stays around the specimen perimeter, at deliberately sparse intervals.
+      const cycle = time % 5.7;
+      if (!reduced && near > .65 && previousNear <= .65 && time - nearGlitchAt > 1.2) nearGlitchAt = time;
+      previousNear = near;
+      const nearbyPulse = time - nearGlitchAt >= 0 && time - nearGlitchAt < .15;
+      const glitch = !reduced && ((cycle > 4.84 && cycle < 4.99) || nearbyPulse || hit > .05) ? .35 + near * .65 + hit : 0;
+      if (glitch) {
+        for (let i = 0; i < 7; i++) {
+          const y = Math.floor(cy - ry * 1.2 + ((i * 43.27 + time * 16) % (ry * 2.4)));
+          const sx = Math.floor(cx - rx * .95), width = Math.floor(rx * (1.2 + .6 * Math.sin(i + time)));
+          p.drawImage(pixel, sx, y, width, 1 + (i % 3), sx + Math.sin(i * 5 + time * 7) * glitch * 7, y, width, 1 + (i % 3));
+          p.fillStyle = i % 2 ? '#bc3c4d48' : '#b4c9c120'; p.fillRect(sx + (i * 39 % Math.max(1, rx)), y - 1, width * .17, 1);
+        }
+        p.font = '6px monospace'; p.fillStyle = '#d18182b3';
+        p.fillText('ERR_0x0' + (Math.floor(time) % 8), cx - rx * .98, cy + ry * 1.48);
+        p.fillText('0xFF // 0x00', cx + rx * .30, cy - ry * 1.48);
+      }
+      // Fine scanlines are stable; there is no full-screen strobe.
+      p.fillStyle = '#05050a21'; for (let y = 0; y < ph; y += 3) p.fillRect(0, y, pw, 1);
+      const vignette = p.createRadialGradient(cx, cy, rx * .3, pw * .46, ph * .47, Math.hypot(pw, ph) * .59);
+      vignette.addColorStop(0, '#02020700'); vignette.addColorStop(.60, '#02020713'); vignette.addColorStop(1, '#020207cc');
+      p.fillStyle = vignette; p.fillRect(0, 0, pw, ph);
+      if (victory && age > 1.15) {
+        const q = smooth((age - 1.15) / 1.05);
+        for (const piece of debris) {
+          const x = cx + (piece.x - .5) * rx * 2.25 + piece.vx * rx * q;
+          const y = cy + (piece.y - .5) * ry * 2 + piece.vy * ry * q + q * q * ph * .5;
+          p.fillStyle = `rgba(158,51,60,${(1 - q) * .44})`; const size = 1 + piece.size * pw;
+          p.fillRect(Math.round(x), Math.round(y), size, Math.max(1, size * .42));
+        }
+        p.fillStyle = `rgba(5,5,10,${smooth((age - 1.72) / .58)})`; p.fillRect(0, 0, pw, ph);
+      }
+      main.imageSmoothingEnabled = false;
+      main.drawImage(pixel, 0, 0, W, H);
+    }
+
+    function drawKnife(x, y, size, angle, glint = 1) {
+      main.save(); main.translate(x, y); main.rotate(angle); main.scale(size / 120, size / 120);
+      main.shadowColor = '#040408bb'; main.shadowBlur = 12; main.shadowOffsetY = 6;
+      main.beginPath(); main.moveTo(-14, -8); main.lineTo(59, -8); main.bezierCurveTo(53, 2, 26, 10, -14, 11); main.closePath();
+      const metal = main.createLinearGradient(0, -8, 0, 11); metal.addColorStop(0, '#e1d4ca'); metal.addColorStop(.18, '#7b7f8a'); metal.addColorStop(.52, '#a8a9b0'); metal.addColorStop(.8, '#454a5c'); metal.addColorStop(1, '#e6d5bd');
+      main.fillStyle = metal; main.fill(); main.shadowBlur = 0; main.shadowOffsetY = 0;
+      main.beginPath(); main.moveTo(-11, 6); main.quadraticCurveTo(34, 8, 58, -7); main.strokeStyle = '#fff1dc'; main.lineWidth = 1.05; main.stroke();
+      main.beginPath(); main.moveTo(-7, -4); main.lineTo(42, -4); main.strokeStyle = '#2c304277'; main.lineWidth = 1; main.stroke();
+      main.fillStyle = '#a29483'; main.fillRect(-17, -12, 4, 27);
+      const handle = main.createLinearGradient(0, -10, 0, 10); handle.addColorStop(0, '#35232c'); handle.addColorStop(.46, '#130f1b'); handle.addColorStop(1, '#4b3036');
+      main.fillStyle = handle; main.beginPath(); main.roundRect(-59, -9, 42, 19, 3); main.fill();
+      for (const xx of [-51, -29]) { oval(main, xx, 0, 2, 2, '#c2aa88'); oval(main, xx + .45, -.45, .65, .65, '#ece4ca'); }
+      main.strokeStyle = '#9b7d752d'; main.lineWidth = .7; for (let j = 0; j < 4; j++) { main.beginPath(); main.moveTo(-56, -6 + j * 3.8); main.lineTo(-21, -6 + j * 3.8); main.stroke(); }
+      if (glint > 0) { main.fillStyle = `rgba(255,239,205,${clamp(glint) * .75})`; main.fillRect(9, -7, 17, .7); }
+      main.restore();
+    }
+
+    function drawDestruction(state) {
+      const age = Math.max(0, state.age || 0), snap = state.snapshot;
+      main.fillStyle = '#160a11'; main.fillRect(0, 0, W, H);
+      if (reduced) {
+        if (snap) { main.globalAlpha = 1 - smooth(age / .30); main.drawImage(snap, 0, 0, W, H); main.globalAlpha = 1; }
+        return;
+      }
+      const shake = Math.sin(age * 85) * Math.max(0, Math.sin(age * 14)) * Math.min(W, H) * .0035;
+      main.save(); main.translate(shake, Math.cos(age * 79) * shake * .6);
+      if (snap) {
+        for (const s of shards) {
+          const q = Math.max(0, age - s.delay), fall = q * q;
+          main.save(); main.translate(s.cx + s.vx * q, s.cy + s.vy * q + fall * H * .78); main.rotate(s.rotate * q);
+          main.translate(-s.cx, -s.cy); main.beginPath(); s.poly.forEach(([x, y], i) => i ? main.lineTo(x, y) : main.moveTo(x, y)); main.closePath(); main.clip();
+          main.drawImage(snap, 0, 0, W, H);
+          if (q > .03) { main.fillStyle = `rgba(6,5,11,${clamp(q * .16)})`; main.fillRect(0, 0, W, H); }
+          main.restore();
+          if (q > 0 && q < .23) {
+            main.save(); main.translate(s.vx * q, s.vy * q + fall * H * .78); main.beginPath(); s.poly.forEach(([x, y], i) => i ? main.lineTo(x, y) : main.moveTo(x, y)); main.closePath(); main.strokeStyle = '#d0a89940'; main.lineWidth = .75; main.stroke(); main.restore();
+          }
+        }
+      }
+      for (const cut of knifeCuts) {
+        const q = (age - cut.at) / .32;
+        if (q < 0 || q > 2.6) continue;
+        const progress = clamp(q), startX = cut.fromLeft ? -W * .16 : W * 1.16;
+        const endX = cut.fromLeft ? W * 1.16 : -W * .16;
+        const y0 = cut.y * H, dy = Math.tan(cut.angle) * W;
+        const xx = mix(startX, endX, easeOut(progress)), yy = y0 + (xx / W - .5) * dy;
+        const alpha = clamp(1 - (q - 1) / 1.6);
+        main.beginPath(); main.moveTo(startX, y0 + (startX / W - .5) * dy); main.lineTo(xx, yy);
+        main.strokeStyle = `rgba(0,0,4,${alpha * .9})`; main.lineWidth = 2 + Math.sin(cut.at * 29) ** 2 * 3; main.stroke();
+        main.strokeStyle = `rgba(198,126,126,${alpha * .6})`; main.lineWidth = .65; main.stroke();
+        if (q < 1.1) drawKnife(xx, yy, W * cut.size, cut.fromLeft ? cut.angle : Math.PI + cut.angle, 1 - progress);
+      }
+      const colors = ['#b52e42', '#60a3b4', '#745893', '#427c66', '#a89a49', '#ab6341', '#29232d', '#a35b80'];
+      for (const d of debris) {
+        const q = Math.max(0, age - d.delay - .38); if (!q) continue;
+        const x = d.x * W + d.vx * W * q * .30, y = d.y * H + d.vy * H * q + q * q * H * .60;
+        const size = Math.max(2, d.size * W); main.save(); main.translate(x, y); main.rotate(d.spin * q); main.globalAlpha = clamp(1 - q * .35);
+        main.fillStyle = d.texture ? colors[d.color] : '#d9c8b7';
+        main.beginPath(); main.moveTo(-size, -size * .4); main.lineTo(size * .65, -size * .65); main.lineTo(size, size * .4); main.lineTo(-size * .46, size * .65); main.closePath(); main.fill();
+        main.strokeStyle = '#fbe2cd45'; main.lineWidth = .7; main.beginPath(); main.moveTo(-size, -size * .4); main.lineTo(size * .65, -size * .65); main.stroke(); main.restore();
+      }
+      main.restore();
+      fracture.setTransform(1, 0, 0, 1, 0, 0); fracture.clearRect(0, 0, lastDestruction.width, lastDestruction.height); fracture.drawImage(canvas, 0, 0);
+      splitReady = true;
+    }
+
+    function drawSplit(state) {
+      const age = Math.max(0, state.age || 0), q = smooth(age / (reduced ? .32 : 1.15));
+      drawEye({...state, age: 0, anger: 0});
+      const snap = splitReady ? lastDestruction : state.snapshot;
+      if (!snap || q >= 1) return;
+      main.save();
+      if (reduced) { main.globalAlpha = 1 - q; main.drawImage(snap, 0, 0, W, H); main.restore(); return; }
+      const move = easeOut(q) * H * .63, center = H * .49;
+      // Uneven seam makes the viewport feel physically torn instead of simply wiped.
+      for (const top of [true, false]) {
+        main.save(); main.translate(0, top ? -move : move);
+        main.beginPath(); main.moveTo(-3, top ? -3 : H + 3); main.lineTo(W + 3, top ? -3 : H + 3);
+        for (let i = 16; i >= 0; i--) main.lineTo(i / 16 * W, center + Math.sin(i * 17.73) * 7 + Math.sin(i * 2.7) * 4);
+        main.closePath(); main.clip(); main.drawImage(snap, 0, 0, W, H);
+        main.beginPath(); for (let i = 0; i <= 16; i++) { const y = center + Math.sin(i * 17.73) * 7 + Math.sin(i * 2.7) * 4; if (!i) main.moveTo(0, y); else main.lineTo(i / 16 * W, y); }
+        main.strokeStyle = '#ab77747a'; main.lineWidth = 2; main.stroke(); main.restore();
+      }
+      main.restore();
+    }
+
+    function draw(state = {}) {
+      if (disposed) return;
+      const phase = state.phase || 'eye';
+      main.setTransform(dpr, 0, 0, dpr, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
+      main.clearRect(0, 0, W, H);
+      if (phase === 'destruction') drawDestruction(state);
+      else if (phase === 'split') drawSplit(state);
+      else drawEye({...state, victory: phase === 'victory', anger: phase === 'victory' ? 1 : state.anger});
+      lastPhase = phase;
+    }
+
+    resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
+    return {
+      resize, draw,
+      eyeBounds: () => ({x: bx, y: by, rx: brx, ry: bry}),
+      destroy() {
+        disposed = true; calmIris.width = hotIris.width = pixel.width = backdrop.width = lastDestruction.width = 1;
+        shards = [];
+      }
+    };
+  };
+})();

@@ -1,0 +1,108 @@
+/* The red route remains present after the gate: wine, charcoal, bone and aged copper.
+   Artwork and photographs keep their original colors. All rules are palette scoped. */
+html[data-farland-theme="red"] {
+  color-scheme:dark;
+  --ink:#f0e5da; --muted:#c0aaa8; --night:#100b0e; --cream:#120e10;
+  --paper:#21171b; --violet:#c39992; --pink:#e7bcaf; --cherry:#c65c67;
+  --lime:#ead5c1; --acid:#ead5c1; --forest:#352127; --line:#53363d;
+  --theme-strong:#dfb7aa; --theme-soft:#24171c; --theme-glow:#4a1725;
+  scrollbar-color:#86505c #160f13;
+}
+html[data-farland-theme="red"] body {background:#120e10;color:#f0e5da}
+html[data-farland-theme="red"] ::selection {background:#a44c5c;color:#fff4e8}
+html[data-farland-theme="red"] :is(a,button,input,select,summary):focus-visible {outline-color:#efbd9a}
+html[data-farland-theme="red"] :is(#studio,.project-page) :is(header,footer) {background:#110c0f;color:#f0e5da;border-color:#523139}
+html[data-farland-theme="red"] #studio .hero {background:radial-gradient(ellipse at 18% 32%,#4a1826 0,transparent 58%),radial-gradient(ellipse at 85% 70%,#2a1921 0,transparent 62%),#100c0f}
+html[data-farland-theme="red"] #studio .hero::before {background-image:repeating-linear-gradient(0deg,#e7c7b507 0 1px,transparent 1px 5px),linear-gradient(112deg,transparent 48%,#b86a6b0d 48.05%,transparent 48.2%);background-size:auto,100% 100%;mask-image:linear-gradient(115deg,#0009,transparent 63%)}
+html[data-farland-theme="red"] #studio .hero-wordmark span {color:#f0e4d7}
+html[data-farland-theme="red"] #studio .hero-wordmark em {background:linear-gradient(115deg,#e8bdad 0%,#bd6b70 44%,#e0c3b0 95%);background-clip:text;-webkit-background-clip:text;color:transparent}
+html[data-farland-theme="red"] :is(.hero-name,.ident-caption,.frame-cut>span,.deck-info h3,.ex-info h3) {color:#f3e8dc}
+html[data-farland-theme="red"] :is(.hero-intro,.record-copy>p,.ex-info p,.ex-tab-copy>span,.wall-mast p,.lab-shelf p) {color:#cebcb6}
+html[data-farland-theme="red"] :is(.brand-tail,.hero-alias,.email-line>a,.ex-archive,.track-source,.music-error a,.ident-view-foot a) {color:#e8bcac}
+html[data-farland-theme="red"] :is(.language,.motion-switch,.ghost,.archive-go,.about-links a,.ex-tech span) {border-color:#77515a;color:#eee0d5}
+html[data-farland-theme="red"] .language option {background:#26171d;color:#f3e6dc}
+html[data-farland-theme="red"] .site-header::after {background:linear-gradient(90deg,#3b1924,#b9606a,#dfaf9b,#3b1924)}
+html[data-farland-theme="red"] :is(#studio,.project-page) .primary {background:#d7ac9f;color:#201014;border-color:#d7ac9f}
+html[data-farland-theme="red"] :is(#studio,.project-page) .primary:hover {background:#ecd3bf;color:#201014}
+html[data-farland-theme="red"] .ghost {background:#321b247a}
+html[data-farland-theme="red"] :is(.ghost:hover,.motion-switch:hover) {background:#512a37}
+html[data-farland-theme="red"] :is(#studio,.project-page) .kicker {color:#d5a294}
+html[data-farland-theme="red"] #studio :is(.screening,footer,.listening) .kicker {color:#e8bcac}
+html[data-farland-theme="red"] #studio :is(.screening,.listening,.work-gallery,.photo-journal) {background:radial-gradient(ellipse at 10% 12%,#3b1a26 0,transparent 64%),#110d10;color:#efe4d9;border-color:#54343e}
+html[data-farland-theme="red"] #studio :is(.about,.case-gallery figure) {background:#21151a;color:#efe4d9}
+html[data-farland-theme="red"] #studio .signature {color:#deb2a4;border-color:#8c5159}
+html[data-farland-theme="red"] :is(.static-image,.case-gallery figure) {background:#261b20}
+html[data-farland-theme="red"] :is(.case-gallery figcaption,.static-image figcaption,.case-block p) {color:#c6b0ab}
+html[data-farland-theme="red"] .news-strip {background:#28191f;color:#ecddd2;border-color:#4d3039}
+html[data-farland-theme="red"] .news-inner li a:hover {background:#3a202a}
+html[data-farland-theme="red"] :is(.news-inner li a>div,.item-arrow,.archive-status,.archive-feedback,.archive-feedback .text-btn,.print-meta,.print-info p) {color:#c5a9a4}
+html[data-farland-theme="red"] :is(#archive,.archive-edition .static-project) {--album:#1b1117;--plum:#502735;--muted-ink:#c5aaa4;--rule:#4a3039}
+html[data-farland-theme="red"] .wall-mast {background:radial-gradient(ellipse at 20% 140%,#6a2637,transparent 68%),linear-gradient(120deg,#1b1117,#351b26 74%,#4c2030);color:#f4e7da}
+html[data-farland-theme="red"] .wall-controls {background:#26191f}
+html[data-farland-theme="red"] .wall-controls :is(.search,.archive-status select) {background:#160f13;color:#efdfd3;border-color:#79505c}
+html[data-farland-theme="red"] .wall-controls :is(.search>span,.archive-status,.filters button) {color:#dac0b8;border-color:#72505a}
+html[data-farland-theme="red"] #studio .filters button[aria-pressed=true],html[data-farland-theme="red"] .wall-controls .filters button[aria-pressed=true] {background:#783446;border-color:#b86d79;color:#fff0e6}
+html[data-farland-theme="red"] :is(.wall-pages a,#archive-more,.wall-full) {border-color:#83535f;color:#e3b7aa}
+html[data-farland-theme="red"] :is(.wall-pages a:hover,#archive-more:hover,.wall-full:hover) {background:#45232e;border-color:#be7c86;color:#ffe9db}
+html[data-farland-theme="red"] .wall-full {background:#703343;color:#f7e7da}
+html[data-farland-theme="red"] .print-card {background:#20161c;color:#f0e3d8;box-shadow:0 6px 22px #00000029}
+html[data-farland-theme="red"] .print-card:hover {border-color:#b06b79;box-shadow:0 10px 26px #05020388}
+html[data-farland-theme="red"] .print-stage {background:radial-gradient(ellipse at 50% 70%,#4b2734,#160f15)}
+html[data-farland-theme="red"] .print-card:is([data-kind=source],[data-kind=animation]) .print-stage {background:#1b1218}
+html[data-farland-theme="red"] .print-badge {background:#29151ee8;color:#f5e4d7;border-color:#d6a49a66}
+html[data-farland-theme="red"] :is(.print-type,.wall-controls .search>span) {color:#d1a69d}
+html[data-farland-theme="red"] .archive-grid .no-results {background:#2b1d24}
+html[data-farland-theme="red"] .exhibition {--ex-tone:#ddb09e;--ex-shade:#29151e;--ex-glow:#5c2434;background:radial-gradient(ellipse at 85% -20%,#73374733,transparent 52%),radial-gradient(ellipse at 12% 98%,#60223622,transparent 45%)}
+html[data-farland-theme="red"] :is(.ex-tab,.ex-panel) {background:#27171f;border-color:#68404f;color:#e9d8cd}
+html[data-farland-theme="red"] .ex-tab:hover {background:#3b202c;border-color:#c99595}
+html[data-farland-theme="red"] .ex-tab[aria-selected=true] {background:linear-gradient(145deg,#502631,#271c22);border-color:#c89789}
+html[data-farland-theme="red"] .ex-info {background:radial-gradient(ellipse at 97% -5%,#8c4c5733,transparent 65%),linear-gradient(158deg,#361e29,#21161d 85%)}
+html[data-farland-theme="red"] .ex-artboard {background:radial-gradient(ellipse at 70% 13%,#783b4540,transparent 65%),linear-gradient(133deg,#26161f,#130f12 96%)}
+html[data-farland-theme="red"] :is(.ex-views,.ex-expand,.ex-round,.ex-magnify-controls button,.ex-lb-fit) {background:#20141be6;border-color:#a3757c77;color:#efded2}
+html[data-farland-theme="red"] .ex-views button[aria-pressed=true] {background:#e2c1ad;color:#27141c}
+html[data-farland-theme="red"] .ex-case {background:#dab09e;border-color:#dab09e;color:#26131b}
+html[data-farland-theme="red"] :is(.ex-lightbox,.ident-dialog,.journal-viewer) {background:#1d1319;border-color:#86525e;color:#f0e3d8}
+html[data-farland-theme="red"] :is(.ex-lightbox,.ident-dialog,.journal-viewer)::backdrop {background:#080507ed}
+html[data-farland-theme="red"] :is(.ex-lb-top,.ex-lb-controls,.journal-view-bar,.journal-compare-bar) {background:#2c1b24;border-color:#563341;color:#ead6cb}
+html[data-farland-theme="red"] :is(.ex-lb-window,.journal-stage,.ident-full) {background:#100c0e}
+html[data-farland-theme="red"] .ident-atlas {--ident-tint:#d49786}
+html[data-farland-theme="red"] .ident-core::before {background:conic-gradient(from 45deg,#c99080 0 14%,#983f53 23%,#5f2b3c 43%,#471d30 53%,#95616b 70%,#e7ccae 83%,#c99080)}
+html[data-farland-theme="red"] .ident-scene::before {background:radial-gradient(ellipse at 65% 38%,#e98b7640,transparent 60%),radial-gradient(ellipse at 35% 58%,#8c354166,transparent 67%)}
+html[data-farland-theme="red"] .ident-sweep {background:conic-gradient(from -20deg,transparent 0 28%,#bd6e6266 29% 35%,transparent 36% 64%,#e4b996 65% 66.3%,transparent 67% 88%,#a96070 89% 98%,transparent 99%)}
+html[data-farland-theme="red"] :is(.ident-zoom,.ident-choices button,.ident-dialog button,.journal-icon,.journal-compare-button,.journal-filter button) {background:#2c1a23;border-color:#815662;color:#f2ded2}
+html[data-farland-theme="red"] :is(.ident-memory,.journal-filter button[aria-pressed=true],.journal-compare-button[aria-pressed=true]) {background:#d8b09d;color:#28151c;border-color:#d8b09d}
+html[data-farland-theme="red"] .photo-journal {--jr-white:#f3e7dd;--jr-pink:#dfac99;--jr-muted:#cdb6ae}
+html[data-farland-theme="red"] :is(.journal-tile,.journal-tile-arrow) {background:#2e1b24}
+html[data-farland-theme="red"] :is(.journal-note p,.journal-position,.journal-wipe-controls span,.ident-index,.ident-view-foot p) {color:#d3bbb0}
+html[data-farland-theme="red"] :is(.journal-note a,.journal-close) {color:#e5ad9e}
+html[data-farland-theme="red"] .cutroom {--cr-ink:#20141d;--cr-panel:#34202c;--cr-paper:#efe3d8;--cr-line:#6c4352;--cr-accent:#e0ac9b}
+html[data-farland-theme="red"] :is(.cutroom-format,.cutroom-tools,.cutroom-stamp) {color:#cfb7ad}
+html[data-farland-theme="red"] .cutroom .cutroom-shot:hover {background:#4a2937;border-color:#bd8090}
+html[data-farland-theme="red"] .deck {background:linear-gradient(145deg,#412735,#251920);border-color:#815466}
+html[data-farland-theme="red"] .track-list button {background:#261820;border-color:#694251;color:#efded4}
+html[data-farland-theme="red"] .track-list button[aria-pressed=true] {background:#492635;border-color:#c38991}
+html[data-farland-theme="red"] :is(.track-indicator,.track-list small,.deck-controls time) {color:#e3b9a8}
+html[data-farland-theme="red"] .deck-play {background:#dfad99;color:#25131b}
+html[data-farland-theme="red"] :is(.studio-sound,.studio-mix-panel,.motion-switch) {background:#2a1823;border-color:#885864;color:#edd9cc}
+html[data-farland-theme="red"] :is(.studio-sound:hover,.studio-sound[aria-expanded=true]) {background:#4b2839;border-color:#c88e92}
+html[data-farland-theme="red"] .studio-sound-bars {color:#ddb5a1}
+html[data-farland-theme="red"] .studio-mix[data-playing=true] .studio-sound {color:#2c131e;background:#d9af9a;border-color:#e4c4ae}
+html[data-farland-theme="red"] .studio-mix[data-playing=true] .studio-sound-bars {color:#492130}
+html[data-farland-theme="red"] .mix-toggle input {background:#4b2d3d;border-color:#9b6c79}
+html[data-farland-theme="red"] .mix-toggle input:checked {background:#ddb29e;border-color:#ddb29e}
+html[data-farland-theme="red"] .mix-toggle input:checked::after {background:#452434}
+html[data-farland-theme="red"] :is(.mix-volume input,.journal-wipe-range,.track-progress) {accent-color:#d5a48f}
+html[data-farland-theme="red"] .mix-retry {color:#e7b5a2}
+html[data-farland-theme="red"] .frame-contact {background:#1b1018;color:#f2e3d5}
+html[data-farland-theme="red"] .frame-cut {background:linear-gradient(105deg,#412434,#301d29);border-color:#8d586b}
+html[data-farland-theme="red"] :is(.frame-title>span,.frame-title>b,.frame-cut small) {color:#dbaf9d}
+html[data-farland-theme="red"] .frame-cut:hover {background:#512b3c;border-color:#c78d91}
+html[data-farland-theme="red"] .light-ribbons {filter:sepia(.7) hue-rotate(304deg) saturate(.55);opacity:.62}
+@media print {
+  html[data-farland-theme="red"] {color-scheme:light;--ink:#22171b;--muted:#655358;--cream:#fff;--paper:#fff;--line:#c6b5b8}
+  html[data-farland-theme="red"] body {background:#fff;color:#22171b}
+}
+html[data-farland-theme="red"] .project-page:has(.featured-case) {background:linear-gradient(155deg,#2c1822 0,#100c0f 34rem);color:#f0e5da;--muted:#c0aaa8;--line:#68424e;--case-accent:#dfad99;--case-wash:#321d27}
+html[data-farland-theme="red"] .featured-case .static-image {color:#ebd5c9}
+html[data-farland-theme="red"] .featured-case .static-actions .archive-go {color:#e5b7a5}
+html[data-farland-theme="red"] .project-page :is(.study-link.hot,.study-tabs button[aria-pressed=true]) {background:#d6aa97;color:#27131a}
