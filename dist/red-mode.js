@@ -111,12 +111,20 @@
   const fist = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31C5 26 5 23 5 18V11c0-3 5-3 5 0V9c0-3 5-3 5 0V8c0-3 5-3 5 0v2c0-3 5-3 5 0v12c0 4-2 7-4 10Z"/><path d="M10 15h12v7H12c-4 0-5-5-2-7Zm0-4v4m5-6v6m5-5v5"/></svg>';
   const poses=guide?.ids || ['open','fist'],icons=guide?.icons || {open:palm,fist};
   const keys=guide?.keys || {KeyO:'open',KeyF:'fist'};
+  const thresholdCopy={
+    fa:{horrorTitle:'این تم ترسناکه‌ها!',horrorSure:'مطمئنییی؟',finalYes:'آره، ادامه بده'},
+    en:{horrorTitle:'This theme is terrifying.',horrorSure:'Still absolutely sure?',finalYes:'Yes, take me in'},
+    ja:{horrorTitle:'このテーマは怖いですよ。',horrorSure:'本当に、本当に進みますか？',finalYes:'はい、進みます'},
+    ru:{horrorTitle:'Эта тема пугающая!',horrorSure:'Точно-точно продолжить?',finalYes:'Да, продолжить'},
+    es:{horrorTitle:'¡Este tema da miedo!',horrorSure:'¿De verdad estás seguro?',finalYes:'Sí, quiero seguir'},
+    ko:{horrorTitle:'이 테마는 무서워요!',horrorSure:'정말, 정말 들어가시겠어요?',finalYes:'네, 계속할게요'}
+  };
   const door='<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M7 32V5l18-3v30M4 32h24M11 8l10-2v23l-10 1Z"/><path d="M17 18h1"/></svg>';
   const lock = '<svg viewBox="0 0 40 48" aria-hidden="true"><path class="red-lock-shackle" d="M10 21V13a10 10 0 0 1 20 0v8"/><rect x="5" y="21" width="30" height="23" rx="2"/><path d="M20 29v8"/></svg>';
   const clamp = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
 
-  window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onPhase}) {
-    const c={...(copy[lang] || copy.en),...(guide?.locales[lang] || guide?.locales.en || {})};
+  window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onBack,onPhase}) {
+    const c={...(copy[lang] || copy.en),...(thresholdCopy[lang]||thresholdCopy.en),...(guide?.locales[lang] || guide?.locales.en || {})};
     let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
     let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
     let tracker, snapshot, cameraRequest=0, cutSound=0, peelSound=0, eyeShown=false, cameraGuard=null;
@@ -139,7 +147,7 @@
           <div class="red-camera-choice"><h3>${c.challenge}</h3><p>${c.choose}</p><button type="button" class="red-primary" data-red-camera>${c.camera}</button><button type="button" class="red-secondary" data-red-manual>${c.manual}</button><p class="red-privacy">${c.privacy}</p></div>
           <div class="red-puzzle" hidden>
             <div class="red-video-frame" hidden><video muted playsinline autoplay aria-label="${c.signal}"></video><canvas class="red-hand-points" width="256" height="192" aria-hidden="true"></canvas><span class="red-video-corners" aria-hidden="true"></span><span class="red-pose-label" aria-hidden="true"></span><span class="red-hold-meter" aria-hidden="true"><i></i></span></div>
-            <p class="red-round"></p><p class="red-pattern-instruction">${c.pattern}</p><ol class="red-pattern" dir="ltr"></ol><p class="red-next"></p><p class="red-gesture-help"></p>
+            <p class="red-round"></p><p class="red-pattern-instruction">${c.pattern}</p><ol class="red-pattern" dir="ltr"></ol><div class="red-next-move"><span class="red-next-icon" aria-hidden="true"></span><div><p class="red-next"></p><p class="red-gesture-help"></p></div></div>
             <div class="red-manual-controls">${poses.map(pose=>`<button type="button" data-pose="${pose}">${icons[pose]}<span>${c[pose]}</span></button>`).join('')}</div>
             <p class="red-input-hint"></p><button type="button" class="red-mode-switch" data-red-mode></button>
           </div>
@@ -159,7 +167,7 @@
     try { visual=window.createFarlandRedVisuals?.(stageCanvas,{reduced}); } catch (_) { /* The accessible puzzle remains usable. */ }
     try { seal=window.createFarlandRedSeal?.($('.red-peel-canvas'),{label:c.door,reduced}); } catch (_) { /* Entry stays available without the seal. */ }
     try {
-      finale=window.createFarlandRedFinale?.(stageCanvas,{reduced,onCue(name){
+      finale=window.createFarlandRedFinale?.(stageCanvas,{reduced,onMediaTime:seconds=>audio?.syncClownTrack?.(seconds),onCue(name){
         if(dead||phase!=='finale')return;
         if(name==='clownRetreat')audio?.setMood('off');
         audio?.cue(name);
@@ -173,16 +181,17 @@
     function resize(){
       const w=root.clientWidth,h=root.clientHeight;
       visual?.resize(w,h);finale?.resize(w,h);
-      seal?.resize(entry.clientWidth,entry.clientHeight);
+      const entryY=entry.getBoundingClientRect().top-root.getBoundingClientRect().top;
+      seal?.resize(entry.clientWidth,entry.clientHeight,h-entryY+60);
     }
     function setPhase(next){
       phase=next;phaseAt=performance.now();root.dataset.redPhase=next;layer.dataset.phase=next;
-      const choosing=next==='selected'||next==='confirm';selection.hidden=!choosing;stageCanvas.hidden=choosing;
+      const choosing=['selected','confirm','warning'].includes(next);selection.hidden=!choosing;stageCanvas.hidden=choosing;
       eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
       $('[data-red-finale-skip]').hidden=next!=='finale';
       onPhase?.();
     }
-    function shake(){if(reduced)return;root.classList.remove('red-impact');void root.offsetWidth;root.classList.add('red-impact');later(()=>root.classList.remove('red-impact'),420);}
+    function shake(stronger=false){if(reduced)return;root.classList.remove('red-impact','red-deep-impact');void root.offsetWidth;root.classList.add('red-impact');if(stronger)root.classList.add('red-deep-impact');later(()=>root.classList.remove('red-impact','red-deep-impact'),450);}
     function capture(){
       const result=document.createElement('canvas');result.width=canvas.width;result.height=canvas.height;
       const context=result.getContext('2d');context.drawImage(canvas,0,0);
@@ -192,23 +201,30 @@
       context.fillText(title.textContent,r.x-bounds.x+r.width/2,r.y-bounds.y+r.height/2,r.width);
       const b=entry.getBoundingClientRect();context.fillStyle='#25101a';context.fillRect(b.x-bounds.x,b.y-bounds.y,b.width,b.height);
       context.strokeStyle='#9a5c60';context.lineWidth=1;context.strokeRect(b.x-bounds.x+.5,b.y-bounds.y+.5,b.width-1,b.height-1);
-      context.fillStyle='#f0d3bd';context.font='600 17px system-ui, Vazirmatn, sans-serif';context.fillText(c.yes,b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width-30);
+      context.fillStyle='#f0d3bd';context.font='600 17px system-ui, Vazirmatn, sans-serif';context.fillText(entry.querySelector('span').textContent,b.x-bounds.x+b.width/2,b.y-bounds.y+b.height/2,b.width-30);
       return result;
     }
     function enter(){
-      if(dead||!ready)return;
+      if(dead||!ready||entry.disabled)return;
       if(phase==='selected'){
-        setPhase('confirm');$('.red-confirm-question').hidden=false;back.hidden=false;entry.querySelector('span').textContent=c.yes;
-        $('.red-whisper').textContent=c.warning;audio?.cue('confirm');shake();return;
+        setPhase('confirm');$('.red-confirm-question').textContent=c.sure;$('.red-confirm-question').hidden=false;back.hidden=false;entry.querySelector('span').textContent=c.yes;
+        $('.red-whisper').textContent=c.warning;audio?.cue('confirm');shake();entry.disabled=true;
+        later(()=>{if(phase==='confirm')entry.disabled=false;},440);return;
       }
-      if(phase!=='confirm')return;
+      if(phase==='confirm'){
+        setPhase('warning');$('.red-title').textContent=c.horrorTitle;$('.red-confirm-question').textContent=c.horrorSure;entry.querySelector('span').textContent=c.finalYes;
+        audio?.cue('confirm');shake(true);entry.disabled=true;
+        later(()=>{if(phase==='warning')entry.disabled=false;},440);return;
+      }
+      if(phase!=='warning')return;
       snapshot=capture();audio?.setMood('off');cameraRequest++;setAccepting(false);cutSound=0;
       setPhase('destruction');audio?.cue('slash');$('.red-title').blur();root.focus({preventScroll:true});
     }
     function goBack(){
-      if(phase!=='confirm')return;
+      if(phase!=='confirm'&&phase!=='warning')return;
+      if(onBack){onBack();return;}
       setPhase('selected');$('.red-confirm-question').hidden=true;back.hidden=true;entry.querySelector('span').textContent=c.enter;
-      $('.red-whisper').textContent=c.whisper;entry.focus({preventScroll:true});
+      $('.red-title').textContent=c.selected;$('.red-whisper').textContent=c.whisper;entry.disabled=false;entry.focus({preventScroll:true});
     }
     function paintPattern(){
       if(stage>=patterns.length)return;
@@ -220,6 +236,7 @@
         li.innerHTML=`<span class="red-step-number">${i+1}</span>${icons[pose]}<span>${c[pose]}</span>`;sequence.append(li);
       });
       $('.red-next').textContent=c.next.replace('{pose}',c[patterns[stage][step]]);
+      $('.red-next-icon').innerHTML=icons[patterns[stage][step]];
       $('.red-gesture-help').textContent=c.gestureHelp?.[patterns[stage][step]]||'';
       const locks=$('.red-locks');locks.setAttribute('aria-label',`${c.lockLabel}: ${stage} / ${patterns.length}`);
       [...locks.children].forEach((el,i)=>el.classList.toggle('is-open',i<stage));
@@ -323,7 +340,7 @@
       }else if(phase==='split'&&age>(reduced?.3:1.2)){revealEye();}
       else if(phase==='victory'&&age>(reduced?1.0:2.65)){
         if(!finale){onExit?.();return;}
-        setPhase('finale');audio?.setMood('clown');root.focus({preventScroll:true});
+        setPhase('finale');audio?.setMood('off');root.focus({preventScroll:true});
       }else if(phase==='finale'&&age>(finale?.duration||.1)){onExit?.();return;}
       if(!stageCanvas.hidden&&now-lastDraw>=30){
         lastDraw=now;
@@ -359,14 +376,14 @@
     listen(window,'pagehide',()=>destroy());
     function destroy(){
       if(dead)return;dead=true;phase='closed';mode='closed';stopCamera();cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers.clear();
-      audio?.destroy();visual?.destroy();seal?.destroy();finale?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact');
+      audio?.destroy();visual?.destroy();seal?.destroy();finale?.destroy();listeners.forEach(remove=>remove());layer.remove();root.classList.remove('red-impact','red-deep-impact');
       ['redPhase','redInput','redLock','redStep'].forEach(key=>delete root.dataset[key]);
     }
     return {
-      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(ok&&!dead&&phase==='selected')audio.cue('select');});raf=requestAnimationFrame(frame);},
+      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(!dead){audio?.prepareClownTrack?.();if(ok&&phase==='selected')audio.cue('select');}});raf=requestAnimationFrame(frame);},
       setSound(value){sound=value;audio?.setEnabled(value);},
-      handleEscape(){if(phase==='confirm'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
-      blocksScene(){return phase!=='selected'&&phase!=='confirm'&&phase!=='idle'&&phase!=='closed';},
+      handleEscape(){if(phase==='confirm'||phase==='warning'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
+      blocksScene(){return !['selected','confirm','warning','idle','closed'].includes(phase);},
       active(){return phase!=='idle'&&phase!=='closed';},destroy,
       state(){return {phase,stage,step,mode,accepting,ready,audio:audio?.state(),tracker:tracker?.state(),finale:finale?.state()};}
     };

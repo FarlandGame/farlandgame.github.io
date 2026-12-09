@@ -44,6 +44,12 @@ function stopThemeTimer(){if(themeTimer){clearTimeout(themeTimer);themeTimer=0;}
 function scheduleThemeTick(){stopThemeTimer();if(closed||!themeStarted||chosenTheme>=0||reduced)return;themeTimer=setTimeout(()=>{themeTimer=0;if(closed||!themeStarted||chosenTheme>=0)return;if(!document.hidden){themeColor((themeIndex+1)%colors.length);themeTick(themeIndex);}scheduleThemeTick();},1040);}
 function resetTheme(){redFlow?.destroy();redFlow=null;stopThemeTimer();themeStarted=false;themeAge=0;chosenTheme=-1;themeIndex=0;themeTitle.hidden=true;themeTitle.classList.remove('opening-theme-hit');themeStatus.textContent='';for(const b of targets)b.setAttribute('aria-pressed','false');}
 function beginTheme(){if(themeStarted)return;finished=true;phase='done';themeStarted=true;themeAge=reduced?.42:0;chosenTheme=-1;releaseAudio();if(enabled&&ac?.state==='running')makeBus();themeText();themeColor(0);themeTitle.hidden=false;themeTitle.classList.remove('opening-theme-hit');void themeTitle.offsetWidth;themeTitle.classList.add('opening-theme-hit');themeSlam();syncUI();scheduleThemeTick();}
+function returnToThemes(){
+  if(closed)return;
+  resetTheme();hover=-1;keyFocus=-1;hoverScale.fill(1);hoverLift.fill(0);
+  delete html.dataset.farlandTheme;try{localStorage.removeItem('farland-theme-v1');}catch{}
+  beginTheme();themeStatus.textContent=themeTitle.textContent;root.focus({preventScroll:true});render(t);animateHover();
+}
 function chooseTheme(i){
   if(!themeStarted||!finished||!themeIds[i]||redFlow?.blocksScene())return;
   if(i===0&&redFlow?.active())return;
@@ -52,7 +58,7 @@ function chooseTheme(i){
   for(let j=0;j<targets.length;j++)targets[j].setAttribute('aria-pressed',String(j===i));
   if(i===0&&typeof window.createFarlandRedMode==='function'){
     releaseAudio();
-    redFlow=window.createFarlandRedMode({root,canvas,lang,reduced,sound:wanted,onExit:exit,onPhase:()=>{syncUI();render(t);}});
+    redFlow=window.createFarlandRedMode({root,canvas,lang,reduced,sound:wanted,onExit:exit,onBack:returnToThemes,onPhase:()=>{syncUI();render(t);}});
     redFlow.start();
   }else{if(enabled&&ac?.state==='running'&&!bus)makeBus();uiSound(i,true);}
   syncUI();render(t);

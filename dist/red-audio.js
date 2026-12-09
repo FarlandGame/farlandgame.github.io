@@ -1,10 +1,13 @@
 /* Farland / THE WATCHER — an original procedural score and foley library.
- * Nothing is downloaded or recorded. Audio is created only after setEnabled(true).
+ * Foley is synthesized locally. The supplied clown video's matching soundtrack
+ * is loaded from this site's own assets; camera audio is never requested.
  * Music and effects have separate buses: a stopped score cannot leak into a cut.
  */
 (() => {
   'use strict';
   const Engine = window.AudioContext || window.webkitAudioContext;
+  const SCRIPT_URL=document.currentScript?.src||new URL('red-audio.js',document.baseURI).href;
+  const CLOWN_SOURCE=new URL('assets/red-clown-voice.m4a',SCRIPT_URL).href;
   const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
   const midi = n => 440 * 2 ** ((n - 69) / 12);
   window.createFarlandRedAudio = function createFarlandRedAudio() {
@@ -12,6 +15,8 @@
     let enabled = false, disposed = false, paused = false, mood = 'off', volume = .7;
     let timer = 0, beat = 0, nextBeat = 0, generation = 0, stopTimer = 0;
     let scorePlaying = false, randomSeed = 929319;
+    let clownData=null,clownBuffer=null,clownLoad=null,clownDecode=null,clownVoice=null,clownPosition=null,clownFailed=false;
+    const clownAbort=new AbortController();
     const voices = new Set();
     const random = () => ((randomSeed = (Math.imul(randomSeed, 1664525) + 1013904223) >>> 0) / 4294967296);
     function create() {
@@ -178,6 +183,50 @@
       if (haunted && position === 2 && bar % 3 === 1) air(at + .1, seconds * 2, .009, 830, 230, {music:true, attack:.45, q:2, pan:-.38});
     }
     function canPlay() { return !disposed && enabled && !paused && !document.hidden && context?.state === 'running'; }
+    async function decodeClownTrack(){
+      if(disposed||clownFailed||!clownData)return false;
+      if(clownBuffer||!context)return true;
+      if(clownDecode)return clownDecode;
+      const current=context;
+      clownDecode=current.decodeAudioData(clownData.slice(0)).then(buffer=>{
+        if(disposed||current!==context)return false;
+        clownBuffer=buffer;return true;
+      }).catch(()=>{clownFailed=true;return false;}).finally(()=>{clownDecode=null;});
+      return clownDecode;
+    }
+    async function prepareClownTrack(){
+      if(disposed||clownFailed)return false;
+      if(clownBuffer)return true;
+      if(clownData)return decodeClownTrack();
+      if(clownLoad)return clownLoad;
+      clownLoad=fetch(CLOWN_SOURCE,{signal:clownAbort.signal,credentials:'same-origin'}).then(response=>{
+        if(!response.ok)throw new Error('Clown soundtrack unavailable');
+        return response.arrayBuffer();
+      }).then(data=>{
+        if(disposed)return false;clownData=data;return decodeClownTrack();
+      }).catch(()=>{if(!disposed)clownFailed=true;return false;}).finally(()=>{clownLoad=null;});
+      return clownLoad;
+    }
+    function stopClownTrack(){
+      const last=clownVoice;clownVoice=null;if(!last)return;
+      try{last.source.stop();last.source.disconnect();last.level.disconnect();}catch(_){}
+    }
+    function syncClownTrack(seconds){
+      clownPosition=Number.isFinite(seconds)?Math.max(0,seconds):null;
+      if(clownPosition===null||!canPlay()){stopClownTrack();return;}
+      if(!clownBuffer){prepareClownTrack();return;}
+      if(clownPosition>=clownBuffer.duration-.025){stopClownTrack();return;}
+      const elapsed=clownVoice?clownVoice.offset+context.currentTime-clownVoice.started:0;
+      if(clownVoice&&Math.abs(elapsed-clownPosition)<.16)return;
+      stopClownTrack();
+      const source=context.createBufferSource(),level=context.createGain(),now=context.currentTime;
+      source.buffer=clownBuffer;level.gain.setValueAtTime(0,now);level.gain.linearRampToValueAtTime(.90,now+.018);
+      // The original soundtrack stays dry; invented reverb must not obscure it.
+      source.connect(level).connect(master);
+      const record={source,level,started:now,offset:clownPosition};clownVoice=record;
+      source.onended=()=>{if(clownVoice===record)clownVoice=null;try{source.disconnect();level.disconnect();}catch(_){}};
+      try{source.start(now,clownPosition);}catch(_){stopClownTrack();}
+    }
     function clock() {
       if (!canPlay() || mood === 'off') { stopClock(); return; }
       const seconds = 60 / (mood === 'eye' ? 78 : mood === 'clown' ? 72 : mood === 'victory' ? 61 : 64);
@@ -227,7 +276,7 @@
       const ticket = ++generation;
       clearTimeout(stopTimer);
       if (!enabled) {
-        stopClock(); stopVoices();
+        stopClock();stopVoices();stopClownTrack();
         if (context) {
           master.gain.setTargetAtTime(0, context.currentTime, .018);
           stopTimer = window.setTimeout(() => { if (!enabled && !disposed) context?.suspend().catch(() => {}); }, 90);
@@ -239,7 +288,7 @@
         await context.resume();
         if (disposed || ticket !== generation || !enabled || paused || document.hidden) return false;
         master.gain.setTargetAtTime(volume * .67, context.currentTime, .08);
-        startMusic(); return context.state === 'running';
+        startMusic();if(clownData&&!clownBuffer)decodeClownTrack();return context.state === 'running';
       } catch { return false; }
     }
     function setVolume(value) {
@@ -274,32 +323,30 @@
         air(at, .92, .075, 1510, 130, {attack:.05, q:.7, pan:.44});
         oscillator(at, 52, .94, .08, {end:24, attack:.09});
       } else if (kind === 'clownLunge') {
-        air(at, .35, .29, 500, 3000, {attack:.018, release:.27, q:1.1});
-        characterVoice(at + .012, .54, .48, {frequency:194, end:81, vowel:'ah', rasp:.39, attack:.006});
-        oscillator(at, 173, .49, .24, {end:38, attack:.003});
-        oscillator(at + .014, 932, .28, .055, {end:277, type:'sawtooth', filter:1900, attack:.003, pan:-.22});
-        oscillator(at + .027, 987, .31, .038, {end:301, type:'triangle', attack:.003, pan:.22});
-      } else if (kind === 'bombLift') {
-        air(at, 1.36, .12, 240, 1780, {attack:.20, release:.23, q:1.9, pan:.22});
-        oscillator(at + .08, 68, 1.34, .071, {end:142, type:'triangle', attack:.22, release:.22});
-        [0,.16,.41,.69,.97].forEach((delay,i) => {
-          air(at + delay, .10, .09, 4200 - i * 250, 1400, {attack:.003, q:2.6, pan:(i % 2 ? -.25 : .25)});
-          oscillator(at + delay, 650 + i * 71, .15, .023, {end:260 + i * 25, type:'triangle', attack:.002});
+        air(at,.29,.26,350,2900,{attack:.018,release:.12,q:1.0});
+        oscillator(at,168,.30,.19,{end:45,attack:.006});
+      } else if(kind==='evilLaugh'||kind==='quietLaugh'){
+        const gain=kind==='quietLaugh'?.18:.49;
+        const syllables=[[0,.25,177,106],[.30,.23,199,119],[.61,.30,162,94],
+          [.98,.32,151,82],[1.40,.23,196,108],[1.72,.38,144,71],[2.12,.56,116,52]];
+        syllables.forEach(([delay,duration,from,to],i)=>{
+          characterVoice(at+delay,duration,gain*(i===6?.75:1),{frequency:from,end:to,vowel:i%3===1?'ee':'ah',rasp:.27,attack:.009,pan:Math.sin(i*1.9)*.26});
+          if(i%2===0)characterVoice(at+delay+.018,duration,gain*.16,{frequency:from*.51,end:to*.51,vowel:'uh',rasp:.12,attack:.03,pan:-.22});
+          air(at+delay,.09,gain*.09,1700,420,{attack:.005,q:.8,pan:.22});
         });
-      } else if (kind === 'bombSlam') {
-        oscillator(at, 144, .32, .36, {end:36, attack:.002});
-        air(at, .12, .31, 3100, 260, {attack:.002, type:'lowpass'});
-        air(at + .004, .09, .16, 5800, 1400, {attack:.002, type:'highpass'});
-      } else if (kind === 'bombBlast') {
-        oscillator(at, 123, 1.70, .44, {end:24, attack:.003, release:1.55});
-        oscillator(at + .018, 217, .51, .12, {end:42, type:'triangle', attack:.004});
-        air(at, .21, .46, 6200, 720, {attack:.002, type:'highpass'});
-        air(at + .015, 1.68, .38, 2500, 85, {attack:.005, release:1.5, type:'lowpass'});
-        air(at + .055, 2.10, .18, 660, 54, {attack:.024, release:1.92, type:'lowpass'});
-        for (let i = 0; i < 18; i++) {
-          const delay = .09 + i * .073 + (i % 3) * .014, pan = Math.sin(i * 2.3) * .85;
-          air(at + delay, .10 + (i % 4) * .036, .09 * Math.exp(-i * .055), 4100 - i * 110, 340, {attack:.002, q:2.5, pan});
-          if (i % 3 === 0) oscillator(at + delay, 460 + i * 63, .22, .022, {end:130 + i * 17, type:'triangle', attack:.002, pan});
+      } else if(kind==='glassImpact'){
+        oscillator(at,137,.38,.32,{end:33,attack:.002});
+        air(at,.12,.27,4900,1100,{attack:.001,type:'highpass'});
+        air(at+.012,.39,.19,2200,240,{attack:.003,type:'lowpass'});
+        [1567,2369,3187,4231].forEach((hz,i)=>oscillator(at+i*.006,hz,.35+i*.035,.024,{end:hz*.67,type:'triangle',attack:.001,pan:(i%2?.28:-.28)}));
+        for(let i=0;i<8;i++)air(at+.03+i*.034,.045,.045,4600-i*230,900,{attack:.001,q:3.1,pan:Math.sin(i*2.7)*.7});
+      } else if(kind==='glassFall'){
+        air(at,.92,.13,1150,125,{attack:.025,type:'lowpass'});
+        for(let i=0;i<31;i++){
+          const delay=.035+i*.055+(i%3)*.016,pan=Math.sin(i*2.38)*.86;
+          air(at+delay,.07+(i%4)*.025,.075*Math.exp(-i*.023),5100-i*81,980,{attack:.001,q:2.9,pan});
+          oscillator(at+delay+.006,1300+(i*383)%3100,.18+(i%3)*.06,.010+(i%4)*.002,{end:640+(i*97)%1500,type:'triangle',attack:.001,pan});
+          if(i%7===0)air(at+delay,.16,.065,320,78,{attack:.003,type:'lowpass',pan});
         }
       } else if (kind === 'slash') {
         air(at, .27, .20, 320, 4200, {attack:.10, q:.6, pan:-.66});
@@ -340,7 +387,7 @@
     }
     function suspend() {
       if (disposed) return;
-      paused = true; generation++; stopClock(); stopVoices();
+      paused=true;generation++;stopClock();stopVoices();stopClownTrack();
       if (context) { master.gain.setValueAtTime(0, context.currentTime); context.suspend().catch(() => {}); }
     }
     async function resume() {
@@ -356,7 +403,7 @@
     }
     function destroy() {
       if (disposed) return;
-      disposed = true; enabled = false; paused = true; mood = 'off'; generation++; clearTimeout(stopTimer); stopClock(); stopVoices();
+      disposed=true;enabled=false;paused=true;mood='off';generation++;clearTimeout(stopTimer);stopClock();stopVoices();stopClownTrack();clownAbort.abort();clownData=clownBuffer=null;
       for (const record of [...voices]) {
         try { record.source.stop(); record.source.disconnect(); } catch {}
         for (const node of record.nodes) { try { node.disconnect(); } catch {} }
@@ -366,7 +413,9 @@
       context?.close().catch(() => {});
     }
     window.addEventListener('pagehide', suspend);
-    return {setEnabled, setMood, setVolume, cue, suspend, resume, destroy,
-      state:() => ({enabled, mood, paused, disposed, playing:scorePlaying && canPlay(), contextState:context?.state || 'uninitialized', voices:voices.size, volume})};
+    return {setEnabled,setMood,setVolume,cue,suspend,resume,destroy,prepareClownTrack,syncClownTrack,
+      state:()=>({enabled,mood,paused,disposed,playing:(scorePlaying||!!clownVoice)&&canPlay(),contextState:context?.state||'uninitialized',voices:voices.size+(clownVoice?1:0),volume,
+        originalReady:!!clownBuffer,originalFailed:clownFailed,originalPlaying:!!clownVoice&&canPlay(),originalPosition:clownVoice?clownVoice.offset+context.currentTime-clownVoice.started:clownPosition,
+        originalDuration:clownBuffer?.duration||0})};
   };
 })();

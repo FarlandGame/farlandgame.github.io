@@ -28,13 +28,12 @@
   // The actual final image is rasterized to large square pixels and a fixed horror
   // palette. This is separate from the detailed drawing surface: scanlines alone
   // did not produce the deliberately low-resolution look of the requested scene.
-  const horrorPalette = [
-    '020204','08050a','10080e','190b13','260d18','35111d','451522','591624',
-    '701b2b','8e2030','ad2935','cb3741','e14e47','ef7160','c77968','e3a18a',
-    'f0d7b8','d6bea0','bba58c','a18b7e','827071','68545c','4d3e4c','332735',
-    '251d29','3a1c24','57252d','78372f','97503d','b96846','d58a57','eaaa73',
-    'b9977c','8d695b','61483f','472b2a','81202c','a03940','b95b58','d88776'
-  ].map(hex => hex.match(/\w\w/g).map(v => parseInt(v, 16)));
+  const horrorPalette = (() => {
+    const ramps=[['020104','31101c'],['18040d','a92345'],['4b1427','ee6873'],['6e3344','e7a594'],['4c343d','f1d8be']];
+    const values=[];
+    for(const [from,to]of ramps){const a=from.match(/\w\w/g).map(v=>parseInt(v,16)),b=to.match(/\w\w/g).map(v=>parseInt(v,16));for(let i=0;i<21;i++)values.push(a.map((v,k)=>Math.round(mix(v,b[k],i/20))));}
+    return values;
+  })();
   let paletteLookup;
   function getPaletteLookup() {
     if (paletteLookup) return paletteLookup;
@@ -98,6 +97,40 @@
     return image;
   }
 
+  // Detailed iris artwork is baked once. Its circular limbus stays thin, so the
+  // clipped iris reads as a human eye rather than two dark vertical bars.
+  function humanIrisTexture(angry) {
+    const image=surface(512,512),q=image.getContext('2d'),rnd=random(90417),R=244,c=256;
+    const base=q.createRadialGradient(c,c,22,c,c,R);
+    for(const [at,normal,hot] of [[0,'#2d101a','#38020c'],[.24,'#ca9b75','#e78369'],[.40,'#b97962','#d74747'],[.63,'#7b4542','#ae2438'],[.84,'#874744','#c03842'],[.97,'#5e2a35','#6a1228'],[1,'#21101c','#2d0715']])base.addColorStop(at,angry?hot:normal);
+    oval(q,c,c,R,R,base);q.save();q.beginPath();q.arc(c,c,R,0,TAU);q.clip();
+    for(let i=0;i<680;i++){
+      const a=i/680*TAU+(rnd()-.5)*.004,from=56+rnd()*58,to=R*(.87+rnd()*.13),bend=(rnd()-.5)*.10;
+      const x=r=>c+Math.cos(a+bend*Math.sin(r/R*Math.PI))*r,y=r=>c+Math.sin(a+bend*Math.sin(r/R*Math.PI))*r;
+      q.beginPath();q.moveTo(x(from),y(from));q.bezierCurveTo(x(R*.46),y(R*.46),x(R*.74),y(R*.74),x(to),y(to));
+      q.strokeStyle=angry?'#3504118c':'#2914208c';q.lineWidth=1.5+rnd()*1.8;q.stroke();
+      q.beginPath();q.moveTo(x(from)+.8,y(from));q.bezierCurveTo(x(R*.47)+.4,y(R*.47),x(R*.77)+.6,y(R*.77),x(to),y(to));
+      q.strokeStyle=angry?`rgba(255,${125+rnd()*80|0},${106+rnd()*69|0},${.24+rnd()*.5})`:`rgba(244,${177+rnd()*47|0},${145+rnd()*44|0},${.18+rnd()*.38})`;q.lineWidth=.4+rnd()*.9;q.stroke();
+      if(i%3===0){const split=R*(.55+rnd()*.22);q.beginPath();q.moveTo(x(split),y(split));q.quadraticCurveTo(c+Math.cos(a+.045)*R*.77,c+Math.sin(a+.045)*R*.77,c+Math.cos(a+.022)*to,c+Math.sin(a+.022)*to);q.lineWidth=.45;q.stroke();}
+    }
+    for(let i=0;i<2000;i++){
+      const a=rnd()*TAU,r=R*(.34+rnd()*.64),len=5+rnd()*45;
+      q.strokeStyle=rnd()>.5?(angry?'#f7b19b36':'#e9c6a93a'):'#1409164a';q.lineWidth=.25+rnd()*.5;
+      q.beginPath();q.moveTo(c+Math.cos(a)*r,c+Math.sin(a)*r);q.lineTo(c+Math.cos(a+.006)*(r+len),c+Math.sin(a+.006)*(r+len));q.stroke();
+    }
+    // Irregular crypts and a scalloped collarette interrupt the regular spokes.
+    for(let j=0;j<90;j++){
+      const a=rnd()*TAU,r=R*(.38+rnd()*.20);q.save();q.translate(c+Math.cos(a)*r,c+Math.sin(a)*r);q.rotate(a);
+      oval(q,0,0,3+rnd()*8,1+rnd()*2.2,angry?'#53091c99':'#37212b99');q.restore();
+    }
+    for(let j=0;j<3;j++){
+      q.beginPath();for(let i=0;i<=500;i++){const a=i/500*TAU,r=R*(.395+j*.027)+Math.sin(a*43)*2.7+Math.sin(a*79)*1.3;const x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;q[i?'lineTo':'moveTo'](x,y);}
+      q.strokeStyle=j===1?(angry?'#ffc1a572':'#ebc4a566'):'#49102078';q.lineWidth=j===1?1.1:1.8;q.stroke();
+    }
+    const ring=q.createRadialGradient(c,c,R*.975,c,c,R);ring.addColorStop(0,'#18050e00');ring.addColorStop(1,'#170810c0');oval(q,c,c,R,R,ring);
+    q.restore();return image;
+  }
+
   window.createFarlandRedVisuals = (canvas, {reduced = false} = {}) => {
     const main = canvas.getContext('2d', {alpha: true});
     if (!main) return {resize() {}, draw() {}, eyeBounds: () => ({x: .39, y: .49, rx: .29, ry: .18}), destroy() {}};
@@ -106,6 +139,8 @@
     const presentation = surface(320, 180), screen = presentation.getContext('2d', {alpha: false, willReadFrequently: true});
     const lastDestruction = surface(1, 1), fracture = lastDestruction.getContext('2d');
     const calmIris = irisTexture(false), hotIris = irisTexture(true);
+    const detailedIris=humanIrisTexture(false), detailedRedIris=humanIrisTexture(true);
+    const humanBackdrop=surface(640,360), skin=humanBackdrop.getContext('2d',{alpha:false});
     const rng = random(845311);
     const fibers = Array.from({length: 1200}, () => ({x: rng() * 2 - 1, y: rng() * 2 - 1, a: rng(), n: rng()}));
     const vessels = Array.from({length: 30}, (_, i) => ({
@@ -209,7 +244,7 @@
       ph = Math.max(180, Math.round(pw * H / W));
       pixel.width = pw; pixel.height = ph;
       lastDestruction.width = Math.round(W * dpr); lastDestruction.height = Math.round(H * dpr);
-      splitReady = false; rebuildBackdrop(); createShards();
+      splitReady = false; rebuildBackdrop(); rebuildHumanBackdrop(); createShards();
       main.imageSmoothingEnabled = false;
     }
 
@@ -237,7 +272,7 @@
 
     function presentEye(anger, victory, age) {
       const corruption = Math.floor(clamp(anger) * 4) / 4;
-      const width = Math.round(clamp(W / (mobile ? 2.75 : 4.2), mobile ? 116 : 220, mobile ? 156 : 344) * (1 - corruption * .18));
+      const width = Math.round(clamp(W / (mobile ? 2.0 : 3.2), mobile ? 145 : 280, mobile ? 196 : 440) * (1 - corruption * .08));
       const height = Math.max(1, Math.round(width * H / W));
       if (presentation.width !== width || presentation.height !== height) {
         presentation.width = width; presentation.height = height;
@@ -247,7 +282,7 @@
       const frame = screen.getImageData(0, 0, width, height), data = frame.data, lookup = getPaletteLookup();
       const dither = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
       for (let y = 0, offset = 0; y < height; y++) for (let x = 0; x < width; x++, offset += 4) {
-        const grain = (dither[(y & 3) * 4 + (x & 3)] - 7.5) * .63;
+        const grain = (dither[(y & 3) * 4 + (x & 3)] - 7.5) * .16;
         const r = clamp(data[offset] + grain, 0, 255) >> 3;
         const g = clamp(data[offset + 1] + grain, 0, 255) >> 3;
         const b = clamp(data[offset + 2] + grain, 0, 255) >> 3;
@@ -298,7 +333,7 @@
       p.restore();
     }
 
-    function drawEye({phase = 'eye', age = 2, time = 0, pointer, anger = 0, hit = 0, victory = false}) {
+    function drawTransitionEye({phase = 'eye', age = 2, time = 0, pointer, anger = 0, hit = 0, victory = false}) {
       const splitting = phase === 'split';
       anger = clamp(anger); hit = reduced ? 0 : clamp(hit);
       p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
@@ -471,6 +506,132 @@
       else presentEye(anger, victory, age);
     }
 
+    function rebuildHumanBackdrop(){
+      humanBackdrop.width=pw;humanBackdrop.height=ph;
+      const cx=pw*bx,cy=ph*by,rx=pw*brx,ry=ph*bry,rnd=random(618713);
+      skin.fillStyle='#040205';skin.fillRect(0,0,pw,ph);
+      const glow=skin.createRadialGradient(cx,cy,ry*.4,cx,cy,rx*1.38);
+      glow.addColorStop(0,'#2d1018');glow.addColorStop(.46,'#251018');glow.addColorStop(.75,'#0e070d');glow.addColorStop(1,'#040205');skin.fillStyle=glow;skin.fillRect(0,0,pw,ph);
+      const flesh=skin.createRadialGradient(cx-rx*.11,cy+ry*.1,ry*.5,cx,cy,rx*1.05);
+      flesh.addColorStop(0,'#7e3c3b66');flesh.addColorStop(.45,'#71353851');flesh.addColorStop(.74,'#3a1c2534');flesh.addColorStop(1,'#16081100');oval(skin,cx,cy,rx*1.16,ry*1.95,flesh);
+      // Seeded pores and broken pixels stay near the eye socket. The black field
+      // is quiet; the skin is mottled, rather than a full-screen checkerboard.
+      for(let i=0;i<5600;i++){
+        const x=cx+(rnd()*2-1)*rx*1.28,y=cy+(rnd()*2-1)*ry*2.35;
+        const e=((x-cx)/(rx*1.08))**2+((y-cy)/(ry*1.31))**2;
+        const a=Math.max(0,1-Math.abs(e-1.10)/1.50);if(!a||x>pw*(mobile?.99:.725))continue;
+        const light=rnd(),size=light>.96?1+rnd()*3:.3+rnd()*.8;
+        skin.fillStyle=light>.50?`rgba(183,112,102,${a*(.025+rnd()*.15)})`:`rgba(5,2,7,${a*(.09+rnd()*.36)})`;
+        skin.fillRect(x,y,size,light>.96?size*.5:size);
+      }
+      for(let i=0;i<620;i++){
+        const a=rnd()*TAU,r=1.0+rnd()*.35,x=cx+Math.cos(a)*rx*r,y=cy+Math.sin(a)*ry*r*1.1;
+        if(x>pw*(mobile?.98:.72))continue;
+        skin.fillStyle=rnd()>.7?'#d8a99a25':'#a74b5533';const w=1+rnd()*3;skin.fillRect(Math.floor(x),Math.floor(y),w,rnd()>.7?1:2);
+      }
+    }
+
+    function livingEyePath(cx,cy,rx,ry,open,anger){
+      const height=ry*open,squint=1-anger*.29;
+      p.beginPath();p.moveTo(cx-rx,cy+ry*.045);
+      p.bezierCurveTo(cx-rx*.63,cy-height*(.98*squint+anger*.12),cx+rx*.39,cy-height*(1.17*squint-anger*.04),cx+rx,cy-ry*.035);
+      p.bezierCurveTo(cx+rx*.58,cy+height*.81,cx-rx*.38,cy+height*.96,cx-rx,cy+ry*.045);p.closePath();
+    }
+
+    function drawEye({age=2,time=0,pointer,anger=0,hit=0,victory=false}){
+      anger=clamp(anger);hit=reduced?0:clamp(hit);
+      p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';p.drawImage(humanBackdrop,0,0);
+      const cx=pw*bx,cy=ph*by,rx=pw*brx,ry=ph*bry;
+      const pointerX=pointer?.active?clamp(pointer.x,-.2,1.2):bx+Math.sin(time*.19)*.065;
+      const pointerY=pointer?.active?clamp(pointer.y,-.2,1.2):by+Math.sin(time*.27)*.045;
+      const near=pointer?.active?clamp(1-Math.hypot((pointerX-bx)/brx,(pointerY-by)/(bry*1.8))/1.35):.15;
+      const dt=clamp(time-lastTime,0,.08);lastTime=time;
+      const follow=lastPhase!=='eye'&&lastPhase!=='victory'?1:1-Math.exp(-dt*9);
+      gazeX=mix(gazeX,clamp((pointerX-bx)/brx,-1,1)*rx*.19,follow);
+      gazeY=mix(gazeY,clamp((pointerY-by)/(bry*2),-1,1)*ry*.19,follow);
+      const opening=reduced||victory?1:smooth(age/1.28)*blinkAt(time);
+      const eyeOpen=victory?opening*(1-smooth((age-1.25)/.50)):opening;
+      const ix=cx+gazeX,iy=cy+gazeY,irisR=ry*.90,pupilR=irisR*clamp(.435-near*.205-anger*.035,.18,.44);
+      const upper=ry*eyeOpen*(1-anger*.29),blood=smooth(anger);
+      // Sculpted orbital shadow and warm skin planes sit behind the eyelids.
+      const socket=p.createRadialGradient(cx,cy,ry*.6,cx,cy,rx*1.14);socket.addColorStop(0,'#08020800');socket.addColorStop(.60,'#14080e24');socket.addColorStop(1,'#03010500');oval(p,cx,cy,rx*1.15,ry*1.9,socket);
+      p.save();livingEyePath(cx,cy,rx,ry,eyeOpen,anger);p.clip();
+      const sclera=p.createRadialGradient(cx-rx*.22,cy+ry*.20,ry*.1,cx-rx*.05,cy-ry*.1,rx*1.02);
+      for(const [at,normal,hot]of [[0,'f0d7be','e4a397'],[.29,'e2c6af','d07c74'],[.54,'c49f93','b14b53'],[.80,'98656b','7f1e35'],[1,'58283e','410c25']])sclera.addColorStop(at,tint(normal,hot,blood));
+      p.fillStyle=sclera;p.fillRect(cx-rx,cy-ry*1.4,rx*2,ry*2.8);
+      const rim=p.createLinearGradient(0,cy-ry,0,cy+ry);rim.addColorStop(0,'#2b0b28c9');rim.addColorStop(.42,'#50162a00');rim.addColorStop(.75,'#410f2200');rim.addColorStop(1,'#2f082c87');p.fillStyle=rim;p.fillRect(cx-rx,cy-ry,rx*2,ry*2);
+      // Fine membrane texture and branching capillaries. Main vessels have a dark
+      // core and translucent red edge; they do not become uniform thick stripes.
+      for(const f of fibers){const x=cx+f.x*rx,y=cy+f.y*ry;p.fillStyle=f.a>.48?`rgba(255,232,210,${f.n*.10})`:`rgba(116,34,51,${f.n*.17})`;p.fillRect(x,y,f.a>.94?1.7:.6,.45);}
+      for(let i=0;i<54;i++){
+        const v=vessels[i%vessels.length],side=i%2?1:-1;
+        const x=cx+side*rx*(.66+v.u*.31),y=cy+((v.v+(i>29?.27:0))*ry);
+        const reach=rx*(.16+v.reach*.62),ang=Math.cos(v.angle)*1.6;
+        vessel(x,y,-side,reach,ang,2+(i%3===0),.13+anger*.45,.28+anger*.66,v.phase+i*.23);
+        if(i%5===0)vessel(x,y,-side,reach*.94,ang,3,.14+anger*.46,.42+anger*.77,v.phase+i*.23);
+      }
+      if(anger>.24)for(const v of bloodVessels){
+        const x=cx+v.side*rx*(.72+v.u*.22),y=cy+v.v*ry;
+        vessel(x,y,-v.side,rx*v.reach*.79,v.angle,3,smooth((anger-.24)/.76)*.63,.40+anger*.86,v.phase);
+      }
+      oval(p,cx-rx*.96,cy+ry*.04,rx*.057,ry*.115,'#a34f64');
+      oval(p,cx-rx*.973,cy+ry*.025,rx*.024,ry*.041,'#efd2c18f');
+      oval(p,ix,iy,irisR*1.012,irisR*1.012,'#401027');
+      p.drawImage(detailedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);
+      p.globalAlpha=.30+anger*.70;p.drawImage(detailedRedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);p.globalAlpha=1;
+      // Rounded corneal lighting keeps the circular iris readable through the lid.
+      const cornea=p.createRadialGradient(ix-irisR*.24,iy+irisR*.30,irisR*.08,ix,iy,irisR);
+      cornea.addColorStop(0,'#ffc4ac15');cornea.addColorStop(.70,'#c63e5300');cornea.addColorStop(.94,'#24071b13');cornea.addColorStop(1,'#22071575');oval(p,ix,iy,irisR,irisR,cornea);
+      const pupil=p.createRadialGradient(ix-pupilR*.15,iy+pupilR*.1,0,ix,iy,pupilR*1.035);
+      pupil.addColorStop(0,'#010104');pupil.addColorStop(.91,'#030107');pupil.addColorStop(1,'#1c0413');oval(p,ix,iy,pupilR*1.035,pupilR*1.035,pupil);
+      p.strokeStyle='#1b0214b0';p.lineWidth=.48;
+      for(let k=0;k<110;k++){const a=k*TAU/110,len=irisR*(.015+.025*Math.sin(k*12.73)**2);p.beginPath();p.moveTo(ix+Math.cos(a)*pupilR,iy+Math.sin(a)*pupilR);p.lineTo(ix+Math.cos(a+.009)*(pupilR+len),iy+Math.sin(a+.009)*(pupilR+len));p.stroke();}
+      // A broken window-shaped reflection bends around the cornea, plus a small
+      // soft catchlight. These provide moisture without obscuring the pupil.
+      p.save();p.translate(ix-irisR*.34,iy-irisR*.30);p.rotate(-.30);
+      p.fillStyle='#fff0e3c4';p.beginPath();p.moveTo(-irisR*.09,-irisR*.025);p.quadraticCurveTo(0,-irisR*.065,irisR*.11,-irisR*.035);p.lineTo(irisR*.09,irisR*.02);p.quadraticCurveTo(0,irisR*.006,-irisR*.075,irisR*.03);p.closePath();p.fill();
+      p.fillStyle='#efdbca76';p.fillRect(irisR*.135,-irisR*.023,irisR*.04,irisR*.04);p.restore();
+      oval(p,ix+irisR*.34,iy+irisR*.42,irisR*.055,irisR*.025,'#f3c9b244');
+      const upperShade=p.createLinearGradient(0,cy-upper*.94,0,cy+ry*.5);
+      upperShade.addColorStop(0,'#100311ee');upperShade.addColorStop(.20,'#17051592');upperShade.addColorStop(.57,'#1a061c13');upperShade.addColorStop(1,'#1a061c00');p.fillStyle=upperShade;p.fillRect(cx-rx,cy-ry*1.25,rx*2,ry*2.5);
+      p.restore();
+      // Layered rims and skin folds follow the moving aperture, including a clean
+      // single closing motion at the end of the challenge.
+      livingEyePath(cx,cy,rx,ry,eyeOpen,anger);p.strokeStyle='#100309';p.lineWidth=1.35+ry*.018;p.stroke();
+      p.beginPath();p.moveTo(cx-rx*.97,cy+ry*.07);p.bezierCurveTo(cx-rx*.52,cy-upper*1.05,cx+rx*.42,cy-upper*1.19,cx+rx*.98,cy-ry*.01);p.strokeStyle='#b5736f89';p.lineWidth=.8;p.stroke();
+      p.beginPath();p.moveTo(cx-rx*.96,cy+ry*.10);p.bezierCurveTo(cx-rx*.40,cy+ry*eyeOpen*1.02,cx+rx*.57,cy+ry*eyeOpen*.90,cx+rx*.98,cy+ry*.025);p.strokeStyle='#6b263d';p.lineWidth=ry*.045+1.0;p.stroke();
+      p.strokeStyle='#deb0a3b5';p.lineWidth=.65;p.stroke();
+      p.beginPath();p.moveTo(cx-rx*.79,cy-upper*.59-ry*.24);p.bezierCurveTo(cx-rx*.30,cy-upper*1.29-ry*.15,cx+rx*.45,cy-upper*1.23-ry*.17,cx+rx*.91,cy-upper*.24-ry*.16);p.strokeStyle='#050208a1';p.lineWidth=ry*.05+1.1;p.stroke();
+      p.strokeStyle='#b46d684f';p.lineWidth=.68;p.stroke();
+      for(let j=0;j<7;j++){
+        const n=j/6;p.beginPath();p.moveTo(cx-rx*(.79-n*.09),cy+ry*(eyeOpen*.54+.28+j*.065));
+        p.bezierCurveTo(cx-rx*.27,cy+ry*(eyeOpen*.92+.27+j*.08),cx+rx*.45,cy+ry*(eyeOpen*.91+.23+j*.06),cx+rx*(.94-n*.05),cy+ry*(.31+j*.045));
+        p.strokeStyle=j%2?'#08020849':'#b16b6140';p.lineWidth=j===0?.85:.45;p.stroke();
+      }
+      for(let i=0;i<42;i++){
+        const q=i/41,x=cx-rx*.94+q*rx*1.88,yy=cy-Math.sin(q*Math.PI)*upper*.82+ry*.015,len=ry*(.06+.105*Math.sin(q*7.9)**2);
+        p.beginPath();p.moveTo(x,yy);p.quadraticCurveTo(x+(q-.48)*len*.8,yy-len*.7,x+(q-.43)*len*1.7,yy-len);p.strokeStyle='#090209de';p.lineWidth=.45+(i%4)*.08;p.stroke();
+      }
+      for(let i=0;i<19;i++){const q=i/18,x=cx-rx*.86+q*rx*1.72,y=cy+Math.sin(q*Math.PI)*ry*eyeOpen*.68+ry*.05;p.beginPath();p.moveTo(x,y);p.lineTo(x+(q-.5)*ry*.08,y+ry*(.05+(i%3)*.016));p.strokeStyle='#25061279';p.lineWidth=.4;p.stroke();}
+      if(anger>.55&&eyeOpen>.1){
+        for(let i=0;i<5;i++){const side=i%2?1:-1,x=cx+side*rx*(.61+i*.035),y=cy+ry*eyeOpen*(.58-i*.025),length=ry*(.08+(i%3)*.15)*smooth((anger-.55)/.45);
+          p.strokeStyle=i%2?'#7b102b':'#b1283f';p.lineWidth=1+(i%2)*.6;p.beginPath();p.moveTo(x,y);p.quadraticCurveTo(x+side*1.8,y+length*.6,x+side*1.1,y+length);p.stroke();oval(p,x+side*1.1,y+length,.8,1.3,'#9b1b38');
+        }
+      }
+      web(pw*.03,ph*.055,1,1,.10+anger*.05,time);web(pw*(mobile?.96:.71),ph*(mobile?.51:.83),-1,-1,.10,time);
+      spider(pw*.075,ph*(mobile?.19:.29)+(reduced?0:Math.sin(time*.18)*ph*.015),2.1,.4,time,.48);
+      const cycle=time%5.7;if(!reduced&&near>.65&&previousNear<=.65&&time-nearGlitchAt>1.2)nearGlitchAt=time;previousNear=near;
+      const pulse=time-nearGlitchAt>=0&&time-nearGlitchAt<.15;
+      const glitch=!reduced&&((cycle>4.84&&cycle<4.99)||pulse||hit>.05)?(.35+near*.5+hit+anger*.55):0;
+      if(glitch){for(let i=0;i<5;i++){const y=Math.floor(cy-ry*1.25+(i*43.27+time*16)%(ry*2.5)),sx=Math.floor(cx-rx*.98),w=Math.floor(rx*(1.3+.6*Math.sin(i+time)));p.drawImage(pixel,sx,y,w,1+i%2,sx+Math.sin(i*5+time*7)*glitch*4,y,w,1+i%2);p.fillStyle=i%2?'#e83b5a66':'#e9c9b549';p.fillRect(sx+i*39%Math.max(1,rx),y-1,w*.12,1);}
+        p.font='bold 8px monospace';p.fillStyle='#d2757c';p.fillText('ERROR / 0x0'+(Math.floor(time)%8),cx-rx*.95,cy+ry*1.50);
+      }
+      p.fillStyle='#03020710';for(let y=0;y<ph;y+=3)p.fillRect(0,y,pw,1);
+      const vignette=p.createRadialGradient(cx,cy,rx*.6,cx,cy,rx*1.55);vignette.addColorStop(0,'#03010500');vignette.addColorStop(.68,'#03010518');vignette.addColorStop(1,'#030105e8');p.fillStyle=vignette;p.fillRect(0,0,pw,ph);
+      if(victory&&age>1.72){p.fillStyle=`rgba(0,0,0,${smooth((age-1.72)/.58)})`;p.fillRect(0,0,pw,ph);}
+      presentEye(anger,victory,age);
+    }
+
     function drawKnife(x, y, size, angle, glint = 1) {
       main.save(); main.translate(x, y); main.rotate(angle); main.scale(size / 120, size / 120);
       main.shadowColor = '#040408bb'; main.shadowBlur = 12; main.shadowOffsetY = 6;
@@ -539,7 +700,7 @@
 
     function drawSplit(state) {
       const age = Math.max(0, state.age || 0), q = smooth(age / (reduced ? .32 : 1.15));
-      drawEye({...state, age: 0, anger: 0});
+      drawTransitionEye({...state, age: 0, anger: 0});
       const snap = splitReady ? lastDestruction : state.snapshot;
       if (!snap || q >= 1) return;
       main.save();
@@ -574,6 +735,7 @@
       eyeBounds: () => ({x: bx, y: by, rx: brx, ry: bry}),
       destroy() {
         disposed = true; calmIris.width = hotIris.width = pixel.width = presentation.width = backdrop.width = lastDestruction.width = 1;
+        detailedIris.width=detailedRedIris.width=humanBackdrop.width=1;
         shards = [];
       }
     };

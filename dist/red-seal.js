@@ -6,12 +6,15 @@
   window.createFarlandRedSeal=function(canvas,{label='',reduced=false}={}){
     const ctx=canvas.getContext('2d');
     const paper=document.createElement('canvas'),p=paper.getContext('2d');
-    let w=350,h=64,d=1,dead=false,seed=1367;
+    let w=350,h=64,d=1,fallSpace=420,fallDuration=1,dead=false,seed=1367;
+    const releaseAt=3.4,gravity=1350;
     const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-    function resize(width,height){
+    function resize(width,height,spaceBelow=420){
       w=Math.max(100,width);h=Math.max(42,height);d=Math.min(2,devicePixelRatio||1);
-      canvas.width=Math.round((w+80)*d);canvas.height=Math.round((h+160)*d);
-      canvas.style.width=(w+80)+'px';canvas.style.height=(h+160)+'px';
+      fallSpace=Math.max(180,spaceBelow)+h*2;
+      fallDuration=(Math.sqrt(70*70+2*gravity*(fallSpace+h))-70)/gravity+.08;
+      canvas.width=Math.round((w+160)*d);canvas.height=Math.round((h+fallSpace+120)*d);
+      canvas.style.width=(w+160)+'px';canvas.style.height=(h+fallSpace+120)+'px';
       paper.width=Math.ceil(w*d);paper.height=Math.ceil(h*d);p.setTransform(d,0,0,d,0,0);seed=1367;
       const shade=p.createLinearGradient(0,0,w,h);shade.addColorStop(0,'#805949');shade.addColorStop(.38,'#a17a5b');shade.addColorStop(.75,'#714735');shade.addColorStop(1,'#563125');
       p.fillStyle=shade;p.fillRect(0,0,w,h);
@@ -41,14 +44,24 @@
       return .52+.48*ease((t-2.35)/1.05);
     }
     function draw(age){
-      if(dead||!ctx)return;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w+80,h+160);
-      const q=progress(age);if(q>=1)return;
+      if(dead||!ctx)return;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w+160,h+fallSpace+120);
+      if(reduced||age>=releaseAt+fallDuration)return;
+      const q=clamp(progress(age)),fall=Math.max(0,age-releaseAt);
       ctx.save();ctx.translate(40,25);
-      const edge=w*q,angle=10*Math.sin(q*Math.PI),curl=Math.max(0,Math.sin(Math.min(1,q*5)*Math.PI/2))*(24+q*18),drop=q*q*27;
+      // The released roll remains the same object. Gravity carries it beyond the
+      // viewport; it is never hidden while it is still crossing the button.
+      if(fall>0){
+        const anchorX=w-21,anchorY=h*.5;
+        ctx.translate(anchorX-42*fall,anchorY+70*fall+.5*gravity*fall*fall);
+        ctx.rotate(-.16*fall+Math.sin(fall*7)*.10);
+        ctx.scale(1+Math.sin(fall*8)*.09,1);
+        ctx.translate(-anchorX,-anchorY);
+      }
+      const edge=w*q,angle=10*Math.sin(q*Math.PI),curl=Math.max(0,Math.sin(Math.min(1,q*5)*Math.PI/2))*(24+q*18)+Math.sin(Math.min(1,fall/.5)*Math.PI/2)*24,drop=q*q*27;
       // The unpeeled portion stays attached to the plate while a jagged edge advances.
       ctx.save();ctx.beginPath();ctx.moveTo(edge+angle,-1);
       for(let j=0;j<=12;j++){const y=j*h/12;ctx.lineTo(edge+angle*(1-j/12)+Math.sin(j*3.1)*q*1.5,y);}
-      ctx.lineTo(w+1,h+1);ctx.lineTo(w+1,-1);ctx.closePath();ctx.clip();ctx.drawImage(paper,0,0,w,h);ctx.restore();
+      ctx.lineTo(w+1,h+1);ctx.lineTo(w+1,-1);ctx.closePath();ctx.clip();if(q<1)ctx.drawImage(paper,0,0,w,h);ctx.restore();
       if(q>0){
         ctx.save();ctx.shadowColor='#050105d0';ctx.shadowBlur=9+q*9;ctx.shadowOffsetX=-4;ctx.shadowOffsetY=6;
         ctx.beginPath();ctx.moveTo(edge+angle,0);ctx.bezierCurveTo(edge-curl*1.1,-13-q*12,edge-curl*1.5,h*.65,edge-curl*.35,h+drop);ctx.lineTo(edge,h);ctx.closePath();ctx.fillStyle='#33201d';ctx.fill();ctx.restore();
@@ -64,13 +77,13 @@
         }
         ctx.strokeStyle='#e2bc8377';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(edge+angle,0);ctx.lineTo(edge,h);ctx.stroke();
         // Adhesive fibers stretch between the folded edge and the still-attached sheet.
-        for(let j=0;j<12;j++){
+        for(let j=0;j<12&&fall===0;j++){
           const y=(j+.5)*h/12,stretch=(3+Math.sin(j*2.7+age*7)*2)*Math.sin(q*Math.PI);
           ctx.strokeStyle='#d6aa6833';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(edge-4,y);ctx.quadraticCurveTo(edge-9-stretch,y+4,edge-12-stretch,y+2);ctx.stroke();
         }
       }
       ctx.restore();
     }
-    return{resize,draw,duration:reduced?.08:3.4,destroy(){dead=true;paper.width=paper.height=1;}};
+    return{resize,draw,get duration(){return reduced?.08:releaseAt+fallDuration;},destroy(){dead=true;paper.width=paper.height=1;}};
   };
 })();

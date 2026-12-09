@@ -1,25 +1,26 @@
 /* Farland / the last curtain.
    The performance is taken from the owner's supplied reference video. It is muted,
    edited locally, and deliberately rendered to a small, nearest-neighbour surface.
-   Audio and navigation belong to red-mode; this renderer never requests a camera. */
+   The matching original soundtrack is clocked through onMediaTime. Navigation and
+   sound remain owned by red-mode; this renderer never requests a camera. */
 (() => {
   'use strict';
 
   const SCRIPT_URL = document.currentScript?.src || new URL('red-finale.js', document.baseURI).href;
-  const asset = name => new URL(`assets/${name}`, SCRIPT_URL).href;
+  const asset=name=>new URL(`assets/${name}?v=11.0`,SCRIPT_URL).href;
   const TAU = Math.PI * 2;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, q) => a + (b - a) * q;
   const ease = q => { q = clamp(q); return q * q * (3 - 2 * q); };
   const out = q => 1 - (1 - clamp(q)) ** 3;
-  const NORMAL = Object.freeze({black: .52, ritual: 8.02, retreat: 9.30, lunge: 9.92,
-    lift: 10.44, slam: 11.64, blast: 12.22, dissolve: 13.92, end: 15.18});
+  const NORMAL = Object.freeze({black:.52, ritual:8.02, retreat:9.20, lunge:9.78,
+    impact:10.08, fall:12.58, dissolve:15.10, end:15.80});
+  const QUIET = Object.freeze({black:.30, ritual:7.80, impact:8.60, fall:10.10, end:11.60});
   const CUES = Object.freeze([
-    [.95, 'clownLaugh'], [NORMAL.ritual, 'clownRetreat'], [NORMAL.lunge, 'clownLunge'],
-    [NORMAL.lift, 'bombLift'], [NORMAL.blast - .045, 'bombSlam'], [NORMAL.blast, 'bombBlast']
+    [NORMAL.ritual,'clownRetreat'], [NORMAL.lunge,'clownLunge'],
+    [NORMAL.impact,'glassImpact'], [NORMAL.impact+.03,'evilLaugh'], [NORMAL.fall,'glassFall']
   ]);
-  const REDUCED_CUES = Object.freeze([[.85, 'clownLaugh'], [1.8, 'clownRetreat'],
-    [2.6, 'bombLift'], [3.65, 'bombBlast']]);
+  const REDUCED_CUES = Object.freeze([[QUIET.ritual,'clownRetreat'],[QUIET.impact+.08,'quietLaugh']]);
 
   function random(seed) {
     let n = seed >>> 0;
@@ -35,10 +36,12 @@
     p.beginPath(); p.moveTo(ax, ay); p.lineTo(bx, by); p.strokeStyle = color; p.lineWidth = width; p.stroke();
   }
 
-  window.createFarlandRedFinale = (canvas, {reduced = false, onCue = () => {}} = {}) => {
+  window.createFarlandRedFinale = (canvas, {reduced = false, onCue = () => {}, onMediaTime = () => {}} = {}) => {
     const main = canvas.getContext('2d');
     const pixel = surface(), p = pixel.getContext('2d', {alpha: false, willReadFrequently: true});
-    const heldFrame = surface(240, 316), hold = heldFrame.getContext('2d', {alpha: false});
+    const heldFrame = surface(240,316), hold = heldFrame.getContext('2d',{alpha:false});
+    const glassFrame=surface(), glass=glassFrame.getContext('2d',{alpha:false});
+    const brokenFrame=surface(), broken=brokenFrame.getContext('2d',{alpha:false});
     const video = document.createElement('video');
     video.muted = true; video.defaultMuted = true; video.volume = 0;
     video.playsInline = true; video.preload = 'auto'; video.disablePictureInPicture = true;
@@ -48,25 +51,15 @@
     covered.decoding = 'async'; reveal.decoding = 'async';
     const rng = random(8041987);
     const dust = Array.from({length: 110}, () => ({x: rng(), y: rng(), speed: .1 + rng(), light: rng()}));
-    const fragments = Array.from({length: 122}, (_, i) => ({
-      angle: rng() * TAU, speed: .18 + rng() * .86, size: .6 + rng() * 3.2,
-      spin: rng() * 8 - 4, phase: rng() * TAU, color: i % 9, drag: .4 + rng() * .8
-    }));
-    const clouds = Array.from({length: 35}, () => ({
-      angle: rng() * TAU, speed: .07 + rng() * .38, size: .04 + rng() * .15,
-      offset: rng() * .15, shade: rng(), shape: rng()
-    }));
-    const stains = Array.from({length: 46}, () => ({
-      x: rng(), y: rng(), r: .006 + rng() * .038, time: .08 + rng() * .37,
-      length: .05 + rng() * .25, shade: rng(), satellites: rng() * 20
-    }));
-    const cracks = Array.from({length: 13}, (_, i) => ({
-      a: TAU * i / 13 + rng() * .2, r: .34 + rng() * .65, kink: rng() * .24 - .12
-    }));
+    const blood = Array.from({length:58},(_,i)=>({x:rng(),y:rng(),r:.006+rng()*.028,
+      length:.04+rng()*.18,shade:rng(),start:.08+rng()*.70,seed:842+i*29}));
+    const droplets=Array.from({length:75},()=>({x:rng(),y:rng(),vx:(rng()-.5)*.11,
+      vy:-.10+rng()*.13,r:.5+rng()*1.7,delay:rng()*.65,shade:rng()}));
+    let shards=[],glassCaptured=false,brokenCaptured=false;
     let W = 1, H = 1, pw = 1, ph = 1, dpr = 1, disposed = false, prepared = false;
     let preparePromise, videoFailed = false, playPending = false, started = false, hidden = document.hidden, suspended = false;
     let held = false, lastSeek = -10, phase = 'idle', currentAge = 0, fallbackUsed = false;
-    let pixelReadable = true, liveFrame = false;
+    let pixelReadable=true,liveFrame=false,mediaTime=null;
     const fired = new Set(), cleanups = new Set();
 
     function loadImage(image, url) {
@@ -105,7 +98,7 @@
     }
     function visibility() {
       hidden = document.hidden;
-      if (hidden) video.pause();
+      if (hidden) { video.pause(); try { onMediaTime(null); } catch (_) {} }
       // The owner's phase clock pauses while hidden. The next draw re-syncs the muted
       // clip to that clock; media events cannot advance the experience or navigate.
     }
@@ -121,6 +114,11 @@
         try { video.currentTime = target; lastSeek = age; } catch (_) { /* A decoded still remains available. */ }
       }
       started = true;
+      // A video that reaches its end a few milliseconds before the phase clock
+      // must hold that decoded face. Calling play() on an ended clip rewinds it.
+      if (video.ended || (Number.isFinite(video.duration) && video.currentTime >= video.duration - .035)) {
+        video.pause(); return;
+      }
       if (video.paused && !playPending) {
         playPending = true;
         Promise.resolve(video.play()).then(() => {
@@ -136,7 +134,9 @@
       pw = Math.max(112, Math.min(320, Math.round(W / (W < 700 ? 2.3 : 4.7))));
       ph = Math.max(80, Math.round(pw * H / W)); pixel.width = pw; pixel.height = ph;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      main.imageSmoothingEnabled = false; p.imageSmoothingEnabled = true;
+      main.imageSmoothingEnabled=false;p.imageSmoothingEnabled=true;
+      glassFrame.width=brokenFrame.width=pw;glassFrame.height=brokenFrame.height=ph;
+      glassCaptured=brokenCaptured=false;buildShards();
     }
 
     function cue(age) {
@@ -197,18 +197,8 @@
       }
       p.restore();
     }
-    function imageClown(source, box, alpha = 1, headAndBody = false) {
+    function imageClown(source, box, alpha = 1) {
       p.save(); p.globalAlpha = clamp(alpha);
-      if (headAndBody) {
-        // Remove the reference's two raised palms before articulating new arms.
-        // The original painted face, hair, cap and fur-trimmed red body remain.
-        const {x, y, w, h} = box;
-        p.beginPath();
-        const outline = [[.35,.03],[.50,.005],[.66,.055],[.76,.18],[.77,.35],[.74,.50],
-          [.78,.66],[.92,.88],[.96,1],[.06,1],[.13,.80],[.24,.65],[.25,.43],[.22,.22],[.28,.09]];
-        outline.forEach(([u, v], i) => i ? p.lineTo(x + u * w, y + v * h) : p.moveTo(x + u * w, y + v * h));
-        p.closePath(); p.clip();
-      }
       try {
         if (source && (source === heldFrame || source.readyState >= 2 || source.naturalWidth > 0)) {
           // The source was filmed against black. Screen compositing lets that black
@@ -253,7 +243,7 @@
       film(time, 1 - q);
     }
     function lunge(age, time) {
-      const q = clamp((age - NORMAL.lunge) / (NORMAL.lift - NORMAL.lunge));
+      const q = clamp((age - NORMAL.lunge) / (NORMAL.impact - NORMAL.lunge));
       // A single, readable approach. The peak is held long enough to see the face.
       const zoom = lerp(.26, W < 700 ? 2.12 : 2.75, out(q / .65));
       const box = characterBox(zoom, .5 + Math.sin(q * 7) * .009, .63);
@@ -262,232 +252,142 @@
       film(time, .7);
     }
 
-    function sleeve(a, b, r) {
-      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), angle = Math.atan2(dy, dx);
-      p.save(); p.translate(a.x, a.y); p.rotate(angle);
-      p.beginPath(); p.roundRect(-r, -r, len + r * 2, r * 2, r); p.fillStyle = '#09060b'; p.fill(); p.clip();
-      p.fillStyle = '#b7a792'; p.fillRect(-r, -r * .80, len + r * 2, r * 1.60);
-      const step = Math.max(4, r * .98);
-      for (let x = -r; x < len + r; x += step * 1.8) {
-        p.fillStyle = '#111017'; p.beginPath(); p.moveTo(x, -r); p.lineTo(x + step, -r);
-        p.lineTo(x + step + r * .45, r); p.lineTo(x + r * .45, r); p.fill();
-        line(p, x + step + .4, -r * .65, x + step + r * .45 + .4, r * .60, '#ded0b3', .65);
+    function buildShards(){
+      const rand=random(627194),cx=pw*.5,cy=ph*.46;
+      const angles=Array.from({length:17},(_,i)=>i*TAU/17+(rand()-.5)*.14);
+      [[0,0],[pw,0],[pw,ph],[0,ph]].forEach(([x,y])=>angles.push((Math.atan2(y-cy,x-cx)+TAU)%TAU));
+      angles.sort((a,b)=>a-b);
+      const rays=angles.map(a=>{
+        const dx=Math.cos(a),dy=Math.sin(a);
+        const r=Math.min(dx>0?(pw-cx)/dx:-cx/dx,dy>0?(ph-cy)/dy:-cy/dy);
+        return {a,dx,dy,r};
+      });
+      const rings=[.11,.34,.64,1].map((fraction,level)=>rays.map(ray=>{
+        const q=level===3?1:fraction*(.83+rand()*.32);
+        return {x:cx+ray.dx*ray.r*q,y:cy+ray.dy*ray.r*q};
+      }));
+      shards=[];
+      function add(points,level){
+        const x=points.reduce((n,v)=>n+v.x,0)/points.length,y=points.reduce((n,v)=>n+v.y,0)/points.length;
+        shards.push({points,x,y,level,spin:(rand()-.5)*2.1,tilt:(rand()-.5)*1.5,
+          vx:(x-cx)*.11+(rand()-.5)*pw*.10,vy:-ph*(.025+rand()*.065),
+          delay:level*.065+rand()*.19,refraction:(rand()-.5)*1.9,tint:rand()});
       }
-      const shade = p.createLinearGradient(0, -r, 0, r);
-      shade.addColorStop(0, '#0301068a'); shade.addColorStop(.40, '#00000000'); shade.addColorStop(1, '#09020dcc');
-      p.fillStyle = shade; p.fillRect(-r, -r, len + r * 2, r * 2); p.restore();
-    }
-    function hand(x, y, size, angle = 0, gripping = false) {
-      p.save(); p.translate(x, y); p.rotate(angle); p.scale(size, size);
-      ellipse(p, 0, 0, 5.2, 6.7, '#3a171b'); ellipse(p, -.6, -.8, 4.4, 5.6, '#aa6550');
-      for (let i = 0; i < 4; i++) {
-        const x = -4.1 + i * 2.6, top = -6.8 - Math.sin(i * .9) * 2.5;
-        p.beginPath(); p.moveTo(x, -.6); p.quadraticCurveTo(x - 1.1, top, x + (gripping ? 2.0 : -.5), top - (gripping ? -.6 : 3.2));
-        p.strokeStyle = '#371318'; p.lineWidth = 3.1; p.lineCap = 'round'; p.stroke();
-        p.strokeStyle = '#b6745a'; p.lineWidth = 2.0; p.stroke();
-        line(p, x + (gripping ? 1.4 : -.6), top - (gripping ? -.5 : 2.4), x + (gripping ? 2.5 : -.6), top - (gripping ? .4 : 4.2), '#1a0d13', 1.25);
-      }
-      p.beginPath(); p.moveTo(-2, 3); p.quadraticCurveTo(-9, 0, -7, -4);
-      p.strokeStyle = '#b6745a'; p.lineWidth = 2.8; p.stroke();
-      line(p, -.8, .2, 1.7, 2.9, '#603023', .7); p.restore();
-    }
-    function bomb(x, y, r, angle, time) {
-      p.save(); p.translate(x, y); p.rotate(angle);
-      // A heavy cast-iron theatre prop: riveted band, worn ribs, collar, braided fuse.
-      ellipse(p, r * .10, r * .17, r * 1.06, r * 1.06, '#080409');
-      const metal = p.createRadialGradient(-r * .34, -r * .38, 0, 0, 0, r);
-      metal.addColorStop(0, '#827b72'); metal.addColorStop(.22, '#4d4b4d'); metal.addColorStop(.55, '#29282e'); metal.addColorStop(.84, '#17131c'); metal.addColorStop(1, '#08060d');
-      ellipse(p, 0, 0, r, r, metal);
-      p.save(); p.beginPath(); p.arc(0, 0, r * .97, 0, TAU); p.clip();
-      p.fillStyle = '#3a2f32'; p.fillRect(-r, -r * .12, r * 2, r * .25);
-      line(p, -r, -r * .13, r, -r * .13, '#7e6555', Math.max(.6, r * .025));
-      line(p, -r, r * .14, r, r * .14, '#0a080c', Math.max(.6, r * .03));
-      for (let i = -2; i <= 2; i++) {
-        const xx = i * r * .33;
-        ellipse(p, xx, 0, Math.max(.8, r * .035), Math.max(.8, r * .035), '#a08c75');
-        p.beginPath(); p.ellipse(xx * .67, 0, r * .47, r * .98, 0, -1.5, 1.5);
-        p.strokeStyle = '#beb4a518'; p.lineWidth = Math.max(.5, r * .015); p.stroke();
-      }
-      // An etched skull mark is drawn by pixels, never a text/font glyph.
-      const s = r * .038; p.save(); p.translate(-r * .15, r * .32); p.scale(s, s);
-      p.fillStyle = '#9b382c'; p.fillRect(1, 0, 7, 6); p.fillRect(0, 1, 9, 3); p.fillRect(2, 6, 5, 2);
-      p.fillStyle = '#211019'; p.fillRect(1, 2, 2, 2); p.fillRect(6, 2, 2, 2); p.fillRect(4, 4, 1, 2);
-      p.fillRect(3, 7, 1, 2); p.fillRect(5, 7, 1, 2); p.restore(); p.restore();
-      p.fillStyle = '#19121b'; p.fillRect(-r * .18, -r * 1.17, r * .36, r * .30);
-      p.fillStyle = '#a18c6f'; p.fillRect(-r * .20, -r * 1.14, r * .40, r * .08);
-      p.fillStyle = '#423e40'; p.fillRect(-r * .15, -r * 1.27, r * .30, r * .13);
-      p.beginPath(); p.moveTo(0, -r * 1.24); p.bezierCurveTo(-r * .05, -r * 1.69, r * .49, -r * 1.3, r * .42, -r * 1.71);
-      p.strokeStyle = '#1c1015'; p.lineWidth = Math.max(2, r * .1); p.stroke();
-      p.strokeStyle = '#9a7f57'; p.lineWidth = Math.max(1, r * .045); p.stroke();
-      const fx = r * .42, fy = -r * 1.71;
-      ellipse(p, fx, fy, Math.max(1.3, r * .07), Math.max(1.4, r * .08), '#cb6437');
-      p.fillStyle = '#e9b86e'; p.fillRect(fx - .5, fy - 1, 1.5, 1.5);
-      for (let i = 0; i < 5; i++) {
-        const a = i * 2.4 + time * 1.7, distance = (2 + i * .8) * (r / 17);
-        p.fillStyle = i % 2 ? '#c6592a' : '#db9151';
-        p.fillRect(Math.round(fx + Math.cos(a) * distance), Math.round(fy + Math.sin(a) * distance), 1, 1);
-      }
-      p.restore();
-    }
-    function armsAndBomb(box, age, time, quiet = false) {
-      const s = Math.min(pw, ph), reach = clamp((age - NORMAL.lift) / (NORMAL.slam - NORMAL.lift));
-      const slam = quiet ? 0 : clamp((age - NORMAL.slam) / (NORMAL.blast - NORMAL.slam));
-      const shoulder = {x: box.x + box.w * .75, y: box.y + box.h * .79};
-      let wrist, elbow, bx, by, r = s * .132, angle = -.22;
-      const start = {x: box.x + box.w * .84, y: box.y + box.h * .45};
-      if (reach < .55 && !quiet) {
-        const q = ease(reach / .55);
-        wrist = {x: lerp(start.x, pw * .74, q), y: lerp(start.y, -s * .14, q)};
-        elbow = {x: lerp(box.x + box.w * .98, pw * .83, q), y: lerp(box.y + box.h * .70, ph * .35, q)};
-        bx = wrist.x - s * .025; by = wrist.y - r * 1.15;
-      } else {
-        const q = quiet ? 1 : ease((reach - .55) / .45);
-        wrist = {x: lerp(pw * .74, pw * .76, q), y: lerp(-s * .14, ph * .22, q)};
-        elbow = {x: pw * .84, y: lerp(ph * .35, ph * .58, q)};
-        bx = wrist.x - r * .30; by = wrist.y + r * .91; angle = lerp(-.22, .17, q);
-      }
-      if (slam > 0) {
-        const pull = Math.sin(clamp(slam / .34) * Math.PI / 2);
-        const force = clamp((slam - .28) / .72) ** 2.25;
-        bx = lerp(pw * .76 + s * .05 * pull, pw * .50, force);
-        by = lerp(ph * .22 + r * .91 - s * .045 * pull, ph * .58, force);
-        r = lerp(r, s * .70, force); angle = lerp(.17, -.34, force);
-        wrist = {x: bx + r * .28, y: by - r * .90};
-        elbow = {x: lerp(pw * .84, pw * .88, force), y: lerp(ph * .58, ph * .31, force)};
-      }
-      const thickness = Math.max(4.5, s * .052);
-      const leftShoulder = {x: box.x + box.w * .25, y: box.y + box.h * .79};
-      const leftElbow = {x: box.x - box.w * .025, y: box.y + box.h * .95};
-      const leftWrist = {x: box.x + box.w * .16, y: box.y + box.h * .67};
-      sleeve(leftShoulder, leftElbow, thickness); sleeve(leftElbow, leftWrist, thickness * .88);
-      hand(leftWrist.x, leftWrist.y - thickness * .3, thickness * .18, -.3);
-      sleeve(shoulder, elbow, thickness); sleeve(elbow, wrist, thickness * .86);
-      if (reach >= .54 || quiet) bomb(bx, by, r, angle, time);
-      hand(wrist.x, wrist.y, Math.max(thickness * .17, r * .065), angle + .2, reach >= .5);
-    }
-    function bombScene(age, time, quiet = false) {
-      const settle = quiet ? 1 : ease((age - NORMAL.lift) / .32);
-      const zoom = lerp(W < 700 ? 2.12 : 2.75, 1.07, settle);
-      const box = quiet ? characterBox(.92, .5, .52) : characterBox(zoom, .47, .55);
-      // A maroon body silhouette makes the moving arm's attachment unmistakable.
-      p.beginPath(); p.moveTo(box.x + box.w * .22, box.y + box.h * .80);
-      p.lineTo(box.x + box.w * .80, box.y + box.h * .80);
-      p.lineTo(box.x + box.w * .95, ph + 10); p.lineTo(box.x + box.w * .03, ph + 10);
-      p.closePath(); p.fillStyle = '#190710'; p.fill();
-      imageClown(reveal, box, 1, true); armsAndBomb(box, age, time, quiet); film(time, .7);
-    }
-
-    function stain(x, y, radius, value, index) {
-      const color = value > .6 ? '#6d1322' : value > .3 ? '#4a0b1c' : '#310817';
-      p.fillStyle = color;
-      const r = Math.max(1, radius), seed = random(1904 + index);
-      for (let i = 0; i < 10; i++) {
-        const xx = x + (seed() - .5) * r * 1.9, yy = y + (seed() - .5) * r * 1.5;
-        const sz = Math.max(1, r * (.22 + seed() * .7));
-        p.fillRect(Math.round(xx - sz * .5), Math.round(yy - sz * .5), Math.ceil(sz), Math.ceil(sz * .9));
-      }
-      for (let i = 0; i < 5; i++) {
-        const a = seed() * TAU, d = r * (1.25 + seed() * 1.5);
-        p.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 1 + (seed() * 2 | 0), 1);
-      }
-    }
-    function explosion(age, time, quiet = false) {
-      const t = Math.max(0, age - NORMAL.blast), s = Math.min(pw, ph), x = pw * .5, y = ph * .58;
-      const q = clamp(t / 1.7), glow = Math.max(0, 1 - t / .7);
-      if (!quiet) {
-        const fire = p.createRadialGradient(x, y, 0, x, y, s * (.28 + q));
-        fire.addColorStop(0, `rgba(213,134,74,${glow * .80})`);
-        fire.addColorStop(.29, `rgba(139,44,28,${glow * .72})`); fire.addColorStop(1, '#31041300');
-        p.fillStyle = fire; p.fillRect(0, 0, pw, ph);
-        if (t < .56) {
-          // A single large, irregular hot bloom establishes the force before smoke
-          // and shards overtake it. Amber and rust keep it away from a white flash.
-          const radius = s * (.17 + out(t / .35) * .43), alpha = (1 - t / .56) * .88;
-          for (let layer = 0; layer < 3; layer++) {
-            p.beginPath();
-            for (let i = 0; i <= 30; i++) {
-              const a = i * TAU / 30, r = radius * (1 - layer * .18) * (i % 2 ? .72 : 1 + .11 * Math.sin(i * 7));
-              const xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r;
-              i ? p.lineTo(xx, yy) : p.moveTo(xx, yy);
-            }
-            p.closePath(); p.fillStyle = layer === 0 ? `rgba(127,34,26,${alpha})`
-              : layer === 1 ? `rgba(180,69,34,${alpha})` : `rgba(211,133,66,${alpha})`;
-            p.fill();
-          }
-        }
-        // One expanding broken ring, not a series of fullscreen flashes.
-        if (t < .45) {
-          p.strokeStyle = `rgba(205,100,62,${(1 - t / .45) * .8})`; p.lineWidth = Math.max(1, s * .025 * (1 - q));
-          p.beginPath(); const radius = s * (.12 + t * 1.50);
-          for (let i = 0; i <= 34; i++) {
-            const a = i * TAU / 34, r = radius * (i % 3 === 0 ? .95 : 1.04);
-            i ? p.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r) : p.moveTo(x + r, y);
-          }
-          p.stroke();
+      for(let i=0;i<rays.length;i++){
+        const j=(i+1)%rays.length;add([{x:cx,y:cy},rings[0][i],rings[0][j]],0);
+        for(let level=1;level<rings.length;level++){
+          const q=[rings[level-1][i],rings[level][i],rings[level][j],rings[level-1][j]];
+          if(level===2&&i%3===0){add([q[0],q[1],q[2]],level);add([q[0],q[2],q[3]],level);}
+          else add(q,level);
         }
       }
-      for (const c of clouds) {
-        const age = Math.max(0, t - c.offset), travel = (1 - Math.exp(-age * 1.9)) * s * c.speed * 1.6;
-        const xx = x + Math.cos(c.angle) * travel, yy = y + Math.sin(c.angle) * travel - age * s * .035;
-        const r = s * c.size * (age * 1.65 + .16);
-        if (r <= .1) continue;
-        const hot = !quiet && t < .55 && c.shade > .35;
-        const alpha = clamp((1 - t / 3) * .9);
-        const color = hot ? `rgba(${137 + c.shade * 70 | 0},${41 + c.shade * 40 | 0},30,${alpha})`
-          : `rgba(${22 + c.shade * 25 | 0},${13 + c.shade * 8 | 0},${20 + c.shade * 9 | 0},${alpha})`;
-        ellipse(p, xx, yy, r, r * (.65 + c.shape * .45), color);
-        ellipse(p, xx - r * .35, yy - r * .35, r * .63, r * .70, color);
+    }
+    function shardPath(piece,ox=0,oy=0){
+      p.beginPath();piece.points.forEach((v,i)=>p[i?'lineTo':'moveTo'](v.x+ox,v.y+oy));p.closePath();
+    }
+    function captureGlass(){
+      if(glassCaptured)return;
+      background(0,.35);
+      imageClown(reveal,characterBox(W<700?2.12:2.75,.5,.63));
+      const shade=p.createRadialGradient(pw*.5,ph*.43,pw*.08,pw*.5,ph*.45,Math.max(pw,ph)*.72);
+      shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#130006bd');
+      p.fillStyle=shade;p.fillRect(0,0,pw,ph);film(0,.65);
+      glass.drawImage(pixel,0,0);glassCaptured=true;
+    }
+    function stain(x,y,r,shade,seed){
+      const rand=random(seed);p.fillStyle=shade>.66?'#a80d2b':shade>.33?'#760a20':'#420716';
+      for(let i=0;i<13;i++){
+        const a=rand()*TAU,d=rand()*r*.8,sz=Math.max(.6,r*(.25+rand()*.5));
+        p.fillRect(Math.round(x+Math.cos(a)*d-sz*.5),Math.round(y+Math.sin(a)*d-sz*.5),Math.ceil(sz),Math.ceil(sz*.80));
       }
-      if (!quiet) {
-        const palette = ['#24202a','#8e7c68','#4a2732','#9d3e2b','#39121f','#131018','#db9b57','#ae9a7a','#7f1727'];
-        for (const f of fragments) {
-          const travel = (1 - Math.exp(-t * f.drag * 2.5)) * s * f.speed;
-          const xx = x + Math.cos(f.angle) * travel;
-          const yy = y + Math.sin(f.angle) * travel + t * t * s * .07;
-          const size = f.size * (1 - q * .45);
-          p.save(); p.translate(Math.round(xx), Math.round(yy)); p.rotate(f.phase + t * f.spin);
-          p.fillStyle = palette[f.color]; p.fillRect(-size * .5, -size, size, size * 2);
-          if (f.color === 1 || f.color === 7) { p.fillStyle = '#191019'; p.fillRect(-size * .5, 0, size, size * .5); }
-          p.restore();
-        }
-        p.globalAlpha = clamp(t * 4) * .37;
-        for (const c of cracks) {
-          const r = Math.min(pw, ph) * c.r;
-          const mx = x + Math.cos(c.a + c.kink) * r * .45, my = y + Math.sin(c.a + c.kink) * r * .45;
-          const ex = x + Math.cos(c.a) * r, ey = y + Math.sin(c.a) * r;
-          p.beginPath(); p.moveTo(x, y); p.lineTo(mx, my); p.lineTo(ex, ey);
-          p.strokeStyle = '#a86360'; p.lineWidth = .65; p.stroke();
-          line(p, mx, my, mx + Math.cos(c.a + .5) * r * .30, my + Math.sin(c.a + .5) * r * .30, '#6d3e45', .55);
-        }
-        p.globalAlpha = 1;
+      p.fillStyle='#bd1b351f';p.fillRect(Math.round(x-r*.5),Math.round(y-r*.35),Math.max(1,r*.7),1);
+      for(let i=0;i<5;i++){
+        const a=rand()*TAU,d=r*(1.1+rand()*1.5);p.fillStyle=shade>.5?'#b51230':'#740c25';
+        p.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d),1+(rand()*2|0),1);
       }
-      stains.forEach((v, i) => {
-        if (t < v.time) return;
-        const a = t - v.time, grow = quiet ? ease(a / .8) : out(a / .10);
-        const xx = v.x * pw, yy = v.y * ph, r = s * v.r * grow;
-        stain(xx, yy, r, v.shade, i);
-        if (a > .28) {
-          const len = Math.min(v.length * ph, (a - .28) * ph * .055);
-          p.fillStyle = v.shade > .5 ? '#5d1021' : '#3a0b1c';
-          p.fillRect(Math.round(xx), Math.round(yy), Math.max(1, Math.round(r * .17)), Math.round(len));
-          p.fillRect(Math.round(xx - r * .07), Math.round(yy + len), Math.max(1, Math.round(r * .22)), Math.max(1, Math.round(r * .28)));
+    }
+    function crackedGlass(age,time,quiet=false){
+      captureGlass();const elapsed=Math.max(0,age-NORMAL.impact),growth=quiet?ease(elapsed/.8):out(elapsed/.18);
+      const shake=quiet?0:Math.exp(-elapsed*9)*Math.min(pw,ph)*.024;
+      p.save();p.translate(Math.round(Math.sin(elapsed*94)*shake),Math.round(Math.cos(elapsed*83)*shake*.7));
+      p.drawImage(glassFrame,0,0);
+      // Each fractured facet refracts the same face; the impact does not replace
+      // the screen with a generic particle overlay.
+      for(const piece of shards){
+        if(piece.level>growth*3.1)continue;
+        p.save();shardPath(piece);p.clip();
+        p.drawImage(glassFrame,Math.round(piece.refraction*growth),Math.round(piece.refraction*.45*growth));
+        p.fillStyle=piece.tint>.72?'#8f122317':'#d7c8c20a';p.fillRect(0,0,pw,ph);p.restore();
+        shardPath(piece);p.strokeStyle='#030106';p.lineWidth=1.5;p.stroke();
+        shardPath(piece);p.strokeStyle=piece.tint>.55?'#b98d91bb':'#dabbb77a';p.lineWidth=.43;p.stroke();
+        // Fine branching scratches extend from the large ruptures.
+        if(piece.level===1||piece.level===2){
+          const v=piece.points[1],w=piece.points[2];
+          line(p,v.x,v.y,lerp(v.x,w.x,.46)+piece.refraction*2,lerp(v.y,w.y,.46)+2,'#dab8be59',.35);
+        }
+      }
+      const s=Math.min(pw,ph),cx=pw*.5,cy=ph*.46;
+      if(elapsed<.24&&!quiet){
+        const r=s*(.008+elapsed*.18);p.strokeStyle=`rgba(235,179,174,${(1-elapsed/.24)*.75})`;p.lineWidth=1;
+        p.beginPath();p.ellipse(cx,cy,r,r*.75,0,0,TAU);p.stroke();
+      }
+      blood.forEach(v=>{
+        const grow=clamp((elapsed-v.start)/1.5);if(grow<=0)return;
+        const x=v.x*pw,y=v.y*ph,r=s*v.r*ease(grow);
+        stain(x,y,r,v.shade,v.seed);
+        if(grow>.35){
+          const len=ph*v.length*ease((grow-.35)/.65),width=Math.max(1,r*.16);
+          p.fillStyle=v.shade>.5?'#8b0b27':'#510819';p.fillRect(Math.round(x),Math.round(y),Math.ceil(width),Math.round(len));
+          p.fillStyle='#bd183d66';p.fillRect(Math.round(x),Math.round(y),1,Math.round(len*.8));
+          ellipse(p,Math.round(x+width/2),Math.round(y+len),Math.max(.7,width*.8),Math.max(1,width*1.3),'#a30c2c');
         }
       });
-      film(time, .3);
+      p.restore();
     }
-    function reducedScene(age, time) {
-      background(time * .15, .55);
-      if (age < .4) return;
-      if (age < 2.6) {
-        const source = age < 1.8 ? covered : reveal;
-        imageClown(source, characterBox(.92), Math.min(1, (age - .4) / .5));
-      } else if (age < 3.65) {
-        bombScene(NORMAL.slam, time * .15, true);
-      } else {
-        // In reduced motion the last frame gently becomes a stained dark curtain.
-        explosion(NORMAL.blast + (age - 3.65), time * .15, true);
+    function captureBroken(){
+      if(brokenCaptured)return;
+      crackedGlass(NORMAL.fall,0,true);broken.drawImage(pixel,0,0);brokenCaptured=true;
+    }
+    function fallingGlass(age,time){
+      captureBroken();const elapsed=Math.max(0,age-NORMAL.fall);
+      p.fillStyle='#030004';p.fillRect(0,0,pw,ph);
+      const haze=p.createRadialGradient(pw*.5,ph*.88,0,pw*.5,ph*.88,Math.max(pw,ph)*.8);
+      haze.addColorStop(0,`rgba(79,2,17,${.35*Math.max(0,1-elapsed/2.5)})`);haze.addColorStop(1,'#00000000');
+      p.fillStyle=haze;p.fillRect(0,0,pw,ph);
+      // The pane holds for 2.5 seconds after impact, then its actual face-bearing
+      // polygons detach and fall under gravity, with blood carried on each facet.
+      for(const piece of shards){
+        const t=Math.max(0,elapsed-piece.delay),x=piece.x+piece.vx*t,y=piece.y+piece.vy*t+ph*.47*t*t;
+        if(y>ph*1.7)continue;
+        const spin=piece.spin*t,scale=Math.max(.16,Math.abs(Math.cos(piece.tilt*t)));
+        p.save();p.translate(Math.round(x),Math.round(y));p.rotate(spin);p.scale(scale,1);
+        shardPath(piece,-piece.x,-piece.y);p.save();p.clip();p.drawImage(brokenFrame,-piece.x,-piece.y);
+        p.fillStyle=`rgba(119,7,30,${Math.min(.26,t*.11)})`;p.fillRect(-pw,-ph,pw*2,ph*2);p.restore();
+        shardPath(piece,-piece.x,-piece.y);p.strokeStyle=piece.tint>.5?'#d69a9fa8':'#5f142ba8';p.lineWidth=.65;p.stroke();
+        p.restore();
       }
-      if (age > 4.35) { p.fillStyle = `rgba(1,0,3,${ease((age - 4.35) / .85)})`; p.fillRect(0, 0, pw, ph); }
+      for(const d of droplets){
+        const t=Math.max(0,elapsed-d.delay);if(!t)continue;
+        const x=(d.x+d.vx*t)*pw,y=(d.y+d.vy*t+.62*t*t)*ph;
+        if(y>ph+20)continue;p.fillStyle=d.shade>.55?'#b71137':'#740b25';
+        p.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.ceil(d.r)),Math.ceil(d.r*2.5+t*4));
+        p.fillStyle='#dd31563c';p.fillRect(Math.round(x),Math.round(y),1,Math.ceil(d.r));
+      }
+      film(time,.25*Math.max(0,1-elapsed/2.3));
+    }
+    function reducedScene(age,time){
+      background(time*.10,.42);
+      if(age<QUIET.black)return;
+      if(age<QUIET.ritual){
+        const source=age<6.45?covered:reveal;
+        imageClown(source,characterBox(.92),ease((age-QUIET.black)/.6));
+      }else if(age<QUIET.impact){
+        imageClown(reveal,characterBox(.92),1-ease((age-QUIET.ritual)/.8));
+      }else{
+        crackedGlass(NORMAL.impact+(age-QUIET.impact)*1.3,time,true);
+        const fade=ease((age-QUIET.fall)/(QUIET.end-QUIET.fall));
+        p.fillStyle=`rgba(0,0,0,${fade})`;p.fillRect(0,0,pw,ph);
+      }
     }
     function palette() {
       if (!pixelReadable) return;
@@ -503,50 +403,49 @@
         p.putImageData(image, 0, 0);
       } catch (_) { pixelReadable = false; /* Nearest-neighbour rasterisation still works. */ }
     }
-    function draw({age = 0, time = age} = {}) {
-      if (disposed || !main || !p) return;
-      if (!preparePromise) prepare();
-      currentAge = Math.max(0, age); cue(currentAge); syncVideo(currentAge);
-      p.setTransform(1, 0, 0, 1, 0, 0); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over';
-      if (reduced) {
-        phase = currentAge < .4 ? 'black' : currentAge < 1.8 ? 'ritual' : currentAge < 2.6 ? 'reveal' : currentAge < 3.65 ? 'bomb' : 'dissolve';
-        reducedScene(currentAge, time);
-      } else {
-        background(time, currentAge > NORMAL.retreat && currentAge < NORMAL.lunge ? .10 : 1);
-        if (currentAge < NORMAL.black) phase = 'black';
-        else if (currentAge < NORMAL.ritual) { phase = 'ritual'; ritual(currentAge, time); }
-        else if (currentAge < NORMAL.retreat) { phase = 'retreat'; retreat(currentAge, time); }
-        else if (currentAge < NORMAL.lunge) { phase = 'blackout'; p.fillStyle = '#010002'; p.fillRect(0, 0, pw, ph); }
-        else if (currentAge < NORMAL.lift) { phase = 'lunge'; lunge(currentAge, time); }
-        else if (currentAge < NORMAL.blast) { phase = currentAge < NORMAL.slam ? 'bomb-lift' : 'bomb-slam'; bombScene(currentAge, time); }
-        else {
-          phase = currentAge < NORMAL.dissolve ? 'blast' : 'dissolve'; explosion(currentAge, time);
-          if (currentAge >= NORMAL.dissolve) {
-            p.fillStyle = `rgba(2,0,4,${ease((currentAge - NORMAL.dissolve) / (NORMAL.end - NORMAL.dissolve))})`;
-            p.fillRect(0, 0, pw, ph);
-          }
+    function draw({age=0,time=age}={}){
+      if(disposed||!main||!p)return;
+      if(!preparePromise)prepare();
+      currentAge=Math.max(0,age);cue(currentAge);syncVideo(currentAge);
+      const interval=reduced?QUIET:NORMAL;
+      mediaTime=!suspended&&!hidden&&currentAge>=interval.black&&currentAge<interval.ritual?currentAge-interval.black:null;
+      try{onMediaTime(mediaTime);}catch(_){/* Optional audio cannot block the visual journey. */}
+      p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';
+      if(reduced){
+        phase=currentAge<QUIET.black?'black':currentAge<QUIET.ritual?'ritual':currentAge<QUIET.impact?'retreat':currentAge<QUIET.fall?'cracked':'dissolve';
+        reducedScene(currentAge,time);
+      }else{
+        background(time,currentAge>NORMAL.retreat&&currentAge<NORMAL.lunge?.10:1);
+        if(currentAge<NORMAL.black)phase='black';
+        else if(currentAge<NORMAL.ritual){phase='ritual';ritual(currentAge,time);}
+        else if(currentAge<NORMAL.retreat){phase='retreat';retreat(currentAge,time);}
+        else if(currentAge<NORMAL.lunge){phase='blackout';p.fillStyle='#000';p.fillRect(0,0,pw,ph);}
+        else if(currentAge<NORMAL.impact){phase='lunge';lunge(currentAge,time);}
+        else if(currentAge<NORMAL.fall){phase='cracked';crackedGlass(currentAge,time);}
+        else{
+          phase=currentAge<NORMAL.dissolve?'shards':'dissolve';fallingGlass(currentAge,time);
+          if(currentAge>=NORMAL.dissolve){p.fillStyle=`rgba(0,0,0,${ease((currentAge-NORMAL.dissolve)/(NORMAL.end-NORMAL.dissolve))})`;p.fillRect(0,0,pw,ph);}
         }
       }
       palette();
-      main.setTransform(1, 0, 0, 1, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
-      main.imageSmoothingEnabled = false; main.clearRect(0, 0, canvas.width, canvas.height);
-      main.drawImage(pixel, 0, 0, canvas.width, canvas.height);
+      main.setTransform(1,0,0,1,0,0);main.globalAlpha=1;main.globalCompositeOperation='source-over';
+      main.imageSmoothingEnabled=false;main.clearRect(0,0,canvas.width,canvas.height);main.drawImage(pixel,0,0,canvas.width,canvas.height);
     }
     function destroy() {
-      if (disposed) return; disposed = true; video.pause();
+      if(disposed)return;disposed=true;video.pause();try{onMediaTime(null);}catch(_){}
       document.removeEventListener('visibilitychange', visibility);
       for (const cancel of [...cleanups]) cancel(); cleanups.clear();
       video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');
-      pixel.width = pixel.height = heldFrame.width = heldFrame.height = 1;
+      pixel.width=pixel.height=heldFrame.width=heldFrame.height=glassFrame.width=glassFrame.height=brokenFrame.width=brokenFrame.height=1;shards=[];
     }
     resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
     return {
       prepare, resize, draw, destroy,
-      suspend: () => { suspended = true; video.pause(); },
+      suspend:()=>{suspended=true;video.pause();try{onMediaTime(null);}catch(_){}},
       resume: () => { suspended = false; },
-      duration: reduced ? 5.2 : NORMAL.end,
+      duration:reduced?QUIET.end:NORMAL.end,
       state: () => ({phase, age: currentAge, prepared, disposed, videoReady: video.readyState >= 2,
-        videoFailed, videoPlaying: !video.paused, videoTime: video.currentTime, liveFrame, suspended,
+        videoFailed,videoPlaying:!video.paused,videoTime:video.currentTime,liveFrame,suspended,mediaTime,shards:shards.length,
         fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired]})
     };
   };
