@@ -123,7 +123,7 @@ window.createFarlandLanguageGate=function languageGateFactory(opts){
         softShadow(x,y+hh*.57,ww*.59,13,.13*e);slab(x,y,ww,hh,(i-2.5)*arc*.105,1,mix(w*.022,7,e));label(i,x,y,ww,hh,smooth((local-.50)/.36));
       }
     }
-    const propLength=Math.min(W*.31,w*.92,270),restX=cx-w*.5-propLength*.46-Math.max(5,W*.011),restY=cy-h*.05;
+    const margin=Math.max(5,W*.011),propLength=Math.min(W*.31,w*.92,270,Math.max(32,(cx-w*.5-margin)*.94)),restX=cx-w*.5-propLength*.46-margin,restY=cy-h*.05;
     if(age>=times.enter&&age<times.break+.73){
       const inP=clamp((age-times.enter)/.55),outP=smooth((age-times.break-.16)/.55);
       const x=mix(-propLength,restX,ease(inP))-outP*(restX+propLength),spin=smooth((age-(times.enter+.04))/(times.spinEnd-times.enter-.04))*TAU;

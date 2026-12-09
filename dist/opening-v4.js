@@ -170,7 +170,7 @@ function shadow(x,y,rx,ry,opacity){if(opacity<=0)return;ctx.save();ctx.translate
 function cubeAngle(sc){return finalAngle.map((v,j)=>v+(sc-1)*(j===0?.17:j===1?-.13:0));}
 function cubeBounds(s,angle){const points=V.map(v=>project(rot(v.map(n=>n*s*.5),angle),0,0));return {min:Math.min(...points.map(v=>v[0])),max:Math.max(...points.map(v=>v[0]))};}
 function geometry(){const cols=W<620?4:8,rows=8/cols,s=Math.min(99,W*.87/(cols*1.59),H*(rows===2?.115:.135)),base=cubeBounds(s,finalAngle),step=Math.max(s*1.59,base.max-base.min+s*.12);return {s,step,cols,rows,base,large:Math.min(M*.29,W*.48,263),cx:W/2,cy:H*.49};}
-function finalPos(i,g){return [(i%g.cols-(g.cols-1)/2)*g.step,((g.rows-1)/2-Math.floor(i/g.cols))*g.s*1.91,0];}
+function finalPos(i,g){return [(i%g.cols-(g.cols-1)/2)*g.step,((g.rows-1)/2-Math.floor(i/g.cols))*g.s*2.25,0];}
 function packedPositions(g){const result=[];const baseWidth=g.base.max-g.base.min,mid=(g.base.max+g.base.min)/2,gap=Math.max(g.s*.10,g.step-baseWidth);
  for(let row=0;row<g.rows;row++){const ids=Array.from({length:g.cols},(_,j)=>row*g.cols+j),bounds=ids.map(i=>cubeBounds(g.s*hoverScale[i],cubeAngle(hoverScale[i]))),widths=bounds.map(b=>b.max-b.min);const total=widths.reduce((a,b)=>a+b,0)+gap*(g.cols-1);let cursor=-total/2+mid;ids.forEach((i,j)=>{result[i]=[cursor-bounds[j].min,finalPos(i,g)[1],0];cursor+=widths[j]+gap;});}return result;}
 function assembled(i,side,angles,center=[0,0,0],spread=1){const q=[(i%2?1:-1)*side*.25,(i&2?1:-1)*side*.25,(i&4?1:-1)*side*.25];return rot(q.map(x=>x*spread),angles).map((x,j)=>x+center[j]);}
