@@ -1,34 +1,40 @@
 FARLAND — RED THEME AUDIO CREDITS
 
-Recorded jump-scare laugh
-------------------------
-File used by this site: red-evil-laugh.mp3
+Current jump-scare recording
+---------------------------
+File used by this site: red-jumpscare.mp3
+Source: file supplied by the site owner for use at the clown impact.
+Supplied filename: freesound_community-cringe-scare-47561.mp3
+Supplied file format: MP3, 24 kHz stereo, 11.088 seconds, 221,760 bytes.
+
+The deployed MP3 is a byte-for-byte copy of the owner's upload. It has not been
+re-encoded, pitch-shifted, sped up, or mixed with the preceding laugh. No creator,
+source website, or public license is inferred from the uploaded filename.
+
+Playback begins at source time 0.035s to align the first strong transient with
+the screen impact. The following 7.8 seconds preserve the main sound and its
+audible decay; the remaining trailer is near silence. A 0.35-second ending fade
+and the site's volume/peak controls are applied at playback. Reduced-motion
+mode preserves the same duration at a quieter level.
+
+SHA-256 of both the owner's upload and red-jumpscare.mp3:
+582e9d2eba3fe953249c92ea82a61f761cfbc150e50da4c043a1ac876a785870
+
+The separate red-clown-voice.m4a performance soundtrack comes from the owner's
+supplied clown video and continues during that performance. Other music and
+impact/foley effects are generated locally by the site's audio code.
+
+Legacy sound asset — retained, not used by the current red theme
+--------------------------------------------------------------
+File: red-evil-laugh.mp3
 Source title: Taunting Evil Laughter
 Creator: amauri8BIT / Super Amauri
 Creator's website: https://doublerareworld.com/
 Original sound page: https://freesound.org/people/amauri8BIT/sounds/786073/
-Public high-quality source recording:
+Public high-quality source:
 https://cdn.freesound.org/previews/786/786073_11123204-hq.mp3
-
 License: Creative Commons CC0 1.0 Universal / Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
-License checked on the original sound page: 2026-12-09
-
-The creator identifies the recording as a pitch-deepened evil laugh. The
-original sound page explicitly marks it Creative Commons 0 and permits copying,
-modification, distribution, and performance, including commercial use.
-Attribution is optional under CC0; this credit is retained voluntarily.
-No endorsement by the creator is implied.
-
-Site edit: excerpt from 0.25s to 3.85s, leading silence removed, 55 Hz high-pass,
-loudness normalized (decoded result: -19.4 LUFS, -2.5 dBTP), short click-free
-fades, and MP3 encoding at 128 kb/s / 44.1 kHz stereo. The recording
-retains its original pitch and speed. Reduced-motion mode uses a quieter
-2.7-second excerpt with a soft ending. No synthesized laugh is layered over it.
-
-SHA-256 of downloaded high-quality source MP3:
-bb54cab735457c5fc3fa74334d533ac14acb72280bfe81f02e27c3144aa02dd6
-
-The separate red-clown-voice.m4a performance soundtrack comes from the owner's
-supplied clown video. It has not been replaced by this sound effect. Other
-score and impact/foley effects are generated locally by the site's audio code.
+License checked on the original sound page: 2026-12-09.
+This voluntary credit applies only to the legacy file, not to the new upload.
+No endorsement by its creator is implied.

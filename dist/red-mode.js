@@ -105,6 +105,14 @@
       error:'이 브라우저에서 도전을 실행할 수 없습니다. 사이트에는 입장할 수 있습니다.', lockLabel:'열린 자물쇠'
     }
   };
+  const handHints={
+    fa:'دستت را حرکت بده. نگاهش دست تو را دنبال می‌کند.',
+    en:'Move your hand. Its gaze follows your hand.',
+    ja:'手を動かして。視線があなたの手を追っている。',
+    ru:'Двигай рукой. Его взгляд следит за твоей рукой.',
+    es:'Mueve la mano. Su mirada sigue tu mano.',
+    ko:'손을 움직여 보세요. 시선이 손을 따라갑니다.'
+  };
   const guide=window.FarlandRedGestures;
   const patterns=guide?.patterns || [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
   const palm = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31c-2-3-5-7-6-10-1-3 2-4 4-1l2 3V9c0-3 4-3 4 0v9V5c0-3 4-3 4 0v13V7c0-3 4-3 4 0v12V11c0-3 4-3 4 0v12c0 4-2 7-4 9Z"/></svg>';
@@ -128,7 +136,7 @@
     let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
     let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
     let tracker, snapshot, cameraRequest=0, cutSound=0, peelSound=0, eyeShown=false, cameraGuard=null;
-    const pointer={x:.4,y:.5,active:false}, timers=new Set(), listeners=[];
+    const pointer={x:.4,y:.5,active:false}, handGaze={x:.5,y:.5,seenAt:-1e9}, timers=new Set(), listeners=[];
     const layer=document.createElement('div');layer.className='red-experience';layer.lang=lang;layer.dir=lang==='fa'?'rtl':'ltr';
     layer.innerHTML=`
       <canvas class="red-stage" aria-hidden="true" hidden></canvas>
@@ -247,9 +255,19 @@
       videoFrame.hidden=mode!=='camera';$('.red-manual-controls').hidden=mode==='camera'||mode==='loading';
       $('.red-input-hint').textContent=mode==='camera'?c.tracking:mode==='loading'?c.requesting:c.manualHint;
       const switcher=$('[data-red-mode]');switcher.textContent=mode==='camera'||mode==='loading'?c.switch:c.retry;
+      $('.red-eye-heading>p:last-child').textContent=mode==='camera'||mode==='loading'?(handHints[lang]||handHints.en):c.eyeHint;
       layer.dataset.input=mode;root.dataset.redInput=mode;
     }
-    function stopCamera(){cameraRequest++;tracker?.stop();video.srcObject?.getTracks?.().forEach(track=>track.stop());video.srcObject=null;handCtx?.clearRect(0,0,256,192);}
+    function stopCamera(){cameraRequest++;handGaze.seenAt=-1e9;tracker?.stop();video.srcObject?.getTracks?.().forEach(track=>track.stop());video.srcObject=null;handCtx?.clearRect(0,0,256,192);}
+    function gazeTarget(now){
+      if(mode!=='camera'&&mode!=='loading')return pointer;
+      const bounds=visual?.eyeBounds?.()||{x:.39,y:.49,rx:.30,ry:.18};
+      // The preview is mirrored. Track its palm rather than a fingertip, so
+      // changing poses does not send the pupil jumping between fingers.
+      const tracked=mode==='camera'&&now-handGaze.seenAt<420;
+      const x=tracked?handGaze.x:.5,y=tracked?handGaze.y:.5;
+      return {x:bounds.x+(x-.5)*bounds.rx*2,y:bounds.y+(y-.5)*bounds.ry*4,active:true};
+    }
     function startManual(message){
       if(dead||phase!=='eye')return;
       mode='manual';stopCamera();setAccepting(true);updateInput();paintPattern();say(message||'',1700);
@@ -276,11 +294,17 @@
       if(state==='no-hand')$('.red-input-hint').textContent=c.noHand;
     }
     function drawHand(points,details={}){
+      if(dead||phase!=='eye'||(mode!=='camera'&&mode!=='loading'))return;
       $('.red-hold-meter i').style.transform='scaleX('+clamp(details.progress||0)+')';
       $('.red-pose-label').textContent=details.pose?c[details.pose]||'':'';
-      if(!handCtx)return;handCtx.clearRect(0,0,256,192);if(!points||mode!=='camera')return;
+      handCtx?.clearRect(0,0,256,192);if(!points)return;
       const hand=Array.isArray(points[0])?points[0]:points;
-      if(!hand[0]||!Number.isFinite(hand[0].x))return;
+      const palm=[0,5,9,13,17].map(id=>hand[id]);
+      if(palm.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return;
+      handGaze.x=1-clamp(palm.reduce((sum,p)=>sum+p.x,0)/palm.length);
+      handGaze.y=clamp(palm.reduce((sum,p)=>sum+p.y,0)/palm.length);
+      handGaze.seenAt=performance.now();
+      if(!handCtx||mode!=='camera')return;
       handCtx.strokeStyle='#e6d2b9';handCtx.fillStyle='#e54458';handCtx.lineWidth=1.5;
       for(const path of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]]){
         handCtx.beginPath();path.forEach((id,i)=>{const p=hand[id];if(p)handCtx[i?'lineTo':'moveTo'](p.x*256,p.y*192);});handCtx.stroke();
@@ -292,7 +316,12 @@
       stopCamera();mode='loading';cameraGuard=null;setAccepting(false);updateInput();paintPattern();say(c.requesting);
       const request=++cameraRequest;let reason='unavailable';
       if(!window.createFarlandHandTracker){startManual(c.unavailable);return;}
-      tracker=window.createFarlandHandTracker({video,onGesture:pose=>{if(pose===cameraGuard)return;cameraGuard=null;gesture(pose);},onLandmarks:drawHand,onStatus:info=>{if(info.state==='error')reason=info.reason||'unavailable';cameraStatus(info);}});
+      const currentRequest=()=>!dead&&request===cameraRequest&&phase==='eye';
+      tracker=window.createFarlandHandTracker({video,
+        onGesture:pose=>{if(!currentRequest()||pose===cameraGuard)return;cameraGuard=null;gesture(pose);},
+        onLandmarks:(points,details)=>{if(currentRequest())drawHand(points,details);},
+        onStatus:info=>{if(!currentRequest())return;if(info.state==='error')reason=info.reason||'unavailable';cameraStatus(info);}
+      });
       try {
         const ok=await tracker.start();
         if(dead||request!==cameraRequest||phase!=='eye')return;
@@ -347,7 +376,7 @@
         const anger=stage>=patterns.length?1:(stage+(step/(patterns[stage]?.length||1))*.72)/patterns.length;
         try {
           if(phase==='finale')finale?.draw({age:(now-phaseAt)/1000,time:(now-born)/1000});
-          else visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer,anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound});
+          else visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer:gazeTarget(now),anger,hit:clamp(1-(now-hitAt)/600),snapshot,cuts:cutSound});
         }
         catch (_) {
           if(phase==='finale'){finale?.destroy();finale=null;onExit?.();return;}
