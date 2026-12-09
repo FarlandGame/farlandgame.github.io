@@ -101,7 +101,6 @@
     let watcherBackground='#fe0000',watcherStart=-1,watcherFrames=0,watcherDone=false,watcherActive=false;
     const fired = new Set(), cleanups = new Set();
     const sourceDetails=new Map();
-    const sourceTone=Float32Array.from({length:256},(_,l)=>l*(1.11-.08*l/255)+Math.sin(Math.PI*l/255)*2);
 
     function loadImage(image, url) {
       return new Promise(resolve => {
@@ -303,7 +302,8 @@
     function detailedSource(source){
       let cache=sourceDetails.get(source);
       if(!cache){
-        const image=surface(),guide=surface();cache={image,context:image.getContext('2d',{alpha:true,willReadFrequently:true}),
+        const image=surface(),guide=surface(),sprite=surface();cache={image,context:image.getContext('2d',{alpha:true,willReadFrequently:true}),
+          sprite,spriteContext:sprite.getContext('2d',{alpha:true}),spriteKey:null,
           guide,guideContext:guide.getContext('2d',{alpha:true,willReadFrequently:true}),key:null,raw:null,mask:null,temp:null,closed:null,
           support:null,core:null,distance:null,outside:null,queue:null,failed:false,transparent:0};sourceDetails.set(source,cache);
       }
@@ -366,11 +366,23 @@
           // that exit into the stage rather than exposing a flat rectangular cutoff.
           alpha*=1-ease((y/height-.86)/.14);
           d[i+3]=Math.round(alpha*255);if(alpha===0){d[i]=d[i+1]=d[i+2]=0;transparent++;continue;}
-          const lum=(raw[i]*54+raw[i+1]*183+raw[i+2]*19)>>8,tone=sourceTone[lum];
-          d[i]=tone+(raw[i]-lum)*.89;d[i+1]=tone+(raw[i+1]-lum)*.89;d[i+2]=tone+(raw[i+2]-lum)*.89;
+          // Keep the supplied movie's RGB unchanged. Only its background is keyed;
+          // pixelation below supplies the requested low-quality treatment.
         }
         c.putImageData(frame,0,0);cache.key=key;cache.transparent=transparent;return cache.image;
       }catch(_){cache.failed=true;return source;}
+    }
+    function pixelatedSource(source){
+      const image=detailedSource(source),cache=sourceDetails.get(source);
+      if(!cache||cache.failed||image===source)return image;
+      if(cache.spriteKey===cache.key)return cache.sprite;
+      // Remove the background before reducing resolution, so dark costume details
+      // are not mistaken for background and the original motion stays intact.
+      const width=96,height=Math.round(width*image.height/image.width),c=cache.spriteContext;
+      if(cache.sprite.width!==width||cache.sprite.height!==height){cache.sprite.width=width;cache.sprite.height=height;}
+      c.clearRect(0,0,width,height);c.imageSmoothingEnabled=false;
+      c.drawImage(image,0,0,width,height);cache.spriteKey=cache.key;
+      return cache.sprite;
     }
     function imageClown(source, box, alpha = 1) {
       p.save(); p.globalAlpha = clamp(alpha);
@@ -379,7 +391,8 @@
           // This is a true alpha cutout. Source-over keeps the clown's internal
           // blacks solid and leaves the surrounding stage entirely untouched.
           p.globalCompositeOperation = 'source-over';
-          p.drawImage(detailedSource(source), Math.round(box.x), Math.round(box.y), Math.round(box.w), Math.round(box.h));
+          p.imageSmoothingEnabled=false;
+          p.drawImage(pixelatedSource(source), Math.round(box.x), Math.round(box.y), Math.round(box.w), Math.round(box.h));
         } else { fallbackUsed = true; emergencyClown(box, source === reveal); }
       } catch (_) { fallbackUsed = true; emergencyClown(box, source === reveal); }
       p.restore();
@@ -693,7 +706,7 @@
       for (const cancel of [...cleanups]) cancel(); cleanups.clear();
       video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');watcher.removeAttribute('src');watcherDone=true;watcherActive=false;
       pixel.width=pixel.height=heldFrame.width=heldFrame.height=glassFrame.width=glassFrame.height=brokenFrame.width=brokenFrame.height=pressureFrame.width=pressureFrame.height=1;shards=[];fractureRays=[];glassPixels=pressurePixels=radialField=null;
-      for(const cache of sourceDetails.values()){cache.image.width=cache.image.height=cache.guide.width=cache.guide.height=1;cache.raw=cache.mask=cache.temp=cache.closed=cache.core=cache.support=cache.distance=cache.outside=cache.queue=null;}sourceDetails.clear();
+      for(const cache of sourceDetails.values()){cache.image.width=cache.image.height=cache.guide.width=cache.guide.height=cache.sprite.width=cache.sprite.height=1;cache.raw=cache.mask=cache.temp=cache.closed=cache.core=cache.support=cache.distance=cache.outside=cache.queue=null;}sourceDetails.clear();
     }
     resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
     return {
@@ -705,6 +718,7 @@
         videoFailed,videoPlaying:!video.paused,videoTime:video.currentTime,liveFrame,suspended,mediaTime,shards:shards.length,
         fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired],
         cutout:{method:'contour-supported-alpha',sources:sourceDetails.size,transparentPixels:[...sourceDetails.values()].reduce((n,c)=>n+c.transparent,0)},
+        sourceTreatment:{mode:'original-video-pixelated',spriteWidth:96,backgroundRemoved:true},
         watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive}})
     };
   };
