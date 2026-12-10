@@ -53,8 +53,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/portfolio-images"
           "$RUNNER_TEMP/portfolio-images/bin/pip" install --disable-pip-version-check 'Pillow==12.3.0'
           "$RUNNER_TEMP/portfolio-images/bin/python" tools/build-archive-images.py
-      - name: Exercise catalogue ingestion
-        run: node --test tools/sync-works.test.mjs
+      - name: Exercise catalogue ingestion and media playback
+        run: node --test tools/sync-works.test.mjs tools/red-finale.test.mjs
       - name: Build accessible project pages
         run: |
           node tools/build-project-pages.mjs

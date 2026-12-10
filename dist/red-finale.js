@@ -7,7 +7,7 @@
   'use strict';
 
   const SCRIPT_URL = document.currentScript?.src || new URL('red-finale.js', document.baseURI).href;
-  const asset=name=>new URL(`assets/${name}?v=18.0`,SCRIPT_URL).href;
+  const asset=name=>new URL(`assets/${name}?v=19.0`,SCRIPT_URL).href;
   const TAU = Math.PI * 2;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, q) => a + (b - a) * q;
@@ -66,11 +66,24 @@
     let shards=[],fractureRays=[],glassCaptured=false,brokenCaptured=false,glassPixels=null,pressurePixels=null,radialField=null;
     let W = 1, H = 1, pw = 1, ph = 1, dpr = 1, disposed = false, prepared = false;
     let preparePromise, videoFailed = false, playPending = false, started = false, hidden = document.hidden, suspended = false;
-    let held = false, lastSeek = -10, phase = 'idle', currentAge = 0, fallbackUsed = false;
+    let held = false, phase = 'idle', currentAge = 0, fallbackUsed = false;
+    let completed=false,playbackStatus='idle',playbackError=null,playBlocked=false,playGeneration=0;
+    let lastWallAge=null,wallAge=0,performanceActive=false,performanceEnded=false,tailElapsed=0;
+    let lastVideoTime=0,lastProgressAt=0,waitingSeconds=0;
     let pixelReadable=true,liveFrame=false,mediaTime=null;
     let watcherBackground='#fe0000',watcherStart=-1,watcherFrames=0,watcherDone=false,watcherActive=false;
     const fired = new Set(), cleanups = new Set();
     const sourceFrames=new Map();
+
+    function mediaFailure() {
+      if(disposed)return;
+      videoFailed=true;playPending=false;playbackStatus='error';
+      playbackError=`media-${video.error?.code||'unavailable'}`;
+      video.pause();try{onMediaTime(null);}catch(_){}
+    }
+    // Keep observing errors after preloading has timed out. A slow connection may
+    // fail much later, while the owner is already inside the eye challenge.
+    video.addEventListener('error',mediaFailure);
 
     function loadImage(image, url) {
       return new Promise(resolve => {
@@ -95,7 +108,7 @@
           cleanups.delete(cancel); resolve(ok);
         };
         const ready = () => finish(video.readyState >= 2);
-        const fail = () => { videoFailed = true; finish(false); };
+        const fail = () => finish(false);
         const cancel = () => finish(false);
         const timer = setTimeout(() => finish(video.readyState >= 2), 6500);
         cleanups.add(cancel); video.addEventListener('loadeddata', ready); video.addEventListener('error', fail);
@@ -122,33 +135,90 @@
     }
     function visibility() {
       hidden = document.hidden;
+      lastWallAge=null;
       if (hidden) { video.pause(); try { onMediaTime(null); } catch (_) {} }
-      // The owner's phase clock pauses while hidden. The next draw re-syncs the muted
-      // clip to that clock; media events cannot advance the experience or navigate.
     }
     document.addEventListener('visibilitychange', visibility);
 
-    function syncVideo(age) {
-      if (disposed || hidden || suspended || reduced || age < NORMAL.black || age >= NORMAL.ritual || videoFailed) {
-        if (!video.paused) video.pause(); return;
+    function requestPlay() {
+      if(disposed||hidden||suspended||reduced||videoFailed||playBlocked||performanceEnded||playPending||video.ended)return;
+      const generation=playGeneration;
+      playPending=true;lastProgressAt=wallAge;
+      let attempt;
+      try{attempt=video.play();}catch(error){attempt=Promise.reject(error);}
+      Promise.resolve(attempt).then(()=>{
+        if(disposed||generation!==playGeneration)return;
+        playPending=false;started=true;
+        if(hidden||suspended||performanceEnded)video.pause();
+      }).catch(error=>{
+        if(disposed||generation!==playGeneration)return;
+        playPending=false;
+        if(hidden||suspended)return;
+        playbackError=error?.name||'playback-failed';
+        playBlocked=playbackError==='NotAllowedError';
+        videoFailed=!playBlocked;playbackStatus=playBlocked?'blocked':'error';
+        try{onMediaTime(null);}catch(_){}
+      });
+    }
+    function holdLastFrame() {
+      if(video.readyState<2)return;
+      try{
+        hold.drawImage(video,0,0,heldFrame.width,heldFrame.height);held=true;
+        const cached=sourceFrames.get(heldFrame);if(cached)cached.key=null;
+      }catch(_){/* The latest decoded video frame remains available. */}
+    }
+    function advanceClock(age) {
+      wallAge=Math.max(0,age);
+      const delta=lastWallAge===null?0:Math.max(0,wallAge-lastWallAge);lastWallAge=wallAge;
+      mediaTime=null;
+      if(hidden||suspended){playbackStatus='paused';return;}
+      if(reduced){
+        currentAge=wallAge;completed=currentAge>=QUIET.end;playbackStatus=completed?'complete':'reduced';
+        if(currentAge>=QUIET.black&&currentAge<QUIET.ritual)mediaTime=currentAge-QUIET.black;
+        return;
       }
-      if (video.readyState < 2) { fallbackUsed = true; return; }
-      const target = clamp(age - NORMAL.black, 0, Number.isFinite(video.duration) ? video.duration - .035 : PERFORMANCE_DURATION-.035);
-      if ((!started && target > .08) || (started && Math.abs(video.currentTime - target) > .32 && age - lastSeek > .45)) {
-        try { video.currentTime = target; lastSeek = age; } catch (_) { /* A decoded still remains available. */ }
+      if(!performanceActive&&wallAge<NORMAL.black){currentAge=wallAge;playbackStatus='idle';return;}
+      performanceActive=true;
+      if(performanceEnded){
+        tailElapsed+=delta;
+        currentAge=NORMAL.ritual-.10+tailElapsed;
+        completed=currentAge>=NORMAL.end;
+        playbackStatus=completed?'complete':tailElapsed<.10?'holding':'tail';
+        return;
       }
-      started = true;
-      // A video that reaches its end a few milliseconds before the phase clock
-      // must hold that decoded face. Calling play() on an ended clip rewinds it.
-      if (video.ended || (Number.isFinite(video.duration) && video.currentTime >= video.duration - .035)) {
-        video.pause(); return;
+      // Only an actual ended video can release the retreat and glass sequence.
+      // Wall time spent loading, stalled or waiting for a click never consumes it.
+      if(video.ended&&started&&video.currentTime>0){
+        performanceEnded=true;tailElapsed=0;holdLastFrame();video.pause();
+        currentAge=NORMAL.ritual-.10;playbackStatus='holding';waitingSeconds=0;return;
       }
-      if (video.paused && !playPending) {
-        playPending = true;
-        Promise.resolve(video.play()).then(() => {
-          playPending = false; if (disposed || hidden || suspended || currentAge >= NORMAL.ritual) video.pause();
-        }).catch(() => { playPending = false; fallbackUsed = true; });
+      const position=Number.isFinite(video.currentTime)?Math.max(0,video.currentTime):0;
+      if(position>lastVideoTime+.001){lastProgressAt=wallAge;started=true;}
+      lastVideoTime=position;
+      currentAge=NORMAL.black+Math.min(position,PERFORMANCE_DURATION-.10);
+      if(videoFailed||video.error){playbackStatus='error';waitingSeconds+=delta;return;}
+      if(playBlocked){playbackStatus='blocked';waitingSeconds+=delta;return;}
+      if(video.readyState>=2&&video.paused&&!playPending)requestPlay();
+      const advancing=!video.paused&&!video.seeking&&video.readyState>=3&&wallAge-lastProgressAt<.40;
+      if(advancing){
+        playbackStatus='playing';waitingSeconds=0;mediaTime=position;
+      }else{
+        playbackStatus=started?'buffering':'loading';waitingSeconds+=delta;
       }
+    }
+    function retry() {
+      if(disposed||reduced||performanceEnded||completed||hidden||suspended)return false;
+      const reload=videoFailed||!!video.error||(!playBlocked&&waitingSeconds>=8);
+      playGeneration++;playPending=false;playBlocked=false;playbackError=null;videoFailed=false;
+      if(reload){
+        video.pause();started=false;held=false;lastVideoTime=0;currentAge=NORMAL.black;
+        sourceFrames.delete(video);
+        try{video.currentTime=0;}catch(_){}
+        video.load();
+      }
+      waitingSeconds=0;lastProgressAt=wallAge;playbackStatus='loading';
+      // Invoke play synchronously inside the retry click to retain user activation.
+      requestPlay();return true;
     }
     function resize(width, height) {
       if (disposed) return;
@@ -539,10 +609,9 @@
     function draw({age=0,time=age}={}){
       if(disposed||!main||!p)return;
       if(!preparePromise)prepare();
-      currentAge=Math.max(0,age);cue(currentAge);syncVideo(currentAge);
-      const interval=reduced?QUIET:NORMAL;
-      mediaTime=!suspended&&!hidden&&currentAge>=interval.black&&currentAge<interval.ritual?currentAge-interval.black:null;
+      advanceClock(age);cue(currentAge);
       try{onMediaTime(mediaTime);}catch(_){/* Optional audio cannot block the visual journey. */}
+      if(!reduced)time=currentAge;
       p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';
       if(reduced){
         phase=currentAge<QUIET.black?'black':currentAge<QUIET.ritual?'ritual':currentAge<QUIET.impact?'retreat':currentAge<QUIET.fall?'cracked':'dissolve';
@@ -567,6 +636,7 @@
     }
     function destroy() {
       if(disposed)return;disposed=true;video.pause();try{onMediaTime(null);}catch(_){}
+      playGeneration++;video.removeEventListener('error',mediaFailure);
       document.removeEventListener('visibilitychange', visibility);
       for (const cancel of [...cleanups]) cancel(); cleanups.clear();
       video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');watcher.removeAttribute('src');watcherDone=true;watcherActive=false;
@@ -575,12 +645,13 @@
     }
     resize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
     return {
-      prepare, resize, draw, destroy,
-      suspend:()=>{suspended=true;video.pause();try{onMediaTime(null);}catch(_){}},
-      resume: () => { suspended = false; },
+      prepare, resize, draw, destroy, retry,
+      suspend:()=>{suspended=true;lastWallAge=null;video.pause();try{onMediaTime(null);}catch(_){}},
+      resume: () => { suspended=false;lastWallAge=null;lastProgressAt=wallAge; },
       duration:reduced?QUIET.end:NORMAL.end,
       state: () => ({phase, age: currentAge, prepared, disposed, videoReady: video.readyState >= 2,
         videoFailed,videoPlaying:!video.paused,videoTime:video.currentTime,liveFrame,suspended,mediaTime,shards:shards.length,
+        completed,playbackStatus,playbackError,waitingSeconds,canRetry:!reduced&&!performanceEnded&&(videoFailed||!!video.error||playBlocked||waitingSeconds>=8),
         fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired],
         sourceTreatment:{mode:'original-video-pixelated',spriteWidth:96,backgroundRemoved:false,cachedSources:sourceFrames.size},
         watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive}})

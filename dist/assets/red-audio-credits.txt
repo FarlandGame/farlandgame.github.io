@@ -22,10 +22,11 @@ SHA-256 of both the owner's upload and red-jumpscare.mp3:
 
 The red-clown-ritual.mp4 performance and red-clown-voice.m4a soundtrack come
 from the owner's corrected upload: Clown_Expanded_Lossless(1).mp4 (2026-12-10).
-The full 1280 x 1280 frame, original background and all 432 video frames are
-preserved. The browser copy uses H.264 yuv420p at 30 fps; the separate soundtrack
-uses AAC-LC and is synchronized by the finale's source clock. The performance
-window is 14.50 seconds, allowing the complete source video and audio to finish.
+The full square composition, original background and all 432 video frames are
+preserved. The 1280 x 1280 upload is delivered as a lightweight 512 x 512 H.264
+yuv420p browser copy at 30 fps. The separate AAC-LC soundtrack follows actual
+video playback. Loading or buffering pauses the sequence; the retreat begins
+after the complete video finishes, followed by a brief final-frame hold.
 The covered and revealed stills are taken from this same corrected source at
 0.30s and 13.20s. Other music and impact/foley effects are generated locally by
 the site's audio code.

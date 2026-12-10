@@ -121,6 +121,14 @@
     es:{eyeStrike:'Le golpeaste el ojo. Retrocedes una cerradura.',eyeFirstStrike:'Le golpeaste el ojo. Repite este patrón desde el principio.'},
     ko:{eyeStrike:'눈을 때렸어요. 자물쇠 하나만큼 되돌아갑니다.',eyeFirstStrike:'눈을 때렸어요. 이 패턴을 처음부터 다시 하세요.'}
   };
+  const finaleCopy={
+    fa:{clownLoading:'ویدیوی دلقک در حال آماده‌شدن است…',clownBuffering:'در حال دریافت ادامهٔ ویدیو…',clownBlocked:'برای پخش دلقک یک بار بزن.',clownFailed:'ویدیو پخش نشد. دوباره تلاش کن.',clownPlay:'پخش دلقک',clownRetry:'تلاش دوباره'},
+    en:{clownLoading:'Preparing the clown video…',clownBuffering:'Loading the rest of the video…',clownBlocked:'Tap once to play the clown.',clownFailed:'The video could not play. Try again.',clownPlay:'Play clown video',clownRetry:'Try again'},
+    ja:{clownLoading:'ピエロの動画を準備しています…',clownBuffering:'動画の続きを読み込んでいます…',clownBlocked:'タップしてピエロを再生してください。',clownFailed:'動画を再生できませんでした。再試行してください。',clownPlay:'動画を再生',clownRetry:'再試行'},
+    ru:{clownLoading:'Подготовка видео с клоуном…',clownBuffering:'Загрузка продолжения видео…',clownBlocked:'Нажми, чтобы запустить видео.',clownFailed:'Не удалось воспроизвести видео. Попробуй снова.',clownPlay:'Включить видео',clownRetry:'Попробовать снова'},
+    es:{clownLoading:'Preparando el vídeo del payaso…',clownBuffering:'Cargando el resto del vídeo…',clownBlocked:'Pulsa para reproducir el payaso.',clownFailed:'No se pudo reproducir el vídeo. Inténtalo de nuevo.',clownPlay:'Reproducir vídeo',clownRetry:'Reintentar'},
+    ko:{clownLoading:'광대 영상을 준비하고 있어요…',clownBuffering:'나머지 영상을 불러오고 있어요…',clownBlocked:'눌러서 광대 영상을 재생하세요.',clownFailed:'영상을 재생하지 못했어요. 다시 시도하세요.',clownPlay:'영상 재생',clownRetry:'다시 시도'}
+  };
   const guide=window.FarlandRedGestures;
   const patterns=guide?.patterns || [['open','fist','open'], ['fist','open','fist','open'], ['fist','open','fist','open','fist']];
   const palm = '<svg viewBox="0 0 32 36" aria-hidden="true"><path d="M9 31c-2-3-5-7-6-10-1-3 2-4 4-1l2 3V9c0-3 4-3 4 0v9V5c0-3 4-3 4 0v13V7c0-3 4-3 4 0v12V11c0-3 4-3 4 0v12c0 4-2 7-4 9Z"/></svg>';
@@ -140,7 +148,7 @@
   const clamp = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
 
   window.createFarlandRedMode = function ({root,canvas,lang='fa',reduced=false,sound=true,onExit,onBack,onPhase}) {
-    const c={...(copy[lang] || copy.en),...(thresholdCopy[lang]||thresholdCopy.en),...(guide?.locales[lang] || guide?.locales.en || {}),...(strikeCopy[lang]||strikeCopy.en)};
+    const c={...(copy[lang] || copy.en),...(thresholdCopy[lang]||thresholdCopy.en),...(guide?.locales[lang] || guide?.locales.en || {}),...(strikeCopy[lang]||strikeCopy.en),...(finaleCopy[lang]||finaleCopy.en)};
     let phase='idle', born=performance.now(), phaseAt=born, hiddenAt=0, raf=0, lastDraw=0;
     let dead=false, ready=false, stage=0, step=0, mode='choice', accepting=false, feedbackUntil=0, hitAt=-1e6;
     let tracker, snapshot, cameraRequest=0, cutSound=0, peelSound=0, eyeShown=false, cameraGuard=null;
@@ -174,11 +182,16 @@
         <button type="button" class="red-skip" data-red-skip>${c.skip}</button>
       </section>
       <div class="red-victory" hidden><h2 tabindex="-1">${c.victory}</h2></div>
+      <aside class="red-console red-finale-loading" data-red-finale-status hidden style="left:50%;right:auto;top:auto;bottom:15%;transform:translateX(-50%);width:min(84%,420px);box-sizing:border-box;text-align:center;z-index:8">
+        <p role="status" aria-live="polite" style="font-size:16px;line-height:1.7;margin:0 0 12px" data-red-finale-message></p>
+        <button type="button" class="red-primary" data-red-finale-retry style="font-size:16px;margin:0" hidden>${c.clownRetry}</button>
+      </aside>
       <button type="button" class="red-skip red-finale-skip" data-red-finale-skip hidden>${c.enter}</button>`;
     root.append(layer);
     const $=selector=>layer.querySelector(selector);
     const stageCanvas=$('.red-stage'),selection=$('.red-selection'),entry=$('[data-red-enter]'),back=$('[data-red-back]');
     const eyeUI=$('.red-eye-interface'),cameraChoice=$('.red-camera-choice'),puzzle=$('.red-puzzle'),feedback=$('.red-feedback');
+    const finaleStatus=$('[data-red-finale-status]'),finaleMessage=$('[data-red-finale-message]'),finaleRetry=$('[data-red-finale-retry]');
     const video=$('video'),videoFrame=$('.red-video-frame'),handCanvas=$('.red-hand-points'),handCtx=handCanvas.getContext('2d');
     const audio=window.createFarlandRedAudio?.();
     let visual,seal,finale;
@@ -235,7 +248,20 @@
       const choosing=['selected','confirm','warning'].includes(next);selection.hidden=!choosing;stageCanvas.hidden=choosing;
       eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
       $('[data-red-finale-skip]').hidden=next!=='finale';
+      finaleStatus.hidden=true;
       onPhase?.();
+    }
+    function updateFinaleStatus(){
+      const state=finale?.state();
+      const status=state?.playbackStatus;
+      const failed=status==='error'||status==='blocked';
+      const waiting=status==='loading'||status==='buffering';
+      finaleStatus.hidden=phase!=='finale'||(!failed&&!(waiting&&state.waitingSeconds>=1));
+      if(finaleStatus.hidden)return;
+      const message=status==='error'?c.clownFailed:status==='blocked'?c.clownBlocked:status==='buffering'?c.clownBuffering:c.clownLoading;
+      if(finaleMessage.textContent!==message)finaleMessage.textContent=message;
+      finaleRetry.hidden=!state.canRetry;
+      finaleRetry.textContent=status==='blocked'?c.clownPlay:c.clownRetry;
     }
     function shake(stronger=false){if(reduced)return;root.classList.remove('red-impact','red-deep-impact');void root.offsetWidth;root.classList.add('red-impact');if(stronger)root.classList.add('red-deep-impact');later(()=>root.classList.remove('red-impact','red-deep-impact'),450);}
     function capture(){
@@ -429,12 +455,15 @@
       else if(phase==='victory'&&age>(reduced?1.0:2.65)){
         if(!finale){onExit?.();return;}
         setPhase('finale');audio?.setMood('off');root.focus({preventScroll:true});
-      }else if(phase==='finale'&&age>(finale?.duration||.1)){onExit?.();return;}
+      }else if(phase==='finale'&&finale?.state().completed){onExit?.();return;}
       if(!stageCanvas.hidden&&now-lastDraw>=30){
         lastDraw=now;
         const anger=stage>=patterns.length?1:(stage+(step/(patterns[stage]?.length||1))*.72)/patterns.length;
         try {
-          if(phase==='finale')finale?.draw({age:(now-phaseAt)/1000,time:(now-born)/1000});
+          if(phase==='finale'){
+            finale?.draw({age:(now-phaseAt)/1000,time:(now-born)/1000});
+            updateFinaleStatus();
+          }
           else{
             visual?.draw({phase,age:(now-phaseAt)/1000*(reduced&&phase==='victory'?2.65:1),time:(now-born)/1000,pointer:gazeTarget(now),hoverPointer,anger,hit:clamp(1-(now-hitAt)/600),strike:phase==='eye'?clamp(1-(now-eyeStrikeAt)/650):0,snapshot,cuts:cutSound});
             if(phase==='eye')layer.style.setProperty('--red-eye-proximity',(visual?.proximity?.()||0).toFixed(2));
@@ -456,6 +485,7 @@
     listen($('[data-red-mode]'),'click',()=>mode==='manual'?startCamera():startManual());
     listen($('[data-red-skip]'),'click',()=>onExit?.());
     listen($('[data-red-finale-skip]'),'click',()=>onExit?.());
+    listen(finaleRetry,'click',()=>{if(phase==='finale'){finale?.retry();audio?.resume();updateFinaleStatus();}});
     layer.querySelectorAll('[data-pose]').forEach(button=>listen(button,'click',()=>gesture(button.dataset.pose)));
     listen(root,'pointermove',event=>{
       const b=root.getBoundingClientRect();if(!b.width||!b.height)return;
