@@ -1,0 +1,50 @@
+/* Graphite surfaces, neutral artwork lighting and fine crimson accents. */
+@media screen {
+html[data-farland-theme="black"] {
+  color-scheme:dark;
+  --night:#090a0c; --cream:#101114; --paper:#1c1e22; --ink:#f4f1ed; --muted:#c0bfc2;
+  --pink:#f4c1c4; --violet:#b7b7ba; --cherry:#e37482; --lime:#f6f3ef;
+  --forest:#252529; --line:#545458; --theme-strong:#e9a0a7; --theme-soft:#191a1d; --theme-glow:#2a2428;
+  scrollbar-color:#67676c #111215;
+}
+html[data-farland-theme="black"] {
+  & body {background:var(--cream);color:var(--ink)}
+  & ::selection {background:#923548;color:#fff}
+  & :is(a,button,input,select,summary):focus-visible {outline:2px solid #f399a3;outline-offset:3px}
+  & :is(#studio,.project-page) :is(header,footer) {color:var(--ink);background:var(--night);border-color:#38393d}
+  & #studio .hero {background:radial-gradient(ellipse at 25% 28%,#2a2c30 0,transparent 48%),linear-gradient(108deg,#141518,#090a0c 63%,#21191c)}
+  & #studio .hero::before {background-image:linear-gradient(115deg,transparent 49.9%,#dedede0c 50%,transparent 50.1%)}
+  & #studio .hero-wordmark span {color:#f0eeeb}
+  & #studio .hero-wordmark em {background:linear-gradient(120deg,#f6f4ee,#a9a8ad 65%,#e1acb4);background-clip:text;color:transparent}
+  & .site-header::after {background:linear-gradient(90deg,transparent,#933744 40%,#c66b79 52%,transparent)}
+  & .light-ribbons {filter:grayscale(.94);opacity:.35}
+  & .opening-glyph path {stroke:#bbafb0}
+  & .brand>img {filter:grayscale(1)}
+  & :is(.studio-sound,.studio-mix-panel,.frame-contact,.frame-cut,.deck) {background:#202125;border-color:#4c4d52;color:var(--ink)}
+  & :is(.studio-sound-bars,.frame-title>b,.frame-title>span) {color:var(--pink)}
+  & .ident-orbits {filter:grayscale(1)}
+  & .ident-sweep {background:conic-gradient(from -20deg,transparent 0 28%,#9b647080 30% 35%,transparent 36% 64%,#deb0b8 65% 66.3%,transparent 67% 88%,#b7b8bc 89% 98%,transparent 99%)}
+  & .ident-choices button[aria-pressed=true] {border-color:#b7828b}
+  & :is(.hero-intro,.record-copy>p,.ex-info p,.ex-tab-copy>span,.wall-mast p,.lab-shelf p,.print-info p,.print-meta,.news-inner li a>div) {color:var(--muted)}
+  & :is(#studio,.project-page) .primary {background:#ebe8e4;color:#17181b;border-color:#ebe8e4}
+  & #studio .primary:hover {background:#f3c1c8}
+  & :is(.language option,.ghost,.ident-zoom,.ident-choices button,.journal-filter button,.ex-tab,.journal-close,.journal-tile-arrow,.wall-controls .filters button,.track-list button,.search,.archive-status select,.sound-panel) {color:var(--ink);background:#202125;border-color:#53545a}
+  & :is(.ghost:hover,.archive-item:hover,.ex-tab:hover,.news-inner li a:hover,.cutroom-shot:hover) {background:#292b2f;color:var(--ink)}
+  & :is(.hero-alias,.ex-archive,.journal-archive-link,.journal-note a,.track-indicator,.deck-controls time,.screen-nav [aria-current]) {color:var(--pink)}
+  & .ident-atlas {--ident-tint:#ccc8ca}
+  & .ident-scene::before {background:radial-gradient(ellipse at 65% 38%,#d1d0d32e,transparent 61%),radial-gradient(ellipse at 35% 58%,#8834454d,transparent 66%)}
+  & .ident-core::before {background:conic-gradient(from 45deg,#84858a,#42444a 32%,#3d2930 60%,#a9a8ad 83%,#84858a)}
+  & #studio :is(.screening,.listening,.work-gallery,.photo-journal,.news-strip,.exhibition,.lab-shelf) {color:var(--ink);background:linear-gradient(110deg,#17181b,#0f1012 72%);border-color:#37383b}
+  & :is(#archive,.archive-edition .static-project) {--album:#151619;--plum:#393137;--muted-ink:#c0bfc2;--rule:#4b4c50}
+  & .wall-mast {background:linear-gradient(110deg,#1e2024,#151619 66%,#39252b)}
+  & :is(.wall-controls,.ex-stage,.deck,.journal-view-bar,.ex-lb-top,.ex-lb-controls,.static-image,.case-gallery figure) {color:var(--ink);background:#202125;border-color:#424348}
+  & :is(.archive-status,.track-list small,.journal-position,.journal-note p,.wall-controls .search>span,.case-gallery figcaption,.case-block p,.ex-archive,.wall-pages a,.wall-full,#archive-more) {color:var(--muted)}
+  & :is(.track-list button[aria-pressed=true],.ex-tab[aria-selected=true],.journal-filter button[aria-pressed=true]) {background:#32262b;border-color:#b4747f;color:#fff}
+  & #studio .filters button[aria-pressed=true] {background:#59313b;border-color:#b4747f;color:#fff}
+  & .cutroom {--cr-ink:#161719;--cr-panel:#26272a;--cr-paper:#eeece8;--cr-line:#5b5b61;--cr-accent:#dfa3a9}
+  & .photo-journal {--jr-white:#f4f1ed;--jr-muted:#c0bfc2;--jr-pink:#eab8bf}
+  & .deck-play {background:#dec6c8;color:#222124}
+  & .screen-nav~main {background:#1c1d20;color:var(--ink);border-color:#af6170}
+  & .screen-nav~main :is(h1,h2,.folio,.contact) {color:var(--ink)}
+}
+}

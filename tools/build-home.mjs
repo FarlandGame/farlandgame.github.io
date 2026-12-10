@@ -1,6 +1,9 @@
 // Render the same opening markup the browser hydrates, using the repository's static data.
 import {readFile, writeFile} from 'node:fs/promises';
 import {createContext,runInContext} from 'node:vm';
+import {buildBlackMedia} from './build-black-media.mjs';
+
+await buildBlackMedia();
 
 const base=new URL('../dist/',import.meta.url);
 const pageURL=new URL('https://farlandgame.github.io/');

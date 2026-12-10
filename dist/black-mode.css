@@ -1,0 +1,36 @@
+/* Isolate the film and its controls from the cube selector. */
+#farland-opening-v4.black-active > :not(.black-screen) {display:none!important}
+#farland-opening-v4 .black-screen {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate; background:#08090b; color:#f8f5f0;
+  font:500 clamp(13px,1.2vw,16px)/1.4 Vazirmatn,system-ui,sans-serif;
+}
+.black-screen video,.black-screen picture,.black-screen picture img {
+  position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:contain;
+}
+.black-screen picture {pointer-events:none; background:#08090b}
+.black-screen.has-frame picture {visibility:hidden}
+.black-screen .black-tools,.black-screen .black-actions {
+  position:absolute; inset-inline:0; display:flex; align-items:center; gap:.65rem;
+  padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right));
+}
+.black-tools {inset-block-start:0;justify-content:space-between;padding-block:max(14px,env(safe-area-inset-top)) 30px;background:linear-gradient(#08090be6,transparent)}
+.black-actions {inset-block-end:0;justify-content:flex-start;padding-block:32px max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#08090bef)}
+.black-screen button {
+  appearance:none; cursor:pointer; color:#f0efeb; background:#151619e8; border:1px solid #75757a;
+  font:inherit; padding:.52em 1.05em; border-radius:.25rem; min-height:44px;
+}
+.black-screen [data-black-enter] {background:#f0efeb;color:#17181b;border-color:#f0efeb;font-weight:700}
+.black-screen button:hover {box-shadow:inset 0 -2px #d65062;border-color:#e5a1a8}
+#farland-opening-v4 .black-screen button:focus-visible {outline:3px solid #ff9ba5;outline-offset:3px}
+.black-feedback {position:absolute;inset-inline:18px;bottom:max(84px,calc(env(safe-area-inset-bottom) + 80px));text-align:start;pointer-events:none}
+.black-feedback p:not(:empty) {display:table;background:#131417ef;color:#f0eeea;padding:.45em .8em;border-inline-start:2px solid #d56875;margin:.5em 0}
+.black-feedback button {pointer-events:auto}
+.black-screen [hidden] {display:none!important}
+#farland-opening-v4 .cube-target[data-theme=black]:is(:hover,:focus-visible)::after {
+  content:'';position:absolute;inset:85% 8% auto;height:2px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#9e3746,transparent);box-shadow:0 0 8px #a02c4642;
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-farland-theme=black]:not(.farland-opening-v4) #studio .hero {animation:black-site-reveal .55s ease-out both}
+  @keyframes black-site-reveal {from{opacity:.3}to{opacity:1}}
+}

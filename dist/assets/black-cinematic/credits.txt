@@ -1,0 +1,10 @@
+FARLAND GAME · Black cinematic
+
+Music: user-supplied NEURAZOR (Slowed).
+Character voice: original English dialogue generated locally using Rhasspy's Piper en_GB-northern_english_male-medium. Voice direction, pronunciation, dynamics and mixing were prepared for this film.
+
+Voice model: https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/northern_english_male/medium
+Training corpus: OpenSLR 83, Northern English male speech, copyright 2018–2019 Google, Inc.
+Corpus: https://www.openslr.org/83/
+Corpus license: Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/
+Corpus paper: I. Demirsahin, O. Kjartansson, A. Gutkin and C. Rivera, 2020, https://aclanthology.org/2020.lrec-1.804/.

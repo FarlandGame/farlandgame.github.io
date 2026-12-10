@@ -1,0 +1,12 @@
+{
+  "desktop": {
+    "parts": 21,
+    "size": 31723395,
+    "sha256": "e7ee9248e0473c0d9ed53c64082068f152fb8a22e5dd495d467328b4e81497c0"
+  },
+  "mobile": {
+    "parts": 17,
+    "size": 26031277,
+    "sha256": "29b33dd92009be5ca3528de72baec581d3c3e9a84172a666499b7b9a93e1066a"
+  }
+}

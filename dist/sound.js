@@ -13,11 +13,18 @@
   const redStyleURL = new URL('red-site.css?v=11.0', soundBase).href;
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
   let redScore, redLoading, redRefresh = 0;
-  function ensureRedStyle() {
+  function ensureThemeStyle() {
+    if (document.documentElement.dataset.farlandTheme === 'black') {
+      if (!document.querySelector('link[href*="black-site.css"]')) {
+        const link=document.createElement('link');
+        link.rel='stylesheet';link.href=new URL('black-site.css?v=1',soundBase).href;document.head.append(link);
+      }
+      return;
+    }
     if (!isRed() || [...document.querySelectorAll('link[rel=stylesheet]')].some(link => new URL(link.href).pathname.endsWith('/red-site.css'))) return;
     const link=document.createElement('link');link.rel='stylesheet';link.href=redStyleURL;document.head.append(link);
   }
-  ensureRedStyle();
+  ensureThemeStyle();
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   const settingsKey = 'farland-mix-v1';
   function settings() {
@@ -121,7 +128,7 @@
     const ticket=++redRefresh;
     const audible=isRed() && prefs.music && prefs.volume>0 && mayPlay();
     if(!audible){if(redScore)redScore.setEnabled(false);return;}
-    ensureRedStyle();
+    ensureThemeStyle();
     if(streamError)return;
     loadRedScore().then(async score=>{
       if(ticket!==redRefresh || !isRed() || !mayPlay() || !prefs.music || prefs.volume<=0)return;
@@ -233,7 +240,7 @@
     if(isRed() && !mutedByOpening && prefs.music && prefs.volume>0 && priorGesture) activateAudio();
     else refresh();
   });
-  new MutationObserver(()=>{ensureRedStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
+  new MutationObserver(()=>{ensureThemeStyle();refresh();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-farland-theme']});
   for (const name of ['play','playing','pause','ended','emptied','error']) {
     document.addEventListener(name,e=>{if(e.target instanceof HTMLMediaElement)refresh();},true);
   }

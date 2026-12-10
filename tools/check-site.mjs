@@ -105,6 +105,7 @@ for (const [name, credit] of Object.entries(credits)) {
   if (credit.bytes) assert.equal(files.get(`assets/${name}`), credit.bytes, `Update image credit size for ${name}`);
 }
 for (const file of ['cover.webp', 'farland.webp', 'alivexor.webp', 'fabix.webp', 'atedits.webp', 'apex.mp4']) checkFile(`assets/reel-${file}`);
+for (const file of ['desktop.mp4', 'mobile.mp4', 'poster.jpg', 'poster-mobile.jpg']) checkFile(`assets/black-cinematic/${file}`);
 assert(Array.isArray(repos) && repos.length, 'No public repositories in offline snapshot');
 const repoNames = new Set();
 for (const repo of repos) {
