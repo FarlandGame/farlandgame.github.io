@@ -1,7 +1,14 @@
-/* Full-length Farland film. Fetch media only after the visitor chooses black. */
+/* Fetch the Farland cinematic after the visitor chooses black. */
 (() => {
   'use strict';
-  const assets = new URL('assets/black-cinematic/', document.currentScript.src);
+  const scriptURL = new URL(document.currentScript.src);
+  const assets = new URL('assets/black-cinematic/', scriptURL);
+  // Tie both encodes and both posters to the revision loaded by this page.
+  function mediaURL(file) {
+    const url = new URL(file, assets);
+    url.search = scriptURL.search;
+    return url.href;
+  }
   const labels = {
     fa: ['بازگشت به تم‌ها','ورود به سایت','قطع صدا','وصل صدا','پخش دوباره','پخش فیلم','در حال بارگذاری فیلم…','فیلم بارگذاری نشد.','تلاش دوباره','برای پخش، دکمهٔ پخش فیلم را بزنید.'],
     en: ['Back to themes','Enter site','Mute','Unmute','Replay','Play film','Loading film…','The film could not load.','Retry','Select Play film to start.'],
@@ -31,14 +38,15 @@
     back.textContent = copy[0];
     enter.textContent = copy[1];
     replay.textContent = copy[4];
-    section.querySelector('source').srcset = new URL('poster-mobile.jpg?v=1', assets).href;
-    section.querySelector('img').src = new URL('poster.jpg?v=1', assets).href;
+    section.querySelector('source').srcset = mediaURL('poster-mobile.jpg');
+    section.querySelector('img').src = mediaURL('poster.jpg');
 
     function syncSound() {
       video.muted = !sound;
       mute.textContent = sound ? copy[2] : copy[3];
     }
     function feedback(message = '', action = '') {
+      section.classList.toggle('show-still', !intent && !hasFrame);
       status.textContent = message;
       play.textContent = action;
       play.hidden = !action;
@@ -64,7 +72,7 @@
       if (dead || document.hidden) return;
       if (!video.hasAttribute('src') || video.error) {
         const portrait = matchMedia('(orientation: portrait)').matches;
-        video.src = new URL(portrait ? 'mobile.mp4?v=1' : 'desktop.mp4?v=1', assets).href;
+        video.src = mediaURL(portrait ? 'mobile.mp4' : 'desktop.mp4');
         video.load();
       }
       const request = ++generation;

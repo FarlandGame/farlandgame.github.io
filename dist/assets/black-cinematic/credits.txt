@@ -1,4 +1,6 @@
-FARLAND GAME · Black cinematic
+FARLAND GAME · Black cinematic, 47-second cut
+
+Original character artwork and locally produced procedural animation for this edit.
 
 Music: user-supplied NEURAZOR (Slowed).
 Character voice: original English dialogue generated locally using Rhasspy's Piper en_GB-northern_english_male-medium. Voice direction, pronunciation, dynamics and mixing were prepared for this film.

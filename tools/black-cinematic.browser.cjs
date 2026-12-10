@@ -36,7 +36,7 @@ const control = name => '[data-black-' + name + ']';
     assert.match(await page.locator(media).getAttribute('src'),/desktop\.mp4/);
     await page.waitForFunction(s=>document.querySelector(s).currentTime > .5,media);
     const dimensions = await page.locator(media).evaluate(v=>[v.videoWidth,v.videoHeight,v.duration]);
-    if (!fixture) assert(dimensions[0]>dimensions[1] && dimensions[2]>102 && dimensions[2]<103);
+    if (!fixture) assert(dimensions[0]>dimensions[1] && Math.abs(dimensions[2]-47)<.001);
     await btn('mute').click();
     assert(await page.locator(media).evaluate(v=>v.muted));
     await btn('replay').evaluate(b=>b.addEventListener('click',()=>{
@@ -59,7 +59,7 @@ const control = name => '[data-black-' + name + ']';
     assert(await page.locator(media).evaluate(v=>v.muted));
     await page.waitForSelector('.black-screen.has-frame');
     if (!fixture && process.env.FARLAND_CAPTURE_DIR) {
-      await page.locator(media).evaluate(v=>{v.currentTime=60;});
+      await page.locator(media).evaluate(v=>{v.currentTime=19.8;});
       await page.waitForFunction(s=>!document.querySelector(s).seeking,media);
       await page.screenshot({path:process.env.FARLAND_CAPTURE_DIR+'/desktop-site.jpg'});
     }
@@ -93,9 +93,9 @@ const control = name => '[data-black-' + name + ']';
     await m.getByRole('button',{name:'Retry',exact:true}).click();
     await m.waitForSelector('.black-screen.has-frame');
     const phone = await m.locator(media).evaluate(v=>[v.videoWidth,v.videoHeight,v.duration]);
-    if (!fixture) assert(phone[0]<phone[1] && phone[2]>102 && phone[2]<103);
+    if (!fixture) assert(phone[0]<phone[1] && Math.abs(phone[2]-47)<.001);
     if (!fixture && process.env.FARLAND_CAPTURE_DIR) {
-      await m.locator(media).evaluate(v=>{v.currentTime=60;});
+      await m.locator(media).evaluate(v=>{v.currentTime=19.8;});
       await m.waitForFunction(s=>!document.querySelector(s).seeking,media);
       await m.screenshot({path:process.env.FARLAND_CAPTURE_DIR+'/mobile-site.jpg'});
     }

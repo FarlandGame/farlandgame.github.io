@@ -1,12 +1,12 @@
 {
   "desktop": {
-    "parts": 21,
-    "size": 31723395,
-    "sha256": "e7ee9248e0473c0d9ed53c64082068f152fb8a22e5dd495d467328b4e81497c0"
+    "parts": 18,
+    "size": 27699981,
+    "sha256": "ed56261782588fb16804a10c15aef9fdc97ab3ae05ebb78c96c7a4206ded2b1b"
   },
   "mobile": {
-    "parts": 17,
-    "size": 26031277,
-    "sha256": "29b33dd92009be5ca3528de72baec581d3c3e9a84172a666499b7b9a93e1066a"
+    "parts": 13,
+    "size": 19761270,
+    "sha256": "145013a05f034ba6f380110877ebf1a6418a34e7f07c050f8eb5dbe83a7f8add"
   }
 }
