@@ -9,6 +9,7 @@
   const SCRIPT_URL = document.currentScript?.src || new URL('red-finale.js', document.baseURI).href;
   const asset=name=>new URL(`assets/${name}?v=19.0`,SCRIPT_URL).href;
   const TAU = Math.PI * 2;
+  const SPRITE_WIDTH = 320;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, q) => a + (b - a) * q;
   const ease = q => { q = clamp(q); return q * q * (3 - 2 * q); };
@@ -46,7 +47,7 @@
   window.createFarlandRedFinale = (canvas, {reduced = false, onCue = () => {}, onMediaTime = () => {}} = {}) => {
     const main = canvas.getContext('2d');
     const pixel = surface(), p = pixel.getContext('2d', {alpha: false, willReadFrequently: true});
-    const heldFrame = surface(256,256), hold = heldFrame.getContext('2d',{alpha:false});
+    const heldFrame = surface(512,512), hold = heldFrame.getContext('2d',{alpha:false});
     const glassFrame=surface(), glass=glassFrame.getContext('2d',{alpha:false});
     const pressureFrame=surface(), pressure=pressureFrame.getContext('2d',{alpha:false});
     const brokenFrame=surface(), broken=brokenFrame.getContext('2d',{alpha:false});
@@ -223,9 +224,9 @@
     function resize(width, height) {
       if (disposed) return;
       W = Math.max(1, width); H = Math.max(1, height); dpr = Math.min(2, window.devicePixelRatio || 1);
-      // Deliberately larger square pixels: the face remains readable while the
-      // silhouette, sleeves and broken pane all share an unmistakable game raster.
-      pw = Math.max(112, Math.min(W < 700 ? 178 : 296, Math.round(W / (W < 700 ? 2.7 : 5.2))));
+      // A finer raster keeps the face and hand movements readable while retaining
+      // a light pixel texture. Both the source and stage need enough resolution.
+      pw = Math.max(192, Math.min(W < 700 ? 360 : 640, Math.round(W / (W < 700 ? 1.2 : 2.2))));
       ph = Math.max(80, Math.round(pw * H / W)); pixel.width = pw; pixel.height = ph;
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       main.imageSmoothingEnabled=false;p.imageSmoothingEnabled=true;
@@ -252,29 +253,15 @@
       const h = Math.min(ph * .96, pw * .96) * scale, w = h;
       return {x: pw * cx - w / 2, y: ph * cy - h / 2, w, h};
     }
-    function background(time, strength = 1) {
-      p.fillStyle = '#010102'; p.fillRect(0, 0, pw, ph);
-      const g = p.createRadialGradient(pw * .5, ph * .54, 0, pw * .5, ph * .54, Math.max(pw, ph) * .63);
-      g.addColorStop(0, `rgba(51,9,21,${.33 * strength})`); g.addColorStop(1, '#010102');
-      p.fillStyle = g; p.fillRect(0, 0, pw, ph);
-      for (const d of dust) {
-        const y = ((d.y + time * .004 * d.speed) % 1) * ph;
-        p.fillStyle = d.light > .8 ? `rgba(159,72,61,${.16 * strength})` : `rgba(72,34,41,${.16 * strength})`;
-        p.fillRect(Math.floor(d.x * pw + Math.sin(time * .21 + d.y * 40) * 2), Math.floor(y), 1, 1);
-      }
-      // The frame is a dark theatre, with small thread-like webs in its upper corners.
-      p.strokeStyle = `rgba(118,81,77,${.11 * strength})`; p.lineWidth = .4;
-      for (const flip of [false, true]) {
-        p.save(); if (flip) { p.translate(pw, 0); p.scale(-1, 1); }
-        const radius = Math.min(pw * .23, ph * .32);
-        for (let a = .12; a < 1.6; a += .25) line(p, 0, 0, Math.cos(a) * radius, Math.sin(a) * radius, p.strokeStyle, .45);
-        for (let r = radius * .25; r <= radius; r += radius * .25) {
-          p.beginPath(); p.moveTo(r, 0);
-          for (let a = .25; a < 1.7; a += .25) p.lineTo(Math.cos(a) * r * .93, Math.sin(a) * r * .93);
-          p.stroke();
-        }
-        p.restore();
-      }
+    function performanceBox(scale = 1, cx = .5, cy = .52) {
+      // Enlarge the dance inside the original square composition. The face and
+      // raised hands remain in view; the impact retains its own existing zoom.
+      const size = Math.min(ph * 1.24, pw * 1.06) * scale;
+      return {x:pw * cx - size / 2, y:ph * cy - size / 2, w:size, h:size};
+    }
+    function background() {
+      // The full viewport joins the video's own black background without a frame.
+      p.fillStyle = '#000'; p.fillRect(0, 0, pw, ph);
     }
     function emergencyClown(box, open = false) {
       // An offline/decode fallback still carries the costume and the passage to the
@@ -305,7 +292,7 @@
       if(!nativeW||!nativeH)return source;
       let cache=sourceFrames.get(source);
       if(!cache){
-        const sprite=surface(96,Math.round(96*nativeH/nativeW));
+        const sprite=surface(SPRITE_WIDTH,Math.round(SPRITE_WIDTH*nativeH/nativeW));
         cache={sprite,context:sprite.getContext('2d',{alpha:false}),key:null};
         sourceFrames.set(source,cache);
       }
@@ -324,7 +311,7 @@
       p.save(); p.globalAlpha = clamp(alpha);
       try {
         if (source && (source === heldFrame || source.readyState >= 2 || source.naturalWidth > 0)) {
-          // Keep the entire supplied video frame and enlarge its coarse pixels.
+          // Sample the entire supplied video frame with a restrained pixel texture.
           p.globalCompositeOperation = 'source-over';
           p.imageSmoothingEnabled=false;
           p.drawImage(pixelatedSource(source), Math.round(box.x), Math.round(box.y), Math.round(box.w), Math.round(box.h));
@@ -333,15 +320,13 @@
       p.restore();
     }
     function film(time, opacity = 1) {
-      // Sparse fixed pixels and a very gentle rolling scanline. No flashing overlay.
-      p.globalAlpha = .085 * opacity; p.fillStyle = '#030106';
-      for (let y = 0; y < ph; y += 3) p.fillRect(0, y, pw, 1);
+      // Fine dark scanlines on the impact image leave the empty black stage black.
+      p.globalAlpha = .025 * opacity; p.fillStyle = '#000';
+      for (let y = 0; y < ph; y += 4) p.fillRect(0, y, pw, 1);
       p.globalAlpha = 1;
-      const y = Math.floor((time * 9) % (ph + 24)) - 12;
-      p.fillStyle = `rgba(124,54,55,${.045 * opacity})`; p.fillRect(0, y, pw, 2);
     }
     function ritual(age, time) {
-      const q = clamp((age - NORMAL.black) / .55), box = characterBox(1, .5, .52);
+      const q = clamp((age - NORMAL.black) / .55), box = performanceBox();
       let source = covered;
       if (video.readyState >= 2 && !videoFailed) {
         source = video; liveFrame = true;
@@ -353,17 +338,11 @@
         box.y += Math.sin(time * 2.1) * ph * .012; box.x += Math.sin(time * .81) * pw * .008;
       }
       imageClown(source, box, ease(q));
-      // Low red reflected light is confined to the edges of the theatre.
-      const haze = p.createLinearGradient(0, 0, pw, 0);
-      haze.addColorStop(0, 'rgba(58,5,16,.20)'); haze.addColorStop(.28, '#00000000');
-      haze.addColorStop(.72, '#00000000'); haze.addColorStop(1, 'rgba(58,5,16,.20)');
-      p.fillStyle = haze; p.fillRect(0, 0, pw, ph); film(time);
     }
     function retreat(age, time) {
       const q = clamp((age - NORMAL.ritual) / (NORMAL.retreat - NORMAL.ritual));
-      const box = characterBox(lerp(1, .17, ease(q)), .5, lerp(.52, .47, q));
+      const box = performanceBox(lerp(1, .17, ease(q)), .5, lerp(.52, .47, q));
       imageClown(held ? heldFrame : covered, box, (1 - q) ** 1.18);
-      film(time, 1 - q);
     }
     function lunge(age, time) {
       const q = clamp((age - NORMAL.lunge) / (NORMAL.impact - NORMAL.lunge));
@@ -372,7 +351,6 @@
       const zoom=lerp(.18,W<700?2.45:3.15,q**2.05);
       const box=characterBox(zoom,.5+Math.sin(q*Math.PI)*.012,lerp(.49,.62,ease(q)));
       imageClown(reveal,box,out(q*7));
-      p.fillStyle=`rgba(103,6,24,${.10*q*q})`;p.fillRect(0,0,pw,ph);
       film(time, .7);
     }
 
@@ -417,7 +395,7 @@
       background(0,.35);
       imageClown(reveal,characterBox(W<700?2.45:3.15,.5,.62));
       const shade=p.createRadialGradient(pw*.5,ph*.43,pw*.08,pw*.5,ph*.45,Math.max(pw,ph)*.72);
-      shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#130006bd');
+      shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#000000bd');
       p.fillStyle=shade;p.fillRect(0,0,pw,ph);film(0,.65);
       glass.drawImage(pixel,0,0);glassPixels=glass.getImageData(0,0,pw,ph);
       pressurePixels=pressure.createImageData(pw,ph);glassCaptured=true;
@@ -510,13 +488,6 @@
         for(let i=0;i<=18;i++){const a=i*TAU/18,rr=r*(i%2?.83:1.04);i?p.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.74):p.moveTo(cx+rr,cy);}
         p.stroke();
       }
-      // Deep wine reflections pulse slowly under the broken surface; they never
-      // replace the image with a full-screen flash.
-      if(!quiet){
-        const glow=p.createRadialGradient(cx,cy,s*.18,cx,cy,Math.max(pw,ph)*.74);
-        glow.addColorStop(0,'#00000000');glow.addColorStop(1,`rgba(97,3,23,${.06+.055*(.5+.5*Math.sin(elapsed*2.7))})`);
-        p.fillStyle=glow;p.fillRect(0,0,pw,ph);
-      }
       blood.forEach(v=>{
         const grow=clamp((elapsed-v.start)/2.55);if(grow<=0)return;
         const x=v.x*pw,y=v.y*ph,r=s*v.r*ease(grow);
@@ -536,10 +507,7 @@
     }
     function fallingGlass(age,time){
       captureBroken();const elapsed=Math.max(0,age-NORMAL.fall);
-      p.fillStyle='#030004';p.fillRect(0,0,pw,ph);
-      const haze=p.createRadialGradient(pw*.5,ph*.88,0,pw*.5,ph*.88,Math.max(pw,ph)*.8);
-      haze.addColorStop(0,`rgba(79,2,17,${.35*Math.max(0,1-elapsed/3.3)})`);haze.addColorStop(1,'#00000000');
-      p.fillStyle=haze;p.fillRect(0,0,pw,ph);
+      p.fillStyle='#000';p.fillRect(0,0,pw,ph);
       // The pane keeps cracking under pressure, then its actual face-bearing
       // polygons detach and fall under gravity, with blood carried on each facet.
       for(const piece of shards){
@@ -566,9 +534,9 @@
       if(age<QUIET.black)return;
       if(age<QUIET.ritual){
         const source=age<QUIET.ritual-1.35?covered:reveal;
-        imageClown(source,characterBox(.92),ease((age-QUIET.black)/.6));
+        imageClown(source,performanceBox(),ease((age-QUIET.black)/.6));
       }else if(age<QUIET.impact){
-        imageClown(reveal,characterBox(.92),1-ease((age-QUIET.ritual)/.8));
+        imageClown(reveal,performanceBox(),1-ease((age-QUIET.ritual)/.8));
       }else{
         crackedGlass(NORMAL.impact+(age-QUIET.impact)*1.3,time,true);
         const fade=ease((age-QUIET.fall)/(QUIET.end-QUIET.fall));
@@ -580,11 +548,16 @@
       try {
         const image = p.getImageData(0, 0, pw, ph), data = image.data;
         for (let i = 0; i < data.length; i += 4) {
+          // Keep faint codec noise at the black point, so the opaque source
+          // background joins the stage without a coloured rectangular edge.
+          if(data[i]<=10&&data[i+1]<=10&&data[i+2]<=10){
+            data[i]=data[i+1]=data[i+2]=0;continue;
+          }
           // Keep warm bone, deep wine and charcoal distinct while reducing the
           // photographic footage's smooth gradients to visible pixel-art tones.
-          data[i] = Math.round(data[i] / 12) * 12;
-          data[i + 1] = Math.round(data[i + 1] / 14) * 14;
-          data[i + 2] = Math.round(data[i + 2] / 16) * 16;
+          data[i] = Math.round(data[i] / 6) * 6;
+          data[i + 1] = Math.round(data[i + 1] / 7) * 7;
+          data[i + 2] = Math.round(data[i + 2] / 8) * 8;
         }
         p.putImageData(image, 0, 0);
       } catch (_) { pixelReadable = false; /* Nearest-neighbour rasterisation still works. */ }
@@ -653,7 +626,7 @@
         videoFailed,videoPlaying:!video.paused,videoTime:video.currentTime,liveFrame,suspended,mediaTime,shards:shards.length,
         completed,playbackStatus,playbackError,waitingSeconds,canRetry:!reduced&&!performanceEnded&&(videoFailed||!!video.error||playBlocked||waitingSeconds>=8),
         fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired],
-        sourceTreatment:{mode:'original-video-pixelated',spriteWidth:96,backgroundRemoved:false,cachedSources:sourceFrames.size},
+        sourceTreatment:{mode:'original-video-pixelated',spriteWidth:SPRITE_WIDTH,backgroundRemoved:false,cachedSources:sourceFrames.size},
         watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive}})
     };
   };

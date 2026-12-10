@@ -14,6 +14,7 @@ html.farland-opening-v4 #farland-opening-v4[data-red-phase]{overflow:clip}
 #farland-opening-v4[data-red-phase] .cube-target:focus-visible{outline-color:#edcbb8}
 #farland-opening-v4[data-red-phase]:not([data-red-phase=selected]):not([data-red-phase=confirm]):not([data-red-phase=warning])>.cube-target{display:none!important}
 #farland-opening-v4 .red-stage{z-index:1;pointer-events:none;background:#090507;image-rendering:pixelated}
+#farland-opening-v4[data-red-phase=finale],#farland-opening-v4[data-red-phase=finale] .red-experience,#farland-opening-v4[data-red-phase=finale] .red-stage{background:#000}
 #farland-opening-v4 .red-eye-interference{position:absolute;inset:0;z-index:6;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,#02000400 0 3px,#1900094d 3px 4px);mix-blend-mode:screen}
 #farland-opening-v4 .red-experience[data-phase=eye] .red-eye-interference{opacity:calc(var(--red-eye-proximity,0)*.24)}
 #farland-opening-v4.red-eye-struck .red-experience{animation:red-eye-blow .5s ease-out both}
