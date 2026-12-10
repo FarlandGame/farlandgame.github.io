@@ -20,9 +20,15 @@ mode preserves the same duration at a quieter level.
 SHA-256 of both the owner's upload and red-jumpscare.mp3:
 582e9d2eba3fe953249c92ea82a61f761cfbc150e50da4c043a1ac876a785870
 
-The separate red-clown-voice.m4a performance soundtrack comes from the owner's
-supplied clown video and continues during that performance. Other music and
-impact/foley effects are generated locally by the site's audio code.
+The red-clown-ritual.mp4 performance and red-clown-voice.m4a soundtrack come
+from the owner's corrected upload: Clown_Expanded_Lossless(1).mp4 (2026-12-10).
+The full 1280 x 1280 frame, original background and all 432 video frames are
+preserved. The browser copy uses H.264 yuv420p at 30 fps; the separate soundtrack
+uses AAC-LC and is synchronized by the finale's source clock. The performance
+window is 14.50 seconds, allowing the complete source video and audio to finish.
+The covered and revealed stills are taken from this same corrected source at
+0.30s and 13.20s. Other music and impact/foley effects are generated locally by
+the site's audio code.
 
 Legacy sound asset — retained, not used by the current red theme
 --------------------------------------------------------------

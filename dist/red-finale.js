@@ -1,21 +1,28 @@
 /* Farland / the last curtain.
-   The performance is taken from the owner's supplied reference video. It is muted,
-   edited locally, and deliberately rendered to a small, nearest-neighbour surface.
+   The performance is taken from the owner's corrected, expanded square video.
+   Its complete framing is deliberately rendered to a nearest-neighbour surface.
    The matching original soundtrack is clocked through onMediaTime. Navigation and
    sound remain owned by red-mode; this renderer never requests a camera. */
 (() => {
   'use strict';
 
   const SCRIPT_URL = document.currentScript?.src || new URL('red-finale.js', document.baseURI).href;
-  const asset=name=>new URL(`assets/${name}?v=11.0`,SCRIPT_URL).href;
+  const asset=name=>new URL(`assets/${name}?v=18.0`,SCRIPT_URL).href;
   const TAU = Math.PI * 2;
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, q) => a + (b - a) * q;
   const ease = q => { q = clamp(q); return q * q * (3 - 2 * q); };
   const out = q => 1 - (1 - clamp(q)) ** 3;
-  const NORMAL = Object.freeze({black:.52, ritual:8.02, retreat:9.20, lunge:9.78,
-    impact:10.08, fall:14.15, dissolve:17.20, end:18.35});
-  const QUIET = Object.freeze({black:.30, ritual:7.80, impact:8.60, fall:14.90, end:16.90});
+  // Keep all 14.4 seconds of the new video and its complete source soundtrack.
+  // Briefly hold the final decoded frame before the existing retreat begins.
+  const PERFORMANCE_DURATION = 14.50;
+  const NORMAL = Object.freeze({black:.52, ritual:.52+PERFORMANCE_DURATION,
+    retreat:1.70+PERFORMANCE_DURATION, lunge:2.28+PERFORMANCE_DURATION,
+    impact:2.58+PERFORMANCE_DURATION, fall:6.65+PERFORMANCE_DURATION,
+    dissolve:9.70+PERFORMANCE_DURATION, end:10.85+PERFORMANCE_DURATION});
+  const QUIET = Object.freeze({black:.30, ritual:.30+PERFORMANCE_DURATION,
+    impact:1.10+PERFORMANCE_DURATION, fall:7.40+PERFORMANCE_DURATION,
+    end:9.40+PERFORMANCE_DURATION});
   const CUES = Object.freeze([
     [NORMAL.ritual,'clownRetreat'], [NORMAL.lunge,'clownLunge'],
     [NORMAL.impact,'glassImpact'], [NORMAL.impact,'evilLaugh'], [NORMAL.fall,'glassFall']
@@ -39,7 +46,7 @@
   window.createFarlandRedFinale = (canvas, {reduced = false, onCue = () => {}, onMediaTime = () => {}} = {}) => {
     const main = canvas.getContext('2d');
     const pixel = surface(), p = pixel.getContext('2d', {alpha: false, willReadFrequently: true});
-    const heldFrame = surface(240,316), hold = heldFrame.getContext('2d',{alpha:false});
+    const heldFrame = surface(256,256), hold = heldFrame.getContext('2d',{alpha:false});
     const glassFrame=surface(), glass=glassFrame.getContext('2d',{alpha:false});
     const pressureFrame=surface(), pressure=pressureFrame.getContext('2d',{alpha:false});
     const brokenFrame=surface(), broken=brokenFrame.getContext('2d',{alpha:false});
@@ -126,7 +133,7 @@
         if (!video.paused) video.pause(); return;
       }
       if (video.readyState < 2) { fallbackUsed = true; return; }
-      const target = clamp(age - NORMAL.black, 0, Number.isFinite(video.duration) ? video.duration - .035 : 7.46);
+      const target = clamp(age - NORMAL.black, 0, Number.isFinite(video.duration) ? video.duration - .035 : PERFORMANCE_DURATION-.035);
       if ((!started && target > .08) || (started && Math.abs(video.currentTime - target) > .32 && age - lastSeek > .45)) {
         try { video.currentTime = target; lastSeek = age; } catch (_) { /* A decoded still remains available. */ }
       }
@@ -171,7 +178,8 @@
       }
     }
     function characterBox(scale = 1, cx = .5, cy = .52) {
-      const h = Math.min(ph * .96, pw * 1.25) * scale, w = h * 240 / 316;
+      // The expanded upload is square: preserve all four edges without stretching.
+      const h = Math.min(ph * .96, pw * .96) * scale, w = h;
       return {x: pw * cx - w / 2, y: ph * cy - h / 2, w, h};
     }
     function background(time, strength = 1) {
@@ -268,7 +276,7 @@
       if (video.readyState >= 2 && !videoFailed) {
         source = video; liveFrame = true;
         if (age > NORMAL.ritual - .20) {
-          try { hold.drawImage(video, 0, 0, 240, 316); held = true; } catch (_) { /* Still fallback. */ }
+          try { hold.drawImage(video, 0, 0, heldFrame.width, heldFrame.height); held = true; } catch (_) { /* Still fallback. */ }
         }
       } else {
         fallbackUsed = true;
@@ -487,7 +495,7 @@
       background(time*.10,.42);
       if(age<QUIET.black)return;
       if(age<QUIET.ritual){
-        const source=age<6.45?covered:reveal;
+        const source=age<QUIET.ritual-1.35?covered:reveal;
         imageClown(source,characterBox(.92),ease((age-QUIET.black)/.6));
       }else if(age<QUIET.impact){
         imageClown(reveal,characterBox(.92),1-ease((age-QUIET.ritual)/.8));

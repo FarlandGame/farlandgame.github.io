@@ -8,7 +8,7 @@
   'use strict';
   const Engine = window.AudioContext || window.webkitAudioContext;
   const SCRIPT_URL=document.currentScript?.src||new URL('red-audio.js',document.baseURI).href;
-  const CLOWN_SOURCE=new URL('assets/red-clown-voice.m4a',SCRIPT_URL).href;
+  const CLOWN_SOURCE=new URL('assets/red-clown-voice.m4a?v=18.0',SCRIPT_URL).href;
   const JUMPSCARE_SOURCE=new URL('assets/red-jumpscare.mp3',SCRIPT_URL).href;
   const JUMPSCARE_OFFSET=.035,JUMPSCARE_DURATION=7.8;
   const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
