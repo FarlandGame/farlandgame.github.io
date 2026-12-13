@@ -31,7 +31,7 @@
   const hit=i=>.65+i*.42, floodOfBubbles=hit(7)+.62, ocean=floodOfBubbles+2.76;
   const svg=(content,box='0 0 24 24')=>'<svg aria-hidden="true" viewBox="'+box+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
 
-  window.createFarlandCyanMode=function({root,lang,reduced,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
+  window.createFarlandCyanMode=function({root,lang,reduced,colors,initial,geometry,drawScene,rotate,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
     const labels=text[lang]||text.en;
     const screen=document.createElement('section');
     screen.className='cyan-screen';
@@ -53,20 +53,32 @@
       </button>
       <div class="cyan-message" role="status" hidden></div>
       <button type="button" class="cyan-run" data-cyan-run hidden>`+svg('<path d="M5 3V21L20 12Z" fill="currentColor"/>')+labels[1]+`</button>
-      <div class="cyan-end"></div>`;
+`;
     const get=sel=>screen.querySelector(sel);
     const start=get('.cyan-start'), mute=get('[data-cyan-mute]'), replay=get('[data-cyan-replay]');
-    const end=get('.cyan-end');
+
     const waterLayer=get('.cyan-flood'), layer=get('.cyan-fx'), bg=get('.cyan-abyss');
     const c=layer.getContext('2d');
     const abort=new AbortController(), options={signal:abort.signal};
-    if(!c||!window.createCyanWater||!window.createCyanEffects||!window.createCyanGame||!window.createCyanShatter) return null;
+    if(!c||!window.createCyanWater||!window.createCyanEffects||!window.createCyanOcean||!window.createCyanSchool||!window.createCyanFailure||!window.createCyanVictory||!window.createCyanGame||!window.createCyanShatter) return null;
     const water=reduced ? null : window.createCyanWater(waterLayer);
     const fx=window.createCyanEffects(c,colors);
     const capsule=get('.cyan-start img');
     const shatter=window.createCyanShatter(c,fx,colors);
+    const oceanScene=window.createCyanOcean(c);
+    // Reveal the original white selector through the falling glass.
+    function reveal(){
+      const {cols,rows,step,s,cx,cy}=setup;
+      c.save();c.fillStyle='#fff';c.fillRect(0,0,width,height);
+      const boxes=colors.map((color,i)=>({
+        pos:[(i%cols-(cols-1)/2)*step,((rows-1)/2-Math.floor(i/cols))*s*2.25,0],
+        a:[.30,-.39,0],s,color,local:1,priority:0
+      }));
+      drawScene(boxes,cx,cy,c);
+      c.restore();
+    }
     const game=window.createCyanGame({
-      c,fx,shatter,screen,labels,reduced,end,options,setStage,
+      c,fx,shatter,screen,labels,reduced,options,setStage,reveal,drawScene,rotate,
       cue:(id,index)=>audio?.cue(id,index)
     });
     let hovered=-1,focused=-1;
@@ -77,9 +89,15 @@
       pick.className='cyan-pick';
       pick.setAttribute('aria-label',names[i]);
       pick.setAttribute('aria-pressed',String(i===1));
-      pick.addEventListener('pointerenter',()=>{hovered=i;},options);
+      pick.addEventListener('pointerenter',e=>{
+        hovered=i;
+        if(e.pointerType!=='touch'&&dive===null)audio?.cue('hover',i);
+      },options);
       pick.addEventListener('pointerleave',()=>{hovered=-1;},options);
-      pick.addEventListener('focus',()=>{focused=i;},options);
+      pick.addEventListener('focus',()=>{
+        focused=i;
+        if(hovered!==i&&pick.matches(':focus-visible'))audio?.cue('hover',i);
+      },options);
       pick.addEventListener('blur',()=>{focused=-1;},options);
       pick.addEventListener('click',()=>{
         if(dive!==null)return;
@@ -127,6 +145,7 @@
       water?.resize(width,height,ratio);
       fx.resize(width,height);
       game.resize(width,height);
+      oceanScene.resize(width,height);
       shatter.resize(width,height);
       const css=getComputedStyle(screen);
       ctaY=parseFloat(css.getPropertyValue('--cta-y'))*height/100;
@@ -200,7 +219,10 @@
       if(t>=.92&&t<1.96&&steady)return;
       steady=t>=.92&&t<1.96;
       c.clearRect(0,0,width,height);
-      if(opacity>0)fx.sea(t,opacity,1-ramp(elapsed,2.7,4.45));
+      if(opacity>0){
+        oceanScene.draw(t,opacity,ramp(elapsed,floodOfBubbles,ocean+.65));
+        fx.sea(t,opacity,1-.80*ramp(elapsed,2.7,4.45));
+      }
       if(elapsed<hit(7)+2.25)cubes(t,elapsed);
       const r=min(short*.109,ctaWidth*.265);
       if(dive===null){
@@ -215,7 +237,9 @@
         }
       }else{
         if(depth>=0){
-          if(game.draw(depth))onExit();
+          const done=game.draw(depth);
+          if(done==='lost')onBack();
+          else if(done===true)onExit();
           return;
         }
         setStage(elapsed>=floodOfBubbles?'curtain':'burst');
@@ -252,7 +276,7 @@
       game.reset();
       hovered=focused=-1;
       for(const pick of picks)pick.hidden=false;
-      end.style.opacity=0;
+
       if(!reduced)audio?.cue('flood');
       draw();
       if(!reduced)raf=requestAnimationFrame(loop);
@@ -276,6 +300,7 @@
     function destroy(){
       if(dead)return;
       dead=true;abort.abort();
+      game.reset();
       cancelAnimationFrame(raf);
       audio?.destroy();
       water?.destroy();

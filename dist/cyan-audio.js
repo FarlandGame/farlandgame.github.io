@@ -2,9 +2,103 @@
 (() => {
   'use strict';
 
+  const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+  function send(ctx, destination, node, pan) {
+    if (!ctx.createStereoPanner || !pan) return node.connect(destination);
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    node.connect(panner).connect(destination);
+  }
+
+  // One callable per output bus. Only reusable waveforms and a noise buffer live between notes.
+  window.createCubeViolin = function (ctx, destination, noise) {
+    if (!noise) {
+      noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.65), ctx.sampleRate);
+      const samples = noise.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    }
+    // The string's harmonic spacing follows pitch. The body and bridge resonances
+    // stay in place as the player moves up the D-major scale across the cubes.
+    const strings = [62,64,66,67,69,71,73,74].map(midi => {
+      const pitch = hz(midi), partials = new Float32Array(23);
+      for (let n = 1; n < partials.length; n++) {
+        const f = pitch * n;
+        const peak = (center, width) => 1 / (1 + ((f - center) / width) ** 2);
+        const body = .44 + .65 * peak(285,58) + .82 * peak(508,112)
+          + .42 * peak(958,178) + .82 * peak(2700,610);
+        partials[n] = body * Math.cos(n * .193) / (n * (1 + (f / 4500) ** 2));
+      }
+      return {pitch, wave: ctx.createPeriodicWave(new Float32Array(partials.length), partials)};
+    });
+    let bow;
+    function releaseBow(t) {
+      if (!bow) return;
+      if (t < bow.at + 1.22) bow.gate.gain.setTargetAtTime(0, t, .031);
+      bow = undefined;
+    }
+    function violin(t, i) {
+      const string = strings[i];
+      if (!string || (bow && t - bow.at < .046) || (bow?.index === i && t - bow.at < .31)) return;
+      const legato = bow && t - bow.at < .42;
+      releaseBow(t);
+      const gate = ctx.createGain(), pressure = ctx.createGain(), bridge = ctx.createBiquadFilter();
+      const voice = ctx.createOscillator(), vibrato = ctx.createOscillator(), depth = ctx.createGain();
+      const stop = t + 1.22;
+      bow = {index:i, at:t, gate};
+      send(ctx, destination, gate, (i - 3.5) * .17);
+      voice.setPeriodicWave(string.wave);
+      voice.frequency.value = string.pitch;
+      voice.detune.setValueAtTime(legato ? -8 : -19, t);
+      voice.detune.linearRampToValueAtTime(2, t + .076);
+      voice.detune.linearRampToValueAtTime(-2, t + .93);
+      vibrato.frequency.setValueAtTime(4.8 + i * .06, t);
+      vibrato.frequency.linearRampToValueAtTime(5.96, t + .77);
+      depth.gain.setValueAtTime(0, t + .087);
+      depth.gain.linearRampToValueAtTime(16, t + .39);
+      depth.gain.linearRampToValueAtTime(8, t + 1);
+      vibrato.connect(depth).connect(voice.detune);
+      bridge.type = 'lowpass';
+      bridge.Q.value = .47;
+      bridge.frequency.setValueAtTime(4700, t);
+      bridge.frequency.exponentialRampToValueAtTime(3280, t + .19);
+      bridge.frequency.exponentialRampToValueAtTime(1380, stop);
+      pressure.gain.setValueAtTime(0, t);
+      pressure.gain.linearRampToValueAtTime(.153, t + (legato ? .037 : .071));
+      pressure.gain.linearRampToValueAtTime(.132, t + .21);
+      pressure.gain.linearRampToValueAtTime(.163, t + .38);
+      pressure.gain.linearRampToValueAtTime(.112, t + .61);
+      pressure.gain.exponentialRampToValueAtTime(.0001, stop);
+      voice.connect(bridge).connect(pressure).connect(gate);
+      // Short rosin attack, followed by the softer friction of the moving bow.
+      const hair = ctx.createBufferSource(), body = ctx.createBiquadFilter(), friction = ctx.createGain();
+      hair.buffer = noise;
+      body.type = 'bandpass';
+      body.frequency.value = 2160 + i * 58;
+      body.Q.value = 1.21;
+      friction.gain.setValueAtTime(0, t);
+      friction.gain.linearRampToValueAtTime(legato ? .021 : .041, t + .013);
+      friction.gain.exponentialRampToValueAtTime(.006, t + .104);
+      friction.gain.exponentialRampToValueAtTime(.0001, t + .81);
+      hair.connect(body).connect(friction).connect(gate);
+      hair.start(t, .11 * i);
+      hair.stop(t + .83);
+      voice.onended = () => { if (bow?.gate === gate) bow = undefined; };
+      voice.start(t);
+      vibrato.start(t);
+      vibrato.stop(stop);
+      voice.stop(stop);
+    }
+    const play = index => violin(ctx.currentTime + .013, index);
+    play.release = () => releaseBow(ctx.currentTime + .013);
+    return play;
+  };
+
   function instrument(ctx) {
     const mix = ctx.createGain(), room = ctx.createConvolver(), reflections = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor(), master = ctx.createGain();
+    const sea = ctx.createGain();
+    sea.connect(mix);
+    let destination = sea;
     compressor.threshold.value = -12;
     compressor.knee.value = 10;
     compressor.ratio.value = 5;
@@ -43,14 +137,10 @@
     const noise = ctx.createBuffer(1, Math.ceil(rate * 3.8), rate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
+    const violin = window.createCubeViolin(ctx, sea, noise);
     const reed = ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0,1,.24,.14,.037,.021]));
 
-    function place(node, pan) {
-      if (!ctx.createStereoPanner || !pan) return node.connect(mix);
-      const panner = ctx.createStereoPanner();
-      panner.pan.value = pan;
-      node.connect(panner).connect(mix);
-    }
+    function place(node, pan) { send(ctx, destination, node, pan); }
     function envelope(at, length, level, attack, pan, swell) {
       const volume = ctx.createGain();
       const gain = volume.gain;
@@ -115,7 +205,7 @@
       place(source, pan);
       source.start(at);
     }
-    const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+
     function bell(at, midi, level, pan, length = 2.3) {
       const f = hz(midi);
       note(at, f, length, level, pan);
@@ -252,6 +342,7 @@
     }
 
     const cues = {
+      hover(t, i) { violin(i); },
       flood(t) {
         [-.86, .86, -.62, .62].forEach((pan, i) => {
           const a = t + i * .082;
@@ -284,6 +375,7 @@
         chord(t, [38,57,64], 3.9, .048);
       },
       start(t) {
+        violin.release();
         shatter(t, .76, 0, 1);
         pop(t + .013, 167, .27, 0);
         splash(t + .021, .92);
@@ -308,12 +400,53 @@
       },
       deep(t) {
         if (timer !== undefined) return;
+        violin.release();
+        destination = sea;
+        for (const bus of [sea, mix]) {
+          bus.gain.cancelScheduledValues(t);
+          bus.gain.setTargetAtTime(1, t, .057);
+        }
         nextBar = t + .42;
         measure = 0;
         scheduleMusic();
         timer = setInterval(scheduleMusic, 500);
         wash(t + 1.54, 188, 455, 3.9, .114, .57, 1.65);
         spray(t + 1.7, 3.45, 37, .029, .5, .67);
+      },
+      spark(t) {
+        wash(t, 480, 2850, .78, .106, .12, .266);
+        note(t, 247, .54, .067, .28, .075, 988);
+        [71,78,83,90].forEach((midi, i) => bell(t + .088 * i, midi, .097 - .014 * i, .57 - .31 * i, 1.84));
+        spray(t + .094, .57, 28, .031, 0, 1.35);
+      },
+      panic(t) {
+        // Duck phrases already queued on the audio clock as the six red lines appear.
+        stopMusic();
+        sea.gain.setTargetAtTime(.097, t, .065);
+        destination = mix;
+        wash(t, 150, 1310, 1.88, .145, 0, 1.38);
+        [0,.38,.72,1.02,1.28,1.5].forEach((delay, i) => {
+          const at = t + delay, pan = i % 2 ? .29 : -.29;
+          note(at, 128, .31, .178, 0, .01, 53);
+          note(at, 494, .249, .082, pan, .018, 466, true);
+          note(at + .087, 233, .181, .059, -pan, .013, 221);
+        });
+      },
+      lost(t) {
+        stopMusic();
+        wash(t, 1150, 127, 1.87, .31, 0, .089);
+        note(t, 184, 1.25, .138, 0, .052, 48, true);
+        [71,66,62,59].forEach((midi, i) => bell(t + .216 * i, midi, .126, .31 - .21 * i, 2.01));
+        chord(t + .36, [35,50,54,59], 2.05, .079);
+      },
+      crack(t) {
+        stopMusic();
+        shatter(t, .84, -.27, 1.06);
+        pop(t + .009, 164, .286, .14);
+        splash(t + .032, .9);
+        shatter(t + .073, 1.29, .57, .51);
+        mix.gain.setValueAtTime(1, t + .213);
+        mix.gain.linearRampToValueAtTime(0, t + .454);
       },
       type(t, i) {
         const f = hz([74,78,81,83,76,78,71][Math.abs(i | 0) % 7]);
@@ -353,15 +486,56 @@
         bell(t + .014, 74, .093, -.21, 1.11);
         bell(t + .106, 81, .098, .21, 1.27);
       },
+      compile(t) {
+        stopMusic();
+        sea.gain.setTargetAtTime(.07, t, .13);
+        destination = mix;
+        // The symbols gather into a pitched spiral that narrows to the centre.
+        [50,57,62,66,69,71,74,76,78,81,83,86].forEach((midi, i) => {
+          const progress = i / 11, f = hz(midi);
+          const at = t + .025 + 1.38 * progress * (1.42 - .42 * progress);
+          const pan = Math.cos(progress * 5 * Math.PI) * (.83 - .67 * progress);
+          note(at, f, .63, .078, pan, .009, f * 1.003);
+          note(at + .017, f * 2.007, .254, .022, pan, .013);
+        });
+        wash(t, 270, 1830, 1.58, .14, 0, 1.28);
+        // The glass locks in place. Shortening intervals and a suction sweep
+        // leave a short pocket of silence just before the bubble gives way.
+        bell(t + 1.5, 74, .134, 0, 1.13);
+        pop(t + 1.503, 318, .172, 0);
+        [1.5,1.79,2.025,2.208,2.35,2.46,2.54].forEach((delay, i) => {
+          const length = .32 - .037 * i;
+          note(t + delay, 117 + 11 * i, length, .165, 0, .009, 62 + 7 * i);
+          note(t + delay, 587, length, .039 + .007 * i, i%2 ? .27 : -.27, .012, 624 + i * 58);
+        });
+        wash(t + 1.6, 370, 2950, 1.003, .186, 0, .865);
+        note(t + 1.9, 147, .71, .105, 0, .61, 588);
+      },
       final(t) {
         stopMusic();
-        pop(t, 127, .335, 0);
-        splash(t + .028, 1.16);
-        wash(t + .042, 1250, 138, .93, .38, 0, .066);
-        note(t + .065, 73, .94, .187, 0, .094, 42);
-        [62,69,74,78].forEach((midi, i) => bell(t + .079 + i * .067, midi, .113, .4 - i * .26, 1.54));
-        mix.gain.setValueAtTime(1, t + .75);
-        mix.gain.linearRampToValueAtTime(0, t + 1.096);
+        // Centre impact, low pressure wave, then two fans of finer droplets.
+        pop(t, 112, .374, 0);
+        note(t + .008, 213, .24, .266, 0, .004, 47);
+        note(t + .048, 86, 1.19, .314, 0, .034, 36);
+        note(t + .061, 172, .84, .121, 0, .042, 73);
+        splash(t + .024, 1.22);
+        wash(t + .091, 1270, 130, 1.38, .36, 0, .109, true);
+        for (const pan of [-.84,.84]) {
+          const at = t + .166 + .038 * pan;
+          spray(at, 1.3, 142, .052, pan, .76 + .25 * pan);
+          wash(at, 530, 2370, 1.29, .094, pan, .47, true);
+          pop(at + .26, 293 + 96 * pan, .104, pan);
+          spray(at + .53, .84, 72, .042, -.67 * pan, 1.47);
+        }
+        chord(t + .117, [38,57,62,66], 1.82, .093);
+        [62,69,74,78,81,86].forEach((midi, i) => {
+          bell(t + .086 + .079 * i + .017 * i * i, midi, .126 - .01 * i, .61 * Math.cos(2.4 * i), 1.73);
+        });
+        // Fade both paths, including the reverb tail, before the site takes over.
+        for (const node of [mix, reflections]) {
+          node.gain.setValueAtTime(node === mix ? 1 : .29, t + 1.35);
+          node.gain.linearRampToValueAtTime(0, t + 1.625);
+        }
       }
     };
     return {cues, master, stopMusic};
@@ -371,7 +545,8 @@
     const Audio = window.AudioContext || window.webkitAudioContext;
     let ctx, engine, paused = false, dead = false;
     // Limit duplicate input cues when a stalled frame processes several events together.
-    const spacing = {type:.034, shot:.052, bite:.09, repel:.08, ready:.42, run:.22, error:.16, fix:.094, final:1.15};
+    const spacing = {spark:.41, panic:1.85, lost:1.9, crack:.92,
+      type:.034, shot:.052, bite:.09, repel:.08, ready:.42, run:.22, error:.16, fix:.094, compile:2.65, final:1.65};
     const last = {};
     function destroy() {
       if (dead) return;
@@ -388,7 +563,7 @@
     }
     return {
       cue(name, index = 0) {
-        if (dead || !Audio) return;
+        if (dead || !Audio || (name === 'hover' && (!sound || paused))) return;
         try {
           // Keep the score clock moving under mute so re-enabling never restarts a cue.
           if (!ctx) {

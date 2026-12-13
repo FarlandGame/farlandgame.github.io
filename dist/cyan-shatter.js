@@ -189,6 +189,14 @@
       const fresnel=(1-n[2])**3;
       const k=32+light*13-(outer?3:9)+flash*14+fresnel*18;
       const shade=q=>pal[min(63,max(0,Math.round(k+q)))];
+      // On a receding facet a single rim is sharper than multiple overlapping
+      // sub-pixel bevel strokes, and faster when several cubes break together.
+      if(r<74||opacity<.52){
+        path(c,points);
+        c.globalAlpha=opacity*.92;c.fillStyle=shade(1);c.fill();
+        c.strokeStyle=shade(25);c.globalAlpha=opacity*.78;
+        c.lineWidth=.85;c.stroke();return;
+      }
       const a=points[0],b=points[Math.floor(points.length/2)];
       const g=c.createLinearGradient(a[0],a[1],b[0],b[1]);
       stops(g,[[0,shade(11)],[.32,shade(-3)],[.68,shade(-8)],[.7,shade(-3)],[1,shade(7)]]);
@@ -304,74 +312,25 @@
       c.restore();
     }
 
-    function final(x,y,progress){
-      if(progress<=0||progress>=1)return;
-      const R=m*.342;
+    function orb(x,y,r,time){
+      if(r<=1)return;
       c.save();
-      if(progress<.56){
-        const u=progress/.56,grow=smooth(u/.86);
-        const r=R*(.02+.98*grow)*(1+.018*sin(u*11)+.09*smooth((u-.87)/.13));
-        const cy=y+R*.38*(1-grow);
-        const aspect=1+.09*sin(u*14)*(1-grow)+.018*cos(u*21);
-        fx.glow(x,cy,r*1.52,'#00bcff',.25*grow);
-        lens(c,x,cy,r,aspect,u*2,true);
-        for(let i=0;i<49;i++){
-          const p=particles[i],a=p.a+.25*u,d=r*(1.025+p.q*.51);
-          bubble(x+d*cos(a),cy+d*sin(a),r*(.007+.041*p.z**3),grow*(.3+.6*p.v));
-        }
-        for(let i=0;i<5;i++){
-          const a=[3.78,4.38,.64,1.87,5.56][i]+sin(4*u+i)*.093;
-          const dx=x+r*.96*cos(a),dy=cy+r*.96*sin(a)*aspect;
-          const strength=(.55+.45*sin(u*7+i*2.41))*grow;
-          fx.glow(dx,dy,r*.29,'#80eaff',strength);
-          glint(c,dx,dy,r*.31,strength);
-        }
-        fx.glow(x,cy,r*1.3,'#8deeff',smooth((u-.85)/.15)*.59);
-      }else{
-        const t=(progress-.56)/.44,dist=hypot(w,h)*.8;
-        const impulse=1-exp(-t*7);
-        fx.glow(x,y,R*(1.4+impulse),'#b2f6ff',exp(-8*t));
-        glint(c,x,y,R*1.35,.72*exp(-16*t));
-        // A retracting liquid rim: bridges between neighbouring jets thin,
-        // break, and finally disperse into bright, fast-moving beads.
-        const count=51;
-        for(let i=0;i<count;i++){
-          const p=particles[i],a=TAU*(i+p.v*.65)/count;
-          const start=a+.09*sin(p.a+t*7)*impulse;
-          const base=R*(1.065+p.z*.085)+dist*t*(.21+p.r*.25);
-          const tip=base+dist*(.17+.54*p.q)*impulse*(.35+t);
-          const length=tip-base;
-          const thickness=R*(.013+.044*p.v)*(1-smooth(t/.68));
-          const bend=R*.31*sin(p.phase+t*4)*impulse;
-          const fade=1-smooth((t-p.v*.2)/.47);
-          c.save();c.translate(x,y);c.rotate(start);
-          if(fade>.01){
-            c.globalAlpha=fade;
-            const root=R*(.046+.041*p.r)*(1-smooth(t/.29));
-            const g=c.createLinearGradient(base,0,tip,0);
-            stops(g,[[0,'#0c80c748'],[.24,'#47dbffbf'],[.7,'#3fbcffa1'],[1,'#e6ffffdf']]);
-            c.beginPath();c.moveTo(base,-root);
-            c.bezierCurveTo(base+length*.19,-thickness,base+length*.58,bend-thickness*.28,tip,0);
-            c.bezierCurveTo(base+length*.62,bend+thickness*.46,base+length*.22,thickness*.6,base,root);
-            c.fillStyle=g;c.fill();
-            c.lineWidth=max(.5,thickness*.16);c.strokeStyle=i%4?'#bff8ffab':'#ffbcedc7';c.stroke();
-            bubble(tip,0,thickness*.77,fade);
-          }
-          c.restore();
-        }
-        for(let i=0;i<particles.length;i++){
-          const p=particles[i],a=p.a+.14*cos(t*5+p.phase)*impulse;
-          const u=sat((t-.043*p.q)*1.055);
-          const d=R*(.83+.30*p.r)+dist*(u*.96+.34*impulse)*(.36+p.v);
-          const dx=x+d*cos(a),dy=y+d*sin(a)-m*.16*u*u;
-          const r=R*(.003+.093*p.z**6)*(.35+.65*impulse);
-          const alpha=(1-smooth((u-.52)/.48))*(.4+.6*p.q);
-          bubble(dx,dy,r,alpha,.98+.11*sin(p.a+u*19));
-          if(i%6===0)glint(c,dx,dy,r*1.8+3,alpha);
-        }
+      const squash=1+.026*cos(time*8)+.013*sin(time*13.8);
+      fx.glow(x,y,r*1.52,'#00bcff',.21);
+      lens(c,x,y,r,squash,time*1.6,true);
+      for(let i=0;i<60;i++){
+        const p=particles[i],a=p.a+time*.56,d=r*(1.025+p.q*.36+.065*sin(time*7+p.a));
+        bubble(x+d*cos(a),y+d*sin(a),r*(.007+.041*p.z**3),.3+.6*p.v);
+      }
+      for(let i=0;i<5;i++){
+        const a=[3.78,4.38,.64,1.87,5.56][i]+sin(time*4+i)*.093;
+        const dx=x+r*.96*cos(a),dy=y+r*.96*sin(a)*squash;
+        const strength=.55+.45*sin(time*6+i*2.41);
+        fx.glow(dx,dy,r*.29,'#80eaff',strength);
+        glint(c,dx,dy,r*.31,strength);
       }
       c.restore();
     }
-    return {resize,cube,button,final};
+    return {resize,cube,button,orb};
   };
 })();

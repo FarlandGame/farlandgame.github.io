@@ -1,6 +1,6 @@
 /* Keep the portfolio behind the opening dormant until the visitor enters. */
 @media screen {
-  html[data-farland-theme="cyan"]:not(.farland-opening-v4) {
+  html[data-farland-theme="cyan"]:is(:not(.farland-opening-v4),.cyan-breach) {
     color-scheme:dark;
     --night:#021323; --cream:#041d32; --paper:#092a43; --forest:#103c56;
     --ink:#f2fcff; --muted:#bad9e9; --line:#34607a;

@@ -19,7 +19,7 @@
       const file = theme + '-site.css';
       if (!document.querySelector('link[href*="' + file + '"]')) {
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href=new URL(file+(theme==='cyan'?'?v=2':'?v=1'),soundBase).href;document.head.append(link);
+        link.rel='stylesheet';link.href=new URL(file+(theme==='cyan'?'?v=4':'?v=1'),soundBase).href;document.head.append(link);
       }
       return;
     }
