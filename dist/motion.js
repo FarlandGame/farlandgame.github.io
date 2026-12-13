@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const labels = {
+    es: ['Pausar animaciones','Activar animaciones','El dispositivo limita las animaciones','Planos del tráiler','Ver plano'],
+    ko: ['모션 효과 일시 정지','모션 효과 켜기','기기에서 동작 줄이기가 켜져 있습니다','예고편 장면','장면 보기'],
+    zh: ['暂停动态效果','开启动效','设备已开启减少动态效果','预告片镜头','查看镜头'],
     fa: ['توقف جلوه‌های حرکتی','روشن‌کردن جلوه‌های حرکتی','کاهش حرکتِ دستگاه فعال است','نماهای تریلر','دیدن نمای'],
     en: ['Pause motion effects','Enable motion effects','Device reduced motion is active','Trailer frames','View frame'],
     ja: ['動きを止める','動きを有効にする','端末の設定で動きを抑えています','予告編のカット','カットを表示'],
@@ -39,7 +42,7 @@
     const ctx=canvas.getContext('2d'), lang=html.lang in labels ? html.lang : 'en', words=labels[lang];
     const reduced=matchMedia('(prefers-reduced-motion:reduce)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
     const scope=new AbortController(), events={signal:scope.signal};
-    const decorations=monogram(hero), strip=reel(hero,lang,words);
+    const decorations=monogram(hero), strip=reel(hero,window.FarlandWall.pageLocale(lang),words);
     const control=document.createElement('button');
     control.type='button'; control.className='motion-switch'; slot.replaceChildren(control);
     const visibleAnimations=new Set();

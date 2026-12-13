@@ -36,6 +36,23 @@
       victory:'The final lock is broken.', welcome:'Welcome to Farland’s world.', skip:'Skip challenge',
       error:'This browser could not run the challenge. You can still enter the site.', lockLabel:'Locks opened'
     },
+    zh: {
+      door:'猩红之门', selected:'已选择红色主题', whisper:'屏幕那头，有什么东西醒了。',
+      enter:'进入网站', sure:'确定要继续吗？', yes:'确定，继续', back:'返回', warning:'再往前走，它也会看见你。',
+      watcher:'守望者醒了', eyeHint:'再靠近一点。它的目光正追随着你。', signal:'手势信号',
+      challenge:'三把锁，一名守望者。', choose:'按顺序做出手势，或点击按钮开锁。',
+      camera:'开启摄像头', manual:'不用摄像头，改用按钮', privacy:'摄像头画面仅在你的设备上处理，不会上传或保存。',
+      requesting:'请在浏览器中选择是否允许访问摄像头…', loading:'正在准备手势识别…',
+      tracking:'把一只手放在画面内，每个手势保持片刻。', noHand:'请把一只手放在画面内。',
+      unavailable:'摄像头不可用。请用按钮继续。', denied:'摄像头未开启。你仍然可以用按钮完成挑战。',
+      modelError:'手势识别加载失败。请用按钮继续。', paused:'摄像头已暂停。请用按钮继续，或重新开启摄像头。',
+      retry:'重试摄像头', switch:'改用按钮', round:'第 {n} 把锁，共 {total} 把', pattern:'从左到右依次做出手势。',
+      open:'张开手掌', fist:'握拳', next:'下一个手势：{pose}', manualHint:'点击对应的手势，或按 O 键张开手掌，按 F 键握拳。',
+      correct:'对了。它更愤怒了。', unlocked:'锁开了。准备好下一组手势。',
+      wrong:'手势错误。你退回了上一把锁。', firstWrong:'手势错误。这把锁又锁上了。',
+      victory:'最后一把锁碎了。', welcome:'欢迎来到 Farland 的世界。', skip:'跳过挑战',
+      error:'此浏览器无法运行挑战，你仍然可以进入网站。', lockLabel:'已打开的锁'
+    },
     ja: {
       door:'深紅の扉', selected:'赤のカラーテーマを選択しました', whisper:'画面の向こうで、何かが目を覚ました。',
       enter:'サイトへ進む', sure:'本当に進みますか？', yes:'はい、進みます', back:'戻る', warning:'先へ進めば、向こうからも見られる。',
@@ -108,6 +125,7 @@
   const handHints={
     fa:'دستت را حرکت بده. نگاهش دست تو را دنبال می‌کند.',
     en:'Move your hand. Its gaze follows your hand.',
+    zh:'动一动手。它的目光会跟着你的手移动。',
     ja:'手を動かして。視線があなたの手を追っている。',
     ru:'Двигай рукой. Его взгляд следит за твоей рукой.',
     es:'Mueve la mano. Su mirada sigue tu mano.',
@@ -116,6 +134,7 @@
   const strikeCopy={
     fa:{eyeStrike:'به چشمش ضربه زدی. یک قفل به عقب برگشتی.',eyeFirstStrike:'به چشمش ضربه زدی. این الگو از اول شروع می‌شود.'},
     en:{eyeStrike:'You struck its eye. One lock back.',eyeFirstStrike:'You struck its eye. Start this pattern again.'},
+    zh:{eyeStrike:'你碰到了它的眼睛。退回上一把锁。',eyeFirstStrike:'你碰到了它的眼睛。这组手势要从头再来。'},
     ja:{eyeStrike:'目を叩いた。一つ前の鍵に戻された。',eyeFirstStrike:'目を叩いた。このパターンを最初から。'},
     ru:{eyeStrike:'Ты ударил его по глазу. На один замок назад.',eyeFirstStrike:'Ты ударил его по глазу. Начни этот узор заново.'},
     es:{eyeStrike:'Le golpeaste el ojo. Retrocedes una cerradura.',eyeFirstStrike:'Le golpeaste el ojo. Repite este patrón desde el principio.'},
@@ -124,6 +143,7 @@
   const finaleCopy={
     fa:{clownLoading:'ویدیوی دلقک در حال آماده‌شدن است…',clownBuffering:'در حال دریافت ادامهٔ ویدیو…',clownBlocked:'برای پخش دلقک یک بار بزن.',clownFailed:'ویدیو پخش نشد. دوباره تلاش کن.',clownPlay:'پخش دلقک',clownRetry:'تلاش دوباره'},
     en:{clownLoading:'Preparing the clown video…',clownBuffering:'Loading the rest of the video…',clownBlocked:'Tap once to play the clown.',clownFailed:'The video could not play. Try again.',clownPlay:'Play clown video',clownRetry:'Try again'},
+    zh:{clownLoading:'正在准备小丑的影片…',clownBuffering:'正在缓冲影片…',clownBlocked:'点击播放小丑的影片。',clownFailed:'影片播放失败，请重试。',clownPlay:'播放小丑影片',clownRetry:'重试'},
     ja:{clownLoading:'ピエロの動画を準備しています…',clownBuffering:'動画の続きを読み込んでいます…',clownBlocked:'タップしてピエロを再生してください。',clownFailed:'動画を再生できませんでした。再試行してください。',clownPlay:'動画を再生',clownRetry:'再試行'},
     ru:{clownLoading:'Подготовка видео с клоуном…',clownBuffering:'Загрузка продолжения видео…',clownBlocked:'Нажми, чтобы запустить видео.',clownFailed:'Не удалось воспроизвести видео. Попробуй снова.',clownPlay:'Включить видео',clownRetry:'Попробовать снова'},
     es:{clownLoading:'Preparando el vídeo del payaso…',clownBuffering:'Cargando el resto del vídeo…',clownBlocked:'Pulsa para reproducir el payaso.',clownFailed:'No se pudo reproducir el vídeo. Inténtalo de nuevo.',clownPlay:'Reproducir vídeo',clownRetry:'Reintentar'},
@@ -138,6 +158,7 @@
   const thresholdCopy={
     fa:{horrorTitle:'این تم ترسناکه‌ها!',horrorSure:'مطمئنییی؟',finalYes:'آره، ادامه بده'},
     en:{horrorTitle:'This theme is terrifying.',horrorSure:'Still absolutely sure?',finalYes:'Yes, take me in'},
+    zh:{horrorTitle:'这个主题很吓人！',horrorSure:'真的确定要继续吗？',finalYes:'确定，带我进去'},
     ja:{horrorTitle:'このテーマは怖いですよ。',horrorSure:'本当に、本当に進みますか？',finalYes:'はい、進みます'},
     ru:{horrorTitle:'Эта тема пугающая!',horrorSure:'Точно-точно продолжить?',finalYes:'Да, продолжить'},
     es:{horrorTitle:'¡Este tema da miedo!',horrorSure:'¿De verdad estás seguro?',finalYes:'Sí, quiero seguir'},
@@ -203,7 +224,6 @@
         if(name==='clownRetreat')audio?.setMood('off');
         audio?.cue(name);
       }});
-      finale?.prepare().catch(()=>{});
     } catch (_) { /* The portfolio remains reachable if video or canvas is unavailable. */ }
     function listen(target,name,fn,opts){target.addEventListener(name,fn,opts);listeners.push(()=>target.removeEventListener(name,fn,opts));}
     function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!dead)fn();},ms);timers.add(id);return id;}
@@ -289,6 +309,9 @@
         later(()=>{if(phase==='warning')entry.disabled=false;},440);return;
       }
       if(phase!=='warning')return;
+      // Load the performance only once the visitor confirms the red experience.
+      finale?.prepare().catch(()=>{});
+      if(sound)audio?.prepareClownTrack?.();
       snapshot=capture();audio?.setMood('off');cameraRequest++;setAccepting(false);cutSound=0;
       setPhase('destruction');audio?.cue('slash');$('.red-title').blur();root.focus({preventScroll:true});
     }
@@ -506,8 +529,8 @@
       ['redPhase','redInput','redLock','redStep'].forEach(key=>delete root.dataset[key]);
     }
     return {
-      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(!dead){audio?.prepareClownTrack?.();if(ok&&phase==='selected')audio.cue('select');}});raf=requestAnimationFrame(frame);},
-      setSound(value){sound=value;audio?.setEnabled(value);},
+      start(){if(dead||phase!=='idle')return;resize();setPhase('selected');audio?.setMood('selection');audio?.setEnabled(sound).then(ok=>{if(ok&&!dead&&phase==='selected')audio.cue('select');});raf=requestAnimationFrame(frame);},
+      setSound(value){sound=value;audio?.setEnabled(value);if(value&&['destruction','split','finale'].includes(phase))audio?.prepareClownTrack?.();},
       handleEscape(){if(phase==='confirm'||phase==='warning'){goBack();return true;}if(mode==='loading'){startManual();return true;}return false;},
       blocksScene(){return !['selected','confirm','warning','idle','closed'].includes(phase);},
       active(){return phase!=='idle'&&phase!=='closed';},destroy,

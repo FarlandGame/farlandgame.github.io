@@ -70,6 +70,13 @@
       manualHint:'Use the buttons or keys O, F, I, V, T and P to follow the pattern.',
       gestureHelp:{open:'Face your palm toward the camera and spread your fingers.',fist:'Close your fingers and thumb into a fist facing the camera.',point:'Raise only your index finger, next to your thumb; curl the other three.',peace:'Raise your index and middle fingers in a V; curl the other two.',thumb:'Curl all four fingers into a fist and point your thumb upward.',pinch:'Make a ring with your thumb and index finger; keep the other three raised.'}
     },
+    zh:{
+      open:'张开手掌',fist:'握拳',point:'竖起食指',peace:'比 V',thumb:'竖起拇指',pinch:'比 OK',
+      challenge:'五把锁，六个手势，一名守望者。',round:'第 {n} 把锁，共 {total} 把',
+      tracking:'把一只手放在画面内，每个手势保持约一秒。',
+      manualHint:'按顺序点击手势按钮，或按 O、F、I、V、T、P 键。',
+      gestureHelp:{open:'掌心朝向摄像头，五指张开。',fist:'五指收拢握拳，拳头朝向摄像头。',point:'只伸出食指，指尖朝上，其余手指弯曲。',peace:'伸出食指和中指，比出 V 字，其余手指弯曲。',thumb:'四指握紧，拇指竖直朝上。',pinch:'拇指和食指的指尖相触成环，其余三指向上伸直。'}
+    },
     ja:{
       open:'パー',fist:'グー',point:'指さし',peace:'Vサイン',thumb:'親指を立てる',pinch:'OKサイン',
       challenge:'五つの鍵。六つのポーズ。一人の監視者。',round:'鍵 {n} / {total}',

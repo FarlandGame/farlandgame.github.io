@@ -2,6 +2,9 @@
   'use strict';
   try{const theme=localStorage.getItem('farland-theme-v1');if(['red','cyan','violet','green','yellow','orange','black','pink'].includes(theme))document.documentElement.dataset.farlandTheme=theme;}catch{}
   const messages = {
+    es: ['Sonido','Ajustes de sonido','Música de fondo','Sonidos de botones','Volumen','Este navegador no admite el audio del estudio.','Volver a reproducir la música'],
+    ko: ['소리','스튜디오 소리 설정','배경 음악','버튼 효과음','음량','이 브라우저에서는 스튜디오 소리를 재생할 수 없습니다.','음악 재생 다시 시도'],
+    zh: ['声音','工作室声音设置','背景音乐','按钮音效','音量','此浏览器无法播放工作室音频。','重新播放音乐'],
     fa: ['صدا', 'تنظیم صدای استودیو', 'موسیقی زمینه', 'صدای دکمه‌ها', 'بلندی صدا', 'صدای استودیو در این مرورگر در دسترس نیست.', 'تلاش دوباره برای پخش موسیقی'],
     en: ['Sound', 'Studio sound settings', 'Background music', 'Interaction sounds', 'Volume', 'Studio audio is unavailable in this browser.', 'Retry the music'],
     ja: ['音', 'スタジオのサウンド設定', '背景音楽', '操作音', '音量', 'このブラウザーでは音声を再生できません。', '音楽を再読み込み'],

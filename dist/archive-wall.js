@@ -25,10 +25,12 @@
   function searchable(r, ui) {
     return [r.id,r.repository,...Object.values(r.title||{}),...Object.values(r.summary||{}),...(r.tech||[]),aliases[r.id],ui.types[r.type],ui.statuses[r.status],...(r.collaborators||[]).map(x=>typeof x==='string'?x:x.name)].filter(Boolean).map(normalize).join(' ');
   }
+  // Only these four document trees are built for the static site.
+  const pageLocale=lang=>['fa','en','ja','ru'].includes(lang)?lang:'en';
   function card(r,lang,ui) {
     const [tl,title]=translation(r.title,lang);
     const [sl,summary]=translation(r.summary,lang);
-    const href='/'+r.path.replace(/^\//,'').replace('{lang}',['es','ko'].includes(lang)?'en':lang);
+    const href='/'+r.path.replace(/^\//,'').replace('{lang}',pageLocale(lang));
     const safeID=/^[a-z][a-z0-9-]{0,90}$/.test(r.id);
     const photo=r.media && safeID ? '/assets/prints/'+r.id+'.webp' : r.cover;
     const cover=photo?'<img loading="lazy" decoding="async" alt="" src="'+escape(photo)+'">':'<span class="print-type" aria-hidden="true" dir="auto">'+escape(title)+'</span>';
@@ -69,9 +71,9 @@
     if(state.query?.trim())p.set('q',state.query.trim());
     if(state.type && state.type!=='all')p.set('type',state.type);
     if(state.status && state.status!=='all')p.set('status',state.status);
-    return '/archive/'+(['es','ko'].includes(lang)?'en':lang)+'/'+(p.size?'?'+p:'');
+    return '/archive/'+pageLocale(lang)+'/'+(p.size?'?'+p:'');
   };
-  const api={edition,escape,order,card,controls,heading,sleeves,searchable,normalize,paramURL};
+  const api={edition,escape,order,card,controls,heading,sleeves,searchable,normalize,paramURL,pageLocale};
   if(typeof module==='object' && module.exports) module.exports=api;
   else global.FarlandWall=api;
 })(typeof window==='object'?window:globalThis);

@@ -3,7 +3,9 @@
 const labels=window.STUDIO_LANGUAGE, projects=(window.PORTFOLIO_PROJECTS||[]).filter(p=>!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id)), root=document.getElementById('studio');
 const contact='farland.game158@gmail.com', home='https://github.com/FarlandGame', journal='https://farlandgame.github.io/Personal-Portfolio/';
 const getSaved=()=>{try{return localStorage.getItem('farland-language')}catch{return null}};
-let lang=new URLSearchParams(location.search).get('lang')||getSaved()||'fa'; if(!Object.hasOwn(labels,lang))lang='fa';
+const normalize=code=>window.FarlandLocale?.(code)??code;
+let lang=normalize(new URLSearchParams(location.search).get('lang')||getSaved()||'fa');
+if(!Object.hasOwn(labels,lang))lang='fa';
 const archiveState={type:'all', status:'all', query:'', limit:12};
 let lastFocus=null, resetFocus=null;
 const drawings={play:'<path d="m9 5 11 7-11 7z"/>',grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',globe:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',menu:'<path d="M3 7h18M3 12h18M3 17h18"/>',close:'<path d="m5 5 14 14M19 5 5 19"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',left:'<path d="m14 5-7 7 7 7"/>',right:'<path d="m10 5 7 7-7 7"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V4H4v12h4"/>',plus:'<path d="M12 4v16M4 12h16"/>',pin:'<path d="M19 9c0 5-7 12-7 12S5 14 5 9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',book:'<path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15"/>',camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'};
@@ -14,8 +16,8 @@ const num=n=>new Intl.NumberFormat(lang).format(n);
 const t=()=>labels[lang];
 const img=(file,alt,cls='')=>`<img loading="lazy" decoding="async" class="${cls}" src="assets/${esc(file)}" alt="${esc(alt)}">`;
 const keyLink=p=>`#project/${encodeURIComponent(p.id)}`;
-const langNames=Object.fromEntries(Object.entries({fa:'فارسی',en:'English',ja:'日本語',ru:'Русский',es:'Español',ko:'한국어'}).filter(([code])=>Object.hasOwn(labels,code)));
-const pageLocale=l=>['fa','en','ja','ru'].includes(l)?l:'en';
+const langNames=Object.fromEntries(Object.entries({fa:'فارسی',en:'English',ja:'日本語',ru:'Русский',es:'Español',ko:'한국어',zh:'简体中文'}).filter(([code])=>Object.hasOwn(labels,code)));
+const pageLocale=window.FarlandWall?.pageLocale ?? (l=>['fa','en','ja','ru'].includes(l)?l:'en');
 const signature="Hi, my name is Mr. King of Gods, Bardiya Alizadeh, also known as Kabir. But you can call me Farland.";
 const preventScroll=()=>{document.body.classList.toggle('scroll-lock',!!document.querySelector('dialog[open]'))};
 function route(){
@@ -49,6 +51,7 @@ function labShelf(lang){
  const labels={
   fa:['میزهای کار استودیو','میز زمان‌بندی حرکت','پخش فریم‌ها و بررسی مسیر حرکت','میز رنگ فریم','مقایسهٔ رنگ عکس و خروجی PNG','ارائهٔ پودمان ۲','۲۲ صحنهٔ تعاملی · فارسی و انگلیسی'],
   en:['Studio workbenches','Motion Timing Desk','Play the frames and explore their spacing','Frame Grade','Compare color grades and export a PNG','ICT · Module 02','22 interactive scenes · Persian and English'],
+  zh:['工作室实验台','动画时间轴','播放画面，观察帧与帧之间的间隔','画面调色','比较调色效果并导出 PNG','信息技术 · 模块 02','22 个互动场景 · 波斯语和英语'],
   ja:['スタジオのワークベンチ','モーション・タイミング','動きを再生してコマの間隔を比較','フレーム・カラー','色調を比較して PNG を保存','ICT 第2モジュール','22のシーン・ペルシア語と英語'],
   ru:['Мастерская студии','Студия движения','Воспроизведение и интервалы между кадрами','Цветокоррекция кадра','Сравнение цвета и экспорт PNG','ИКТ · Модуль 2','22 интерактивные сцены · персидский и английский'],
   es:['Taller del estudio','Mesa de movimiento','Reproduce fotogramas y explora su ritmo','Color del fotograma','Compara colores y exporta PNG','TIC · Módulo 2','22 escenas interactivas · persa e inglés'],
@@ -85,9 +88,11 @@ function render(){
    next.innerHTML=content;
    const nextMain=next.content.querySelector('main');
    const currentMain=root.querySelector('main');
+   // The static Persian header is built before extra-locales.js is loaded.
+   // Refresh its menu even if the opening language was also Persian.
+   root.querySelector('header').replaceChildren(...next.content.querySelector('header').childNodes);
    if(root.dataset.prerendered!==lang) {
      root.querySelector('.skip').textContent=ui.skip;
-     root.querySelector('header').replaceChildren(...next.content.querySelector('header').childNodes);
      for(const selector of ['.hero-heading','.hero-details']){
        root.querySelector(selector).replaceChildren(...nextMain.querySelector(selector).childNodes);
      }
@@ -104,22 +109,33 @@ function render(){
      root.querySelectorAll('a[href="#'+section+'"],a[href^="work/'+id+'/"]').forEach(a=>a.remove());
    }
  }
- window.mountIdentity(document.getElementById('identity-stage'),pageLocale(lang));
+ const mediaLocale=lang==='zh'?lang:pageLocale(lang);
+ window.mountIdentity(document.getElementById('identity-stage'),mediaLocale);
  window.mountShowcase(document.getElementById('work-wall'),lang);
  if(visibleCases.has('music'))window.mountListening(document.getElementById('listening-room'),lang,songState);
  window.mountDiscovery(lang,archiveState);
  window.mountStudioSound?.(document.getElementById('studio-sound'),lang);
 
- if(visibleCases.has('personal') && typeof window.mountJournal==='function')window.mountJournal(document.getElementById('journal'),pageLocale(lang));
- if(visibleCases.has('apex') && typeof window.mountCutRoom==='function')window.mountCutRoom(document.getElementById('cut-room'),pageLocale(lang));
+ if(visibleCases.has('personal') && typeof window.mountJournal==='function')window.mountJournal(document.getElementById('journal'),mediaLocale);
+ if(visibleCases.has('apex') && typeof window.mountCutRoom==='function')window.mountCutRoom(document.getElementById('cut-room'),mediaLocale);
  const d=document.getElementById('case-dialog');d.addEventListener('cancel',ev=>{ev.preventDefault();closeCase()});d.addEventListener('close',()=>{preventScroll();lastFocus?.focus({preventScroll:true})});
  route();
  window.mountStudioMotion?.();
 }
 function changeLang(l){if(!Object.hasOwn(labels,l))return; const activeAnchor=Array.from(document.querySelectorAll('main > [id],footer')).find(s=>s.getBoundingClientRect().bottom>120)?.id;lang=l;
- try{localStorage.setItem('farland-language',lang)}catch{}const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(history.state,'',url);render();if(activeAnchor&&!location.hash.startsWith('#project/'))document.getElementById(activeAnchor)?.scrollIntoView({behavior:'instant',block:'start'});document.querySelector('.language select')?.focus({preventScroll:true});
+ try{localStorage.setItem('farland-language',lang)}catch{}
+ try{
+   const url=new URL(location.href);
+   url.searchParams.set('lang',lang);
+   if(url.href!==location.href)history.replaceState(history.state,'',url);
+ }catch{} // A sandboxed page can change language even without history access.
+ render();
+ if(!root.inert){
+   if(activeAnchor&&!location.hash.startsWith('#project/'))document.getElementById(activeAnchor)?.scrollIntoView({behavior:'instant',block:'start'});
+   document.querySelector('.language select')?.focus({preventScroll:true});
+ }
 }
-window.FarlandSetLanguage=l=>{if(!Object.hasOwn(labels,l))return false;if(l!==lang)changeLang(l);return true;};
+window.FarlandSetLanguage=code=>{const l=normalize(code);if(!Object.hasOwn(labels,l))return false;if(l!==lang)changeLang(l);return true;};
 function closeNav(){const m=document.querySelector('.nav-toggle');if(m){m.setAttribute('aria-expanded','false');document.getElementById('site-nav').classList.remove('shown')}}
 root.addEventListener('change',e=>{if(e.target.matches('.language select'))changeLang(e.target.value)});
 root.addEventListener('click',async e=>{

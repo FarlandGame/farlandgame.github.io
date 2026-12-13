@@ -11,6 +11,20 @@
     { name: 'AT Edits', image: 'atedits', start: 8.0, frame: 8.80 }
   ];
   const texts = {
+    zh: {
+      title: 'THE APEX', subtitle: '创作者介绍卡', group: '选择镜头',
+      guide: '画面解说', original: '下载 4K 原片',
+      format: '完整片段 · 13 秒 · 720p', tools: 'Blender 和 After Effects',
+      jump: '查看', at: '时间', video: 'THE APEX 创作团队介绍动画',
+      error: '此浏览器无法播放影片。你可以通过下方链接下载 4K 原片。',
+      lines: [
+        '带有字母 F 的黑色角色手持一件青绿色物品。卡片介绍了巴尔迪亚的二维和三维动画作品。',
+        '戴着王冠的角色转向镜头。卡片介绍了阿里的创意和他的 Python 编程工作。',
+        '蓝色角色张开双臂。阿尔米亚的卡片介绍了他为 YouTube 频道制作的视频。',
+        '一位身穿黑衣的角色出现在 AT Edits 的卡片旁，卡片上介绍了如何使用 After Effects 剪辑。',
+        '片尾字幕提到，在制作这段短片时，下一集也在制作中。'
+      ]
+    },
     fa: {
       title: 'THE APEX', subtitle: 'کارت‌های معرفی سازندگان', group: 'انتخاب نما',
       guide: 'شرح تصویرها', original: 'دریافت نسخهٔ اصلی ۴K',

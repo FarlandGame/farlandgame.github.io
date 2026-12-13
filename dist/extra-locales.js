@@ -1,4 +1,4 @@
-/* Spanish and Korean homepage interface; existing document editions remain intact. */
+/* Additional homepage languages. Long-form pages use the existing editions. */
 (()=>{const translations={
   "es": {
     "brand": "Estudio de Bardiya",
@@ -216,6 +216,58 @@
     },
     "localeNotice": "홈페이지는 한국어로 제공됩니다. 일부 프로젝트와 문서는 아직 영어로 표시됩니다."
   }
-};Object.assign(window.STUDIO_LANGUAGE,translations);Object.assign(window.FarlandWall.edition,{es:{full:'Abrir la galería completa (inglés)',previous:'Anterior',next:'Siguiente',page:'Página',pages:'Páginas de galería'},ko:{full:'전체 갤러리 열기 (영어)',previous:'이전',next:'다음',page:'페이지',pages:'갤러리 페이지'}});})();
+};
+translations.zh={
+  brand:'巴尔迪亚的工作室',work:'项目',theatre:'放映室',about:'关于我',contact:'联系我',
+  menu:'菜单',skip:'跳到正文',first:'巴尔迪亚',last:'阿里扎德',
+  intro:'我最初用手机制作动画，后来和兄弟阿尔米亚一起把学到的东西写成了一本书。之后，我为一家理发店开发了一款管理预约和顾客账目的应用。',
+  browse:'浏览我的作品',play:'播放影片',portraitLabel:'肖像相册',portraits:['影棚肖像','个人头像','西装与红领带'],
+  photo:'照片',prev:'上一张肖像',next:'下一张肖像',name:'巴尔迪亚·阿里扎德',
+  select:'精选作品',selectDesc:'从理发店到 Blender 场景，四个项目带你了解我的创作。',open:'查看项目',
+  screen:'走进 THE APEX',archive:'作品档案',archiveDesc:'按标题、工具或合作者搜索，也可以按类型和状态筛选。',
+  search:'搜索项目',placeholder:'项目或工具…',all:'全部',software:'软件',animation:'动画',publishing:'图书',
+  office:'办公作品',music:'音乐',personal:'个人作品',results:'件作品',none:'没有符合条件的作品。',
+  clear:'清除筛选',repos:'公开的 GitHub 仓库',aboutTitle:'Farland_game 背后的我',
+  aboutBody:'我用手机开始做动画。后来，我和阿尔米亚把在 Stick Nodes 里学到的技巧编成了一本图解教程。出于同样的好奇心，我现在也用 Blender 搭建场景，制作游戏和开发软件。',
+  aboutCaption:'肖像 137 · 摄影、Blender、Photoshop 与人工智能',
+  storyLink:'我的照片与影片',credLink:'证书与经历',contactTitle:'聊聊你的项目吧。',
+  copy:'复制邮箱地址',copied:'邮箱地址已复制',copyFail:'请选择并复制这个地址',links:'全部链接',
+  back:'返回',close:'关闭',role:'我的职责',story:'项目故事',evidence:'值得一看',source:'查看项目来源',
+  projectIndex:'档案',backTop:'回到顶部',lang:'网站语言',freeze:'查看图片',projectsTag:'精选项目',
+  profile:'GitHub 主页',archiveCTA:'浏览全部项目',identity:'巴尔迪亚·阿里扎德，也叫卡比尔',
+  stageName:'我的艺名是 Farland_game',journalTitle:'肖像与回忆',galleryAction:'我的相册',
+  musicAction:'我的音乐',quickResume:'一分钟看完我的简历',behindApex:'THE APEX 幕后',
+  allWorks:'全部作品',latest:'工作室动态',contentEdit:'更新',contentRelease:'发布',
+  statusLabel:'作品状态',anyStatus:'全部状态',showMore:'显示更多作品',partial:'可用语言',
+  caseRokh:'观看 44 秒演示',caseBook:'查看姿势教程',caseNova:'从表格到图表',
+  caseApex:'观看片段并选择镜头',caseStudy:'项目故事与我的职责',
+  statuses:{published:'已发布',wip:'制作中',study:'练习',archived:'已归档'},
+  types:{animation:'动画',artwork:'插画',photo:'照片',video:'视频',source:'源文件',music:'音乐',
+    app:'应用',book:'图书',office:'办公作品',game:'游戏',tool:'工具',credential:'证书',collection:'合集'},
+  localeNotice:'首页提供简体中文，部分作品和文档以英文显示。'
+};
+Object.assign(window.STUDIO_LANGUAGE,translations);
+Object.assign(window.FarlandWall.edition,{
+  es:{full:'Abrir la galería completa (inglés)',previous:'Anterior',next:'Siguiente',page:'Página',pages:'Páginas de galería'},
+  ko:{full:'전체 갤러리 열기 (영어)',previous:'이전',next:'다음',page:'페이지',pages:'갤러리 페이지'},
+  zh:{full:'浏览完整作品库（英文）',previous:'上一页',next:'下一页',page:'页',pages:'作品库分页'}
+});
+const projects={
+  rokhdesk:['RokhDesk','一款波斯语安卓应用，让 Rokh Be Rokh 理发店从预约到收款都能轻松管理。'],
+  nova:['NOVA TECH 年度报告','24 页的年度报告，内含十张可编辑图表和供下一年度使用的 Word 模板。'],
+  book:['动画制作图解教程','一本波斯语图解教程，从第一个姿势开始，教你用手机制作动画场景。'],
+  apex:['THE APEX 的世界','从 Minecraft 剧情服务器的角色设计，到 4K 动画版创作者介绍卡。'],
+  powerpoint:['课堂演示文稿','两节关于英语和信息技术的课，以及一份简短的介绍。'],
+  music:['雨与时间之轮','两首歌和两张插画封面。日语歌曲《雨よ来い》和波斯语歌曲《时光倒流》。'],
+  manhunt:['Vexland Manhunt','为 Minecraft 服务器开发的追逐游戏插件，支持分配队伍、追踪目标和统计结果。'],
+  goldbrain:['GoldBrain','用七个月开发的金融应用原型，采用 Flutter 界面，提供市场数据和模拟交易。'],
+  phone:['手机上的第一批动画','一部自己配音的校园故事、一节坐标课，以及其他早期手机短片。'],
+  personal:['Farland_game 背后的我','用影像记录家人、朋友、视觉实验，以及第一本书送到的那晚。'],
+  autoclicker:['Farland Auto Clicker','一款波斯语界面的 Windows 工具，每次按下鼠标都会触发一秒钟的连击。']
+};
+for(const p of window.PORTFOLIO_PROJECTS||[]){
+  if(Object.hasOwn(projects,p.id))[p.title.zh,p.summary.zh]=projects[p.id];
+}
+})();
 
 (()=>{const copy={"rokhdesk":[["RokhDesk","Una aplicación Android en persa que acompaña cada visita a la barbería Rokh Be Rokh, desde la reserva hasta el pago."],["RokhDesk","페르시아어 Android 앱으로 Rokh Be Rokh 이발소의 예약부터 결제까지 관리합니다."]],"nova":[["Informe anual de NOVA TECH","Un informe anual de 24 páginas con diez gráficos editables y una plantilla de Word para la próxima edición."],["NOVA TECH 연례 보고서","24페이지 분량의 연례 보고서로, 편집 가능한 차트 10개와 다음 판을 위한 Word 템플릿을 제공합니다."]],"book":[["Guía visual de animación","Una guía ilustrada en persa para crear una escena con el teléfono, comenzando por la primera pose de un personaje."],["시각 애니메이션 튜토리얼","캐릭터의 첫 포즈부터 휴대폰으로 장면을 제작하는 과정을 설명하는 페르시아어 그림 가이드입니다."]],"apex":[["El mundo de THE APEX","Estudios de personajes de nuestro servidor narrativo de Minecraft, que culminan en tarjetas animadas de creadores en 4K."],["THE APEX의 세계","스토리 중심 Minecraft 서버의 캐릭터 연구를 바탕으로 완성한 4K 애니메이션 크리에이터 카드입니다."]],"powerpoint":[["Presentaciones para clase","Dos lecciones visuales de inglés y tecnologías de la información, junto con una breve presentación inicial."],["수업용 프레젠테이션","영어와 정보 기술을 다룬 두 개의 시각 자료와 초기의 짧은 프레젠테이션입니다."]],"music":[["La lluvia y la rueda del tiempo","Dos pistas y dos portadas ilustradas. Come, Rain está en japonés y Time’s Wheel Turns Back, en persa."],["비와 시간의 수레바퀴","두 곡과 두 개의 일러스트 표지. Come, Rain은 일본어, Time’s Wheel Turns Back은 페르시아어 곡입니다."]],"manhunt":[["Vexland Manhunt","Un complemento para servidores de Minecraft que gestiona persecuciones por equipos, desde la asignación de roles hasta el seguimiento y los resultados."],["Vexland Manhunt","역할 배정, 추격 대상 추적, 결과 발표까지 팀 추격전을 관리하는 Minecraft 서버 플러그인입니다."]],"goldbrain":[["GoldBrain","Siete meses de trabajo en un prototipo financiero con interfaz Flutter, datos de mercado y operaciones simuladas."],["GoldBrain","Flutter 인터페이스, 시장 데이터, 모의 거래 기능을 갖춘 금융 프로토타입으로 7개월 동안 개발했습니다."]],"phone":[["Primeros fotogramas en el teléfono","Una historia escolar con voces que grabé yo mismo, una lección sobre coordenadas y otros cortos de la época del teléfono."],["휴대폰에서 시작한 첫 프레임","직접 목소리를 녹음한 학교 이야기, 좌표 수업, 휴대폰으로 만들었던 초기 단편들입니다."]],"personal":[["Detrás de Farland_game","Un diario fotográfico de familiares, amigos, experimentos visuales y la noche en que llegó mi primer libro."],["Farland_game의 비하인드","가족, 친구, 시각적 실험, 첫 책이 도착한 저녁을 담은 사진 기록입니다."]],"autoclicker":[["Farland Auto Clicker","Una utilidad para Windows con interfaz persa. Cada clic físico inicia una ráfaga de clics adicionales de un segundo."],["Farland Auto Clicker","페르시아어 인터페이스를 갖춘 Windows 유틸리티로, 클릭할 때마다 1초 동안 추가 클릭이 실행됩니다."]]};for(const p of window.PORTFOLIO_PROJECTS||[]){const s=copy[p.id];if(!s)continue;['es','ko'].forEach((lang,i)=>{p.title[lang]=s[i][0];p.summary[lang]=s[i][1]});}})();

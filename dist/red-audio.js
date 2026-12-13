@@ -192,7 +192,7 @@
       return clownDecode;
     }
     async function prepareClownTrack(){
-      // The controller already preloads this soundtrack at theme selection.
+      // The controller preloads this soundtrack after the final confirmation.
       // Fetching the uploaded jump-scare at the same time does not create/play audio.
       if(!disposed)prepareRecordedLaugh();
       if(disposed||clownFailed)return false;
@@ -367,7 +367,7 @@
         if (disposed || ticket !== generation || !enabled || paused || document.hidden) return false;
         master.gain.setTargetAtTime(volume * .67, context.currentTime, .08);
         startMusic();if(clownData&&!clownBuffer)decodeClownTrack();
-        prepareRecordedLaugh().then(ok=>{if(ok)playRecordedLaugh();});
+        if(laughPlayback)prepareRecordedLaugh().then(ok=>{if(ok)playRecordedLaugh();});
         return context.state === 'running';
       } catch { return false; }
     }

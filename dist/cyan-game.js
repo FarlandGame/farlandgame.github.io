@@ -34,7 +34,7 @@
     return {word,tint};
   }));
   const capacity=9;
-  const victoryMessage={fa:'هر ۹ خانه سبز شد',en:'All nine secured',ja:'全9個を守った',ko:'9개 모두 지켰어요',ru:'Все 9 защищены',es:'Las 9 a salvo'};
+  const victoryMessage={fa:'هر ۹ خانه سبز شد',en:'All nine secured',ja:'全9個を守った',zh:'9 个菱形全都变绿了',ko:'9개 모두 지켰어요',ru:'Все 9 защищены',es:'Las 9 a salvo'};
   window.createCyanGame=function({c,fx,shatter,screen,labels,reduced,options,setStage,cue,reveal,drawScene,rotate}){
     const run=screen.querySelector('[data-cyan-run]'),message=screen.querySelector('.cyan-message');
     const victory=window.createCyanVictory({c,fx,screen,cue,source,drawScene,rotate,shatter,reduced});

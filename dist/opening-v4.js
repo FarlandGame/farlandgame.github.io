@@ -8,7 +8,17 @@ if(!ctx){html.classList.remove('farland-opening-v4');root.remove();return;}
 const soundBtn=root.querySelector('[data-sound]'),replayBtn=root.querySelector('[data-replay]'),exitBtn=root.querySelector('[data-exit]');
 const texts={fa:['پخش با صدا','قطع صدا','پخش دوباره','رد کردن','ورود به سایت','نمای نهایی','قرمز','آبی روشن','بنفش','سبز','زرد','نارنجی','مشکی','صورتی'],en:['Play with sound','Mute sound','Replay','Skip','Enter site','Final view','Red','Light blue','Purple','Green','Yellow','Orange','Black','Pink'],ja:['音声付きで再生','消音','リプレイ','スキップ','サイトへ','最終画面','赤','水色','紫','緑','黄色','オレンジ','黒','ピンク'],ru:['Включить звук','Без звука','Повторить','Пропустить','На сайт','Финальный кадр','Красный','Голубой','Фиолетовый','Зелёный','Жёлтый','Оранжевый','Чёрный','Розовый']};
 texts.es=['Activar sonido','Silenciar','Repetir','Saltar','Entrar al sitio','Vista final','Rojo','Azul claro','Violeta','Verde','Amarillo','Naranja','Negro','Rosa'];texts.ko=['소리 켜기','음소거','다시 재생','건너뛰기','사이트 입장','최종 화면','빨강','하늘색','보라','초록','노랑','주황','검정','분홍'];
-let lang=new URLSearchParams(location.search).get('lang');try{lang=lang||localStorage.getItem('farland-language')}catch{}lang=texts[lang]?lang:'fa';let words=texts[lang];root.lang=lang;root.dir=lang==='fa'?'rtl':'ltr';
+texts.zh=['开启声音','静音','重新播放','跳过','进入网站','最终画面','红色','浅蓝色','紫色','绿色','黄色','橙色','黑色','粉色'];
+const introLabels={
+ fa:['انیمیشن آغازین فارلند','اگر مرورگر پخش خودکار را مسدود کند، صدا با نخستین کلیک عادی فعال می‌شود.'],
+ en:['Farland opening','Audio starts on the first interaction if autoplay is blocked.'],
+ ja:['Farland オープニング','自動再生がブロックされている場合は、最初の操作で音声が流れます。'],
+ ru:['Заставка Farland','Если автовоспроизведение заблокировано, звук включится при первом нажатии.'],
+ es:['Introducción de Farland','Si se bloquea la reproducción automática, el sonido se activará al primer toque.'],
+ ko:['Farland 오프닝','자동 재생이 차단된 경우 처음 화면을 누르면 소리가 켜집니다.'],
+ zh:['Farland 开场动画','如果浏览器阻止自动播放，首次点击后将开启声音。']
+};
+let lang=new URLSearchParams(location.search).get('lang');try{lang=lang||localStorage.getItem('farland-language')}catch{}lang=window.FarlandLocale?.(lang)??lang;lang=Object.hasOwn(texts,lang)?lang:'fa';let words=texts[lang];root.lang=lang;root.dir=lang==='fa'?'rtl':'ltr';
 const preview=root.hasAttribute('data-preview'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const colors=['#e42a36','#53c7f4','#8b42dc','#2fb95e','#f6d22d','#ff8b22','#141414','#f063b0'];
 const T={gather:.46,hold:3.15,pulse1:3.22,pulse2:3.83,burst:4.54,white:6.12,drop:6.31,land:7.43,crack:7.81,split:8.05,arrival:9.35,stagger:.078,end:10.35};
@@ -30,6 +40,7 @@ const themeCopy={
  ja:['カラーテーマを選択してください','テーマを選択しました'],
  ru:['Выберите цветовую тему','Тема выбрана'],
  es:['Elige tu tema de color','Tema seleccionado'],
+ zh:['请选择主题颜色','已选择主题'],
  ko:['색상 테마를 선택하세요','테마를 선택했습니다']
 };
 const themeTitle=document.createElement('h2');themeTitle.className='opening-theme-title';themeTitle.hidden=true;
@@ -50,29 +61,59 @@ function returnToThemes(){
   delete html.dataset.farlandTheme;try{localStorage.removeItem('farland-theme-v1');}catch{}
   beginTheme();themeStatus.textContent=themeTitle.textContent;root.focus({preventScroll:true});render(t);animateHover();
 }
+const themeLoadError={
+  fa:'تم بارگیری نشد. صفحه را تازه کنید یا مکعب دیگری را انتخاب کنید.',
+  en:'Theme unavailable. Reload the page or choose another cube.',
+  ja:'テーマを読み込めませんでした。再読み込みするか、別のキューブを選択してください。',
+  ru:'Тема не загрузилась. Обновите страницу или выберите другой куб.',
+  es:'No se pudo cargar el tema. Recarga la página o elige otro cubo.',
+  ko:'테마를 불러오지 못했습니다. 새로고침하거나 다른 큐브를 선택하세요.',
+  zh:'主题加载失败。请刷新页面或选择另一个方块。'
+};
+function showThemeLoadError(){
+  returnToThemes();
+  stopThemeTimer();
+  themeTitle.textContent=themeLoadError[lang];
+  themeStatus.textContent=themeTitle.textContent;
+}
 function chooseTheme(i){
   if(!themeStarted||!finished||!themeIds[i]||overlayFlow||redFlow?.blocksScene())return;
   if(i===0&&redFlow?.active())return;
   redFlow?.destroy();redFlow=null;chosenTheme=i;stopThemeTimer();themeColor(i);themeText();themeStatus.textContent=themeTitle.textContent;
-  html.dataset.farlandTheme=themeIds[i];try{localStorage.setItem('farland-theme-v1',themeIds[i]);}catch{}
   for(let j=0;j<targets.length;j++)targets[j].setAttribute('aria-pressed',String(j===i));
-  const overlay = themeIds[i]==='cyan' ? window.createFarlandCyanMode :
-    themeIds[i]==='black' ? window.createFarlandBlackMode : null;
-  if(i===0&&typeof window.createFarlandRedMode==='function'){
-    releaseAudio();
-    redFlow=window.createFarlandRedMode({root,canvas,lang,reduced,sound:wanted,onExit:exit,onBack:returnToThemes,onPhase:()=>{syncUI();render(t);}});
-    redFlow.start();
-  }else if(typeof overlay==='function'){
-    releaseAudio();
-    overlayFlow=overlay({root,lang,reduced,colors,geometry,drawScene,rotate:rot,
-      themeIds,names:words.slice(6),onSelect(i){returnToThemes();chooseTheme(i);},
-      initial:packedPositions(geometry()).map((pos,i)=>({pos,scale:hoverScale[i],lift:hoverLift[i]})),
-      sound:wanted,onExit:exit,onBack:returnToThemes,onSound(value){
-      wanted=value;rememberSound();
-      if(!wanted){enabled=false;releaseAudio();}else trySound();
-      syncUI();
-    }});
-  }else{if(enabled&&ac?.state==='running'&&!bus)makeBus();uiSound(i,true);}
+  const id=themeIds[i];
+  const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,black:window.createFarlandBlackMode};
+  const common={root,lang,reduced,sound:wanted,onExit:exit,onBack:returnToThemes};
+  try{
+    if(Object.hasOwn(factory,id)){
+      if(typeof factory[id]!=='function')throw new Error('Missing theme script');
+      releaseAudio();
+      if(id==='red'){
+        redFlow=factory.red({...common,canvas,onPhase:()=>{syncUI();render(t);}});
+        redFlow.start();
+      }else{
+        overlayFlow=factory[id]({...common,colors,geometry,drawScene,rotate:rot,
+          themeIds,names:words.slice(6),onSelect(i){returnToThemes();chooseTheme(i);},
+          initial:packedPositions(geometry()).map((pos,i)=>({pos,scale:hoverScale[i],lift:hoverLift[i]})),
+          onSound(value){
+            wanted=value;rememberSound();
+            if(!wanted){enabled=false;releaseAudio();}else trySound();
+            syncUI();
+          }
+        });
+        if(!overlayFlow)throw new Error('Could not start theme');
+      }
+    }else{
+      if(enabled&&ac?.state==='running'&&!bus)makeBus();
+      uiSound(i,true);
+    }
+  }catch(error){
+    console.warn('Farland could not start the '+id+' theme.',error);
+    showThemeLoadError();
+    return;
+  }
+  html.dataset.farlandTheme=id;
+  try{localStorage.setItem('farland-theme-v1',id);}catch{}
   syncUI();render(t);
 }
 
@@ -241,7 +282,7 @@ function boxes(time){const g=geometry(),{s,large,cx,cy}=g;if(time<T.drop)return;
 function render(time){if(overlayFlow)return;ctx.setTransform(D,0,0,D,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';if(phase==='language'){gate.draw();return;}if(redFlow?.active()){const backdrop=ctx.createRadialGradient(W*.45,H*.35,0,W*.5,H*.48,Math.max(W,H)*.8);backdrop.addColorStop(0,'#4b1628');backdrop.addColorStop(.58,'#290d19');backdrop.addColorStop(1,'#130b10');ctx.fillStyle=backdrop;}else ctx.fillStyle=time>=T.white?'#fff':'#000';ctx.fillRect(0,0,W,H);if(time>=T.gather&&time<T.burst)convergence(time);else if(time>=T.burst&&time<T.white){explosion(time);}if(time>=T.drop){ctx.save();if(themeStarted&&!reduced&&themeAge<.42){const a=themeAge,k=(1-a/.42)**2*Math.min(6.5,M*.010);ctx.translate(Math.sin(a*96)*k,Math.sin(a*119)*k*.64);}boxes(time);ctx.restore();}}
 function layoutTargets(){const g=geometry();const {s,step,cx,cy}=g;for(let i=0;i<8;i++){const b=targets[i],pos=finalPos(i,g);b.style.left=(cx+pos[0]-step/2)+'px';b.style.top=(cy-pos[1]-s*.92)+'px';b.style.width=step+'px';b.style.height=s*1.84+'px';b.hidden=!finished;}if(phase==='language')gate.layout();themeTitle.style.bottom=Math.max(0,H-(cy-finalPos(0,g)[1]-s*1.22-Math.max(13,Math.min(35,H*.044))))+'px';}
 function resize(){W=Math.max(1,root.clientWidth);H=Math.max(1,root.clientHeight);M=Math.min(W,H);D=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);layoutTargets();render(t);}
-function syncUI(){root.dataset.controls=String(t>=.46||reduced);root.dataset.phase=t>=T.white?'white':'black';root.dataset.finished=String(finished);soundBtn.textContent=wanted?words[1]:words[0];soundBtn.setAttribute('aria-pressed',String(wanted));root.dataset.audioState=enabled?'playing':wanted?'pending':'muted';soundBtn.title=wanted&&!enabled?(lang==='fa'?'اگر مرورگر پخش خودکار را مسدود کند، صدا با نخستین کلیک عادی فعال می‌شود.':'Audio starts on the first interaction if autoplay is blocked.') : '';replayBtn.hidden=!finished;exitBtn.textContent=finished&&chosenTheme>=0?(preview?words[5]:words[4]):words[3];layoutTargets();}
+function syncUI(){root.dataset.controls=String(t>=.46||reduced);root.dataset.phase=t>=T.white?'white':'black';root.dataset.finished=String(finished);soundBtn.textContent=wanted?words[1]:words[0];soundBtn.setAttribute('aria-pressed',String(wanted));root.dataset.audioState=enabled?'playing':wanted?'pending':'muted';root.setAttribute('aria-label',introLabels[lang][0]);soundBtn.title=wanted&&!enabled?introLabels[lang][1]:'';replayBtn.textContent=words[2];replayBtn.hidden=!finished;exitBtn.textContent=finished&&chosenTheme>=0?(preview?words[5]:words[4]):words[3];layoutTargets();}
 function updateHover(dt){const {s}=geometry();let moving=false;const selected=hover>=0?hover:keyFocus,k=1-Math.exp(-dt*18);for(let i=0;i<8;i++){const on=finished&&selected===i,sc=on?1.40:1,up=on?s*.30:0;hoverScale[i]=mix(hoverScale[i],sc,k);hoverLift[i]=mix(hoverLift[i],up,k);if(Math.abs(hoverScale[i]-sc)<.001)hoverScale[i]=sc;if(Math.abs(hoverLift[i]-up)<.05)hoverLift[i]=up;if(hoverScale[i]!==sc||hoverLift[i]!==up)moving=true;}return moving;}
 function gateSound(kind,i){if(!enabled||!bus||ac?.state!=='running'||document.hidden)return;const at=ac.currentTime+.012,pan=-.33;
  if(kind==='land'){landSound(at,0,true);return;}
@@ -275,7 +316,22 @@ function gateSound(kind,i){if(!enabled||!bus||ac?.state!=='running'||document.hi
    return;}
  const hz=440*2**(i/12);tone(at,hz*.95,hz,.18,kind==='select'?.16:.055,(i-2.5)/4,'sine',.006);if(kind==='select'){noise(at,350,2400,.42,.16,0,.20);tone(at,80,165,.46,.12,0,'sine',.30);}
 }
-function applyChosenLanguage(code){if(!texts[code])return;lang=code;words=texts[lang];root.lang=lang;root.dir=lang==='fa'?'rtl':'ltr';try{localStorage.setItem('farland-language',lang);}catch{}const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(history.state,'',url);window.FarlandSetLanguage?.(lang);targets.forEach((b,i)=>b.setAttribute('aria-label',words[6+i]));if(themeStarted)themeText();syncUI();}
+function applyChosenLanguage(code){
+  if(!Object.hasOwn(texts,code))return;
+  lang=code;words=texts[lang];root.lang=lang;root.dir=lang==='fa'?'rtl':'ltr';
+  targets.forEach((b,i)=>b.setAttribute('aria-label',words[6+i]));
+  if(themeStarted)themeText();
+  syncUI();
+  root.focus({preventScroll:true});
+  // The picker remains usable when storage or history access is restricted.
+  try{localStorage.setItem('farland-language',lang);}catch{}
+  try{
+    const url=new URL(location.href);
+    url.searchParams.set('lang',lang);
+    if(url.href!==location.href)history.replaceState(history.state,'',url);
+  }catch{}
+  try{window.FarlandSetLanguage?.(lang);}catch(error){console.warn("Farland could not update the portfolio language.",error);}
+}
 const gate=window.createFarlandLanguageGate({root,ctx,metrics:()=>({W,H,M}),playCue:gateSound,chooseLanguage:applyChosenLanguage,reduced,requestFrame:()=>animateHover()});
 function startGate(){phase='language';t=T.white;releaseAudio();if(enabled&&ac?.state==='running')makeBus();gate.start();syncUI();}
 function startBoxes(){gate.reset();phase='boxes';t=T.white;releaseAudio();if(enabled&&ac?.state==='running')makeBus();origin=performance.now()-t*1000;if(reduced){t=T.end;beginTheme();return;}if(enabled&&ac?.state==='running'){audioStart=ac.currentTime-t+.08;scheduleScore(audioStart,'boxes');origin+=80;}syncUI();}

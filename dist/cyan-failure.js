@@ -13,7 +13,7 @@
     'SyntaxError: unexpected EOF','ERROR   //   BUFFER CORRUPT', 'Uncaught: missing light',
     'ERR   /   RECOVERY FAILED','> restart rejected','ERR: depth out of range'
   ];
-  const lost={fa:'باختید',en:'YOU LOST',ja:'ゲームオーバー',ko:'게임 오버',ru:'ВЫ ПРОИГРАЛИ',es:'PERDISTE'};
+  const lost={fa:'باختید',en:'YOU LOST',ja:'ゲームオーバー',zh:'挑战失败',ko:'게임 오버',ru:'ВЫ ПРОИГРАЛИ',es:'PERDISTE'};
   window.createCyanFailure=function({c,screen,fx,cue,reduced,reveal,setStage}){
     let w,h,m,frame,shards,phase,staticErrors;
     const label=lost[screen.lang]||lost.en;

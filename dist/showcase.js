@@ -1,6 +1,13 @@
 (function showcase(){
 'use strict';
 const copy = {
+  zh: {
+    heading:'精选作品', archive:'浏览作品档案', case:'项目故事', inspect:'放大图片',
+    context:'选择项目', overview:'全图', detail:'细节', view:'作品视图', close:'关闭',
+    zoomIn:'放大', zoomOut:'缩小', fit:'适应窗口',
+    short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'动画教程',apex:'THE APEX'},
+    intro:'理发师可以用 RokhDesk 在伊朗历上安排预约、记录每位顾客的服务项目，并随时查看账户余额。'
+  },
   fa: {
     heading: 'پروژه‌های منتخب', archive: 'رفتن به بایگانی', case: 'داستان پروژه', inspect: 'بزرگ‌نمایی تصویر',
     context: 'انتخاب پروژه', overview: 'نمای کلی', detail: 'از نزدیک', view: 'نمای اثر', close: 'بستن', zoomIn: 'بزرگ‌تر', zoomOut: 'کوچک‌تر', fit: 'اندازهٔ کامل',
@@ -99,7 +106,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
     if (!p.gallery?.length) currentView = 0;
     const art = sourceOf(p);
     const {section,label} = {rokhdesk:{section:'demo',label:'caseRokh'},apex:{section:'screening',label:'caseApex'},book:{section:'sample',label:'caseBook'},nova:{section:'chart',label:'caseNova'}}[p.id] || {section:'',label:'caseStudy'};
-    const projectPath = 'work/' + p.id + '/' + (['es','ko'].includes(locale)?'en':locale) + '/';
+    const projectPath = 'work/' + p.id + '/' + window.FarlandWall.pageLocale(locale) + '/';
     const [accent,glow,shade] = colors[p.id] || colors.book;
     host.style.setProperty('--ex-tone',accent);
     host.style.setProperty('--ex-glow',glow);

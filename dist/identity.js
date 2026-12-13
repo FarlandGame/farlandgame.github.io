@@ -42,6 +42,7 @@ const orbit=`<svg class="ident-orbits" viewBox="0 0 600 460" preserveAspectRatio
  <path class="ident-spark" d="M484 50q-2 11-12 13 10 2 12 13 2-11 12-13-10-2-12-13Z"/>
  <path class="ident-spark tiny" d="M93 343q-1 7-8 8 7 2 8 9 1-7 8-9-7-1-8-8Z"/></svg>`;
 window.identityMarkup=function identityMarkup(lang,src=p=>'assets/'+p.file){
+ if(!Object.hasOwn(labels.album,lang))lang='en';
  const l=k=>labels[k][lang],rtl=lang==='fa';
  return `<section class="ident-atlas" data-photo="profile" aria-label="${l('album')}">
    <div class="ident-scene">${orbit}<div class="ident-core"><div class="ident-sweep" aria-hidden="true"></div>
@@ -52,6 +53,19 @@ window.identityMarkup=function identityMarkup(lang,src=p=>'assets/'+p.file){
    <dialog class="ident-dialog" aria-label="${l('album')}"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="${l('close')}" autofocus>${close}</button></div>
    <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="${l('prev')}">${chevron(rtl?'right':'left')}</button><button type="button" class="ident-next" aria-label="${l('next')}">${chevron(rtl?'left':'right')}</button></div></div></dialog></section>`;
 };
+const zh={
+ album:'巴尔迪亚的肖像',enlarge:'查看完整照片',close:'关闭照片',prev:'上一张照片',next:'下一张照片',source:'图片来源'
+};
+for(const [key,value] of Object.entries(zh))labels[key].zh=value;
+const portraits={
+ profile:['我的 GitHub 头像','GitHub','穿着紫色衬衫的巴尔迪亚，这是他现在的 GitHub 头像。','这是我为 GitHub 主页选的肖像。'],
+ suit:['西装和红领带','红领带','身穿西装、系着红领带的巴尔迪亚。','在我的几版头像中，我最喜欢这张。'],
+ child:['小时候的太阳镜','童年','小时候的巴尔迪亚戴着大太阳镜，穿着绿橙相间的衬衫。','当时我大约一两岁。多年后，我翻拍了家庭相册里的这张照片。'],
+ editorial:['从摆姿势到完成肖像','肖像','巴尔迪亚穿着黑色外套，坐在昏暗的暖光中。','我先摆好姿势拍了一张照片，然后用 Blender 和 Photoshop 加工，再用 AI 改变衣着和场景。']
+};
+for(const p of photos){
+ [p.title.zh,p.tab.zh,p.alt.zh,p.note.zh]=portraits[p.id]||[p.title.en,p.tab.en,p.alt.en,p.note.en];
+}
 let chosen=0,dispose=()=>{};
 window.mountIdentity=function mountIdentity(host,locale='fa'){
  dispose();if(!host)return;
@@ -77,7 +91,7 @@ window.mountIdentity=function mountIdentity(host,locale='fa'){
  const updateFull=()=>{
   const p=photos[chosen];full.src=src(p);full.alt=p.alt[lang];
   dlg.querySelector('.ident-view-title').textContent=p.title[lang];dlg.querySelector('.ident-view-foot p').textContent=p.note[lang];
-  const link=dlg.querySelector('.ident-view-foot a');link.textContent=l('source');link.href=p.link||`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/${p.path}.${lang}.md`;
+  const link=dlg.querySelector('.ident-view-foot a');link.textContent=l('source');link.href=p.link||`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/${p.path}.${window.FarlandWall.pageLocale(lang)}.md`;
  };
  const memory=atlas.querySelector('.ident-memory'),memoryImg=memory.querySelector('img'),memoryTitle=memory.querySelector('span');
  memory.addEventListener('click',()=>select(chosen===2?0:2),events);

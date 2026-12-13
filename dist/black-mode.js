@@ -12,6 +12,7 @@
   const labels = {
     fa: ['بازگشت به تم‌ها','ورود به سایت','قطع صدا','وصل صدا','پخش دوباره','پخش فیلم','در حال بارگذاری فیلم…','فیلم بارگذاری نشد.','تلاش دوباره','برای پخش، دکمهٔ پخش فیلم را بزنید.'],
     en: ['Back to themes','Enter site','Mute','Unmute','Replay','Play film','Loading film…','The film could not load.','Retry','Select Play film to start.'],
+    zh: ['返回主题选择','进入网站','静音','取消静音','重新播放','播放影片','正在加载影片…','影片加载失败。','重试','点击“播放影片”开始观看。'],
     ja: ['テーマに戻る','サイトへ','消音','音声オン','もう一度見る','映像を再生','映像を読み込み中…','映像を読み込めませんでした。','再試行','再生ボタンを押してください。'],
     ru: ['К темам','На сайт','Без звука','Включить звук','Сначала','Смотреть фильм','Загрузка фильма…','Не удалось загрузить фильм.','Повторить','Нажмите «Смотреть фильм».'],
     es: ['Volver a los temas','Entrar al sitio','Silenciar','Activar sonido','Volver a ver','Ver película','Cargando la película…','No se pudo cargar la película.','Reintentar','Pulsa «Ver película» para empezar.'],
@@ -22,6 +23,7 @@
     const copy = labels[lang] || labels.en;
     const section = document.createElement('div');
     section.className = 'black-screen';
+    section.lang = labels[lang] ? lang : 'en';
     section.dir = lang === 'fa' ? 'rtl' : 'ltr';
     section.innerHTML = `<video playsinline preload="none" aria-label="FARLAND GAME"></video>
       <picture aria-hidden="true"><source media="(orientation: portrait)"><img alt=""></picture>

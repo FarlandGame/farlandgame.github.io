@@ -57,6 +57,28 @@
       body:l('یکی از اولین ادیت‌هایی است که از خودم ساختم. هم جلوی دوربین بودم و هم پشت تدوین. وسط ویدیو، تصویر روزمره جایش را به کت‌وشلوار، نوشته‌های قرمز و کات‌های سریع می‌دهد.','One of my early self-portrait edits. I was both the subject and the editor. Halfway through, the everyday footage cuts to suits, red lettering and quick cuts.','初期のセルフポートレート映像です。出演も編集も自分で担当しました。途中から日常の映像がスーツ姿、赤い文字、素早いカットへと変わります。','Один из моих ранних автопортретов. Я сам снялся и смонтировал ролик. В середине повседневные кадры сменяются костюмами, красными надписями и быстрыми склейками.'),
     },
   ];
+  const zh={
+    title:'巴尔迪亚的相册',intro:'从小时候戴的太阳镜，到我花两周拍的短片。点开任意画面，读读背后的故事。',
+    all:'全部',childhood:'童年',portraits:'肖像',milestones:'回忆',films:'短片',
+    archive:'完整相册',story:'查看原始记录',choose:'筛选相册',prev:'上一张',next:'下一张',close:'关闭',
+    photo:'照片',film:'完整短片',view:'查看照片',play:'播放短片',frameCount:'件作品',
+    compare:'对比 AI 修复效果',original:'相册原照',restored:'AI 修复版',divide:'修复版显示比例',
+    sides:'左侧为 AI 修复版，右侧为相册原照。'
+  };
+  for(const [key,value] of Object.entries(zh))strings[key].zh=value;
+  const memories={
+    '061':['从小就爱戴太阳镜','当时我大约一两岁。多年以后，我用手机翻拍了相册里的这张照片，上面的反光就是那时留下的。'],
+    'video-12':['我眼中的《风骚律师》','《风骚律师》中的一幕给了我灵感。没有理想的摄影机和预算，我用 Photoshop 和几款 AI 视频工具，花了大约两周时间做出了这段 26 秒的影像自画像。'],
+    '025':['穿着爸爸的衬衫','那时我快两岁了，很喜欢穿爸爸这件宽大的条纹衬衫。后来我用手机翻拍了这张家庭相册里的照片。'],
+    '110':['漫画里的我','为了制作一段关于自己的视频，我用 Photoshop 和 AI 给朋友阿什坎做了几张图片。我最喜欢这张，因为它很有漫画感。'],
+    '008':['影楼里的西装','我一直想要一套西装。拍这张黑白肖像时，我借了影楼的西装，还戴上了太阳镜。'],
+    '057':['五十本书和一个蛋糕','第一批 50 本书送到时，妈妈买来了这个蛋糕。那天晚上，我和阿尔米亚、妈妈一起拍照、发动态、吃蛋糕。'],
+    '010':['和 Alivexor 同坐一张长椅','我和阿里·德赫甘内贾德，也就是 Alivexor，见面商量 THE APEX 的合作协议。我们坐在公园里喝香蕉牛奶。如今他是我最好的朋友和搭档。'],
+    'video-01':['镜头前，剪辑台后','这是我早期的一部自拍短片。我既出镜，也负责剪辑。短片中段，日常画面切换成西装造型、红色文字和快速剪辑。']
+  };
+  for(const entry of entries){
+    [entry.title.zh,entry.body.zh]=memories[entry.id]||[entry.title.en,entry.body.en];
+  }
   const icons={
     play:'<path fill="currentColor" stroke="none" d="m8 5 12 7-12 7z"/>',
     expand:'<path d="M13 4h7v7M20 4l-8 8M11 20H4v-7m0 7 8-8"/>',
@@ -72,8 +94,9 @@
     const bundle='assets/journal-';
     const numbers=new Intl.NumberFormat(lang,{useGrouping:false});
     const formatDuration=s=>s.replace(/\d/g,d=>numbers.format(Number(d)));
-    const allHref='https://farlandgame.github.io/Personal-Portfolio/?lang='+lang;
-    const evidence=id=>`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/personal-${id}.${lang}.md`;
+    const edition=window.FarlandWall.pageLocale(lang);
+    const allHref='https://farlandgame.github.io/Personal-Portfolio/?lang='+edition;
+    const evidence=id=>`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/personal-${id}.${edition}.md`;
     const options=['all','childhood','portraits','milestones','films'];
     let visible=entries, active=0, focusOrigin=null, beforeSwipe=null, filter='all';
     container.innerHTML=`<section class="photo-journal" aria-labelledby="journal-heading"><div class="area journal-inner">
@@ -139,7 +162,7 @@
       stage.innerHTML=entry.duration?`<video controls playsinline preload="metadata" poster="${asset}.webp" aria-label="${entry.title[lang]}"><source src="${asset}.mp4" type="video/mp4"><a href="${asset}.mp4">${words('play')}</a></video>`:`<img alt="${entry.title[lang]}" src="${asset}.webp">`;
       prepareComparison(entry,asset);
       position.textContent=`${words(entry.duration?'film':'photo')} · ${numbers.format(active+1)} / ${numbers.format(visible.length)}`;
-      note.innerHTML=`<h3 id="journal-view-title">${entry.title[lang]}</h3><p>${entry.body[lang]}</p><a href="${evidence(entry.id)}">${words('story')}</a>${entry.id==='057' && (!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes('book')) ? `<a class="journal-related" href="work/book/${lang}/#sample">${window.STUDIO_LANGUAGE[lang].caseBook}</a>` : ''}`;
+      note.innerHTML=`<h3 id="journal-view-title">${entry.title[lang]}</h3><p>${entry.body[lang]}</p><a href="${evidence(entry.id)}">${words('story')}</a>${entry.id==='057' && (!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes('book')) ? `<a class="journal-related" href="work/book/${edition}/#sample">${window.STUDIO_LANGUAGE[lang].caseBook}</a>` : ''}`;
       if(!dlg.open){dlg.showModal();document.body.classList.add('journal-open')}
       dlg.scrollTop=0;
       if(entry.duration&&playOnOpen)stage.querySelector('video').play().catch(()=>{});
