@@ -10,88 +10,81 @@
     node.connect(panner).connect(destination);
   }
 
-  // One callable per output bus. Only reusable waveforms and a noise buffer live between notes.
-  window.createCubeViolin = function (ctx, destination, noise) {
-    if (!noise) {
-      noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 1.65), ctx.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    }
-    // The string's harmonic spacing follows pitch. The body and bridge resonances
-    // stay in place as the player moves up the D-major scale across the cubes.
-    const strings = [62,64,66,67,69,71,73,74].map(midi => {
-      const pitch = hz(midi), partials = new Float32Array(23);
-      for (let n = 1; n < partials.length; n++) {
-        const f = pitch * n;
-        const peak = (center, width) => 1 / (1 + ((f - center) / width) ** 2);
-        const body = .44 + .65 * peak(285,58) + .82 * peak(508,112)
-          + .42 * peak(958,178) + .82 * peak(2700,610);
-        partials[n] = body * Math.cos(n * .193) / (n * (1 + (f / 4500) ** 2));
+  // Build each struck note once at a modest sample rate. Each key excites
+  // three slightly different strings and a quieter, slower soundboard response.
+  function createPiano(ctx, destination) {
+    const keys = [62,64,66,67,69,71,73,74];
+    const samples = [], voices = new Map(), rate = 24000;
+    let last = -Infinity;
+    function strike(index) {
+      if (samples[index]) return samples[index];
+      const pitch = hz(keys[index]), stiffness = .000164 + .000017 * index;
+      const buffer = ctx.createBuffer(1, Math.ceil(2.85 * rate), rate);
+      const data = buffer.getChannelData(0);
+      // A damped resonator per partial, with faster attenuation in the treble.
+      function mode(frequency, level, seconds, delay = 0) {
+        const angle = 2 * Math.PI * frequency / rate;
+        const decay = Math.exp(-1 / (seconds * rate)), square = decay * decay;
+        const c = 2 * decay * Math.cos(angle);
+        let previous = 0, current = level * Math.sin(angle);
+        const end = Math.min(data.length, Math.ceil(delay + seconds * rate * 7));
+        for (let j = delay; j < end; j++) {
+          data[j] += current;
+          const next = c * current - square * previous;
+          previous = current;
+          current = next;
+        }
       }
-      return {pitch, wave: ctx.createPeriodicWave(new Float32Array(partials.length), partials)};
-    });
-    let bow;
-    function releaseBow(t) {
-      if (!bow) return;
-      if (t < bow.at + 1.22) bow.gate.gain.setTargetAtTime(0, t, .031);
-      bow = undefined;
+      const levels = [1,.61,.32,.182,.132,.071,.025,.009,.032,.034,.021,.014,.009,.006];
+      levels.forEach((level, i) => {
+        const n = i + 1;
+        const f = pitch * n * Math.sqrt(1 + stiffness * (n*n - 1));
+        const decay = .695 / (1 + .21 * i + .047 * i*i + index * .039);
+        mode(f, level * .091, decay);
+        if (n <= 6) {
+          mode(f * .99911, level * .043, decay * .58, 2);
+          mode(f * 1.00069, level * .046, decay * 1.22, 3);
+        }
+      });
+      mode(pitch * .5, .012, .74, 226);
+      mode(pitch * 1.501, .011, .59, 182);
+      mode(pitch * 2.003, .023, .51, 125);
+      mode(135 + index * 6, .05, .02);
+      // Felt contact is broad and short. The higher partials disappear first.
+      let felt = 0, strength = .112;
+      for (let j = 0; j < 2200; j++) {
+        felt += (Math.random() * 2 - 1 - felt) * .32;
+        data[j] = data[j] * Math.min(1, j / 105) + felt * strength * Math.min(1, j / 16);
+        strength *= .995;
+      }
+      for (let j = 0; j < 7200; j++) data[data.length - 1 - j] *= j / 7200;
+      samples[index] = buffer;
+      return buffer;
     }
-    function violin(t, i) {
-      const string = strings[i];
-      if (!string || (bow && t - bow.at < .046) || (bow?.index === i && t - bow.at < .31)) return;
-      const legato = bow && t - bow.at < .42;
-      releaseBow(t);
-      const gate = ctx.createGain(), pressure = ctx.createGain(), bridge = ctx.createBiquadFilter();
-      const voice = ctx.createOscillator(), vibrato = ctx.createOscillator(), depth = ctx.createGain();
-      const stop = t + 1.22;
-      bow = {index:i, at:t, gate};
-      send(ctx, destination, gate, (i - 3.5) * .17);
-      voice.setPeriodicWave(string.wave);
-      voice.frequency.value = string.pitch;
-      voice.detune.setValueAtTime(legato ? -8 : -19, t);
-      voice.detune.linearRampToValueAtTime(2, t + .076);
-      voice.detune.linearRampToValueAtTime(-2, t + .93);
-      vibrato.frequency.setValueAtTime(4.8 + i * .06, t);
-      vibrato.frequency.linearRampToValueAtTime(5.96, t + .77);
-      depth.gain.setValueAtTime(0, t + .087);
-      depth.gain.linearRampToValueAtTime(16, t + .39);
-      depth.gain.linearRampToValueAtTime(8, t + 1);
-      vibrato.connect(depth).connect(voice.detune);
-      bridge.type = 'lowpass';
-      bridge.Q.value = .47;
-      bridge.frequency.setValueAtTime(4700, t);
-      bridge.frequency.exponentialRampToValueAtTime(3280, t + .19);
-      bridge.frequency.exponentialRampToValueAtTime(1380, stop);
-      pressure.gain.setValueAtTime(0, t);
-      pressure.gain.linearRampToValueAtTime(.153, t + (legato ? .037 : .071));
-      pressure.gain.linearRampToValueAtTime(.132, t + .21);
-      pressure.gain.linearRampToValueAtTime(.163, t + .38);
-      pressure.gain.linearRampToValueAtTime(.112, t + .61);
-      pressure.gain.exponentialRampToValueAtTime(.0001, stop);
-      voice.connect(bridge).connect(pressure).connect(gate);
-      // Short rosin attack, followed by the softer friction of the moving bow.
-      const hair = ctx.createBufferSource(), body = ctx.createBiquadFilter(), friction = ctx.createGain();
-      hair.buffer = noise;
-      body.type = 'bandpass';
-      body.frequency.value = 2160 + i * 58;
-      body.Q.value = 1.21;
-      friction.gain.setValueAtTime(0, t);
-      friction.gain.linearRampToValueAtTime(legato ? .021 : .041, t + .013);
-      friction.gain.exponentialRampToValueAtTime(.006, t + .104);
-      friction.gain.exponentialRampToValueAtTime(.0001, t + .81);
-      hair.connect(body).connect(friction).connect(gate);
-      hair.start(t, .11 * i);
-      hair.stop(t + .83);
-      voice.onended = () => { if (bow?.gate === gate) bow = undefined; };
-      voice.start(t);
-      vibrato.start(t);
-      vibrato.stop(stop);
-      voice.stop(stop);
+    function damp(index, t) {
+      const current = voices.get(index);
+      if (!current) return;
+      current.gain.setTargetAtTime(0, t, .043);
+      voices.delete(index);
     }
-    const play = index => violin(ctx.currentTime + .013, index);
-    play.release = () => releaseBow(ctx.currentTime + .013);
-    return play;
-  };
+    return {
+      play(t, i) {
+        if (keys[i] === undefined || t - last < .039 || t - voices.get(i)?.time < .174) return;
+        last = t;
+        damp(i, t);
+        if (voices.size >= 4) damp(voices.keys().next().value, t);
+        const source = ctx.createBufferSource(), level = ctx.createGain();
+        source.buffer = strike(i);
+        level.gain.value = 1.16 - .009 * i;
+        source.connect(level);
+        send(ctx, destination, level, (i - 3.5) * .139);
+        voices.set(i, {time:t, gain:level.gain});
+        source.onended = () => { if (voices.get(i)?.time === t) voices.delete(i); };
+        source.start(t);
+      },
+      release(t) { for (const i of voices.keys()) damp(i, t); }
+    };
+  }
 
   function instrument(ctx) {
     const mix = ctx.createGain(), room = ctx.createConvolver(), reflections = ctx.createGain();
@@ -137,8 +130,9 @@
     const noise = ctx.createBuffer(1, Math.ceil(rate * 3.8), rate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
-    const violin = window.createCubeViolin(ctx, sea, noise);
+    const piano = createPiano(ctx, sea);
     const reed = ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0,1,.24,.14,.037,.021]));
+    const pixel = ctx.createPeriodicWave(new Float32Array(8), new Float32Array([0,1,0,.29,0,.12,0,.06]));
 
     function place(node, pan) { send(ctx, destination, node, pan); }
     function envelope(at, length, level, attack, pan, swell) {
@@ -332,7 +326,8 @@
       const now = ctx.currentTime;
       if (nextBar < now) nextBar = now + .04;
       while (nextBar < now + 1.55) {
-        phrase(nextBar, measure++);
+        phrase(nextBar, measure);
+        measure = (measure + 1) % 16;
         nextBar += bar;
       }
     }
@@ -342,10 +337,10 @@
     }
 
     const cues = {
-      hover(t, i) { violin(i); },
+      hover: piano.play,
       flood(t) {
-        [-.86, .86, -.62, .62].forEach((pan, i) => {
-          const a = t + i * .082;
+        [-.86, .86, .72, -.72].forEach((pan, i) => {
+          const a = t + (i < 2 ? .045 : .295) + (i % 2) * .018;
           wash(a, 5100, 810, .16, .205, pan, .002);
           note(a, 245 + i * 19, .23, .153, pan, .003, 62);
           for (let j = 0; j < 5; j++) {
@@ -375,7 +370,7 @@
         chord(t, [38,57,64], 3.9, .048);
       },
       start(t) {
-        violin.release();
+        piano.release(t);
         shatter(t, .76, 0, 1);
         pop(t + .013, 167, .27, 0);
         splash(t + .021, .92);
@@ -400,12 +395,14 @@
       },
       deep(t) {
         if (timer !== undefined) return;
-        violin.release();
+        piano.release(t);
         destination = sea;
         for (const bus of [sea, mix]) {
           bus.gain.cancelScheduledValues(t);
           bus.gain.setTargetAtTime(1, t, .057);
         }
+        reflections.gain.cancelScheduledValues(t);
+        reflections.gain.setTargetAtTime(.29, t, .057);
         nextBar = t + .42;
         measure = 0;
         scheduleMusic();
@@ -420,7 +417,7 @@
         spray(t + .094, .57, 28, .031, 0, 1.35);
       },
       panic(t) {
-        // Duck phrases already queued on the audio clock as the six red lines appear.
+        // Duck phrases already queued on the audio clock as the ninth red diamond fills.
         stopMusic();
         sea.gain.setTargetAtTime(.097, t, .065);
         destination = mix;
@@ -441,12 +438,26 @@
       },
       crack(t) {
         stopMusic();
-        shatter(t, .84, -.27, 1.06);
-        pop(t + .009, 164, .286, .14);
-        splash(t + .032, .9);
-        shatter(t + .073, 1.29, .57, .51);
-        mix.gain.setValueAtTime(1, t + .213);
-        mix.gain.linearRampToValueAtTime(0, t + .454);
+        // A central fracture sends two curtains of smaller shards to the sides.
+        // The shared low impact remains audible even when the channels fold to mono.
+        shatter(t, .89, 0, 1.14);
+        note(t + .003, 214, .216, .29, 0, .003, 57);
+        note(t + .014, 89, .93, .342, 0, .021, 33);
+        note(t + .021, 181, .62, .16, 0, .017, 69);
+        wash(t + .016, 710, 107, .99, .496, 0, .044, true);
+        pop(t + .023, 146, .214, .14);
+        for (const side of [-1,1]) {
+          const at = t + .114 + side * .043;
+          shatter(at, 1.07 + side * .27, .79 * side, .65);
+          wash(at, 1460, 385, .93, .158, side * .71, .154, true);
+          spray(at + .14, .92, 82, .046, .82 * side, .76);
+          note(at + .156, 721 + 141 * side, .91, .062, -.56 * side, .003, 610 + 127 * side);
+        }
+        shatter(t + .472, .63, -.21, .29);
+        for (const node of [mix, reflections]) {
+          node.gain.setValueAtTime(node === mix ? 1 : .29, t + .88);
+          node.gain.linearRampToValueAtTime(0, t + 1.416);
+        }
       },
       type(t, i) {
         const f = hz([74,78,81,83,76,78,71][Math.abs(i | 0) % 7]);
@@ -457,17 +468,33 @@
         pop(t, 295 + 70 * random(), .155, 0);
         note(t + .025, 480, .141, .065, .2, .009, 1080);
       },
-      bite(t) {
-        for (const offset of [0,.079]) {
-          wash(t + offset, 1550, 188, .115, .181, 0, .004);
-          note(t + offset, 204 - 620 * offset, .14, .137, 0, .005, 68);
-        }
-        spray(t + .033, .17, 16, .055, .15, .55);
+      bite(t, i) {
+        const pan = i % 2 ? .18 : -.18;
+        // A hollow jaw snap followed by a cluster of short, irregular crunches.
+        note(t, 278, .131, .17, pan, .003, 73, true);
+        wash(t, 1160, 3160, .078, .198, pan, .006);
+        [0,.012,.029,.039,.061,.084,.096,.135].forEach((delay, j) => {
+          const f = 1180 + random() * 2980;
+          wash(t + delay, f, .28 * f, .042 + random() * .047, .223 - .014 * j, pan, .001);
+        });
+        note(t + .092, 156, .206, .214, -pan, .004, 62, true);
+        wash(t + .09, 970, 114, .212, .252, -pan, .01);
+        spray(t + .126, .18, 19, .058, -pan, .54);
       },
-      repel(t) {
-        note(t, 369, .24, .12, -.22, .012, 1386);
-        pop(t + .06, 551, .132, .25);
-        bell(t + .096, 83, .079, .13, .97);
+      repel(t, i) {
+        const pan = i % 2 ? .24 : -.24;
+        const pitch = hz([74,76,78,81][Math.abs(i | 0) % 4]);
+        const ping = ctx.createOscillator();
+        ping.setPeriodicWave(pixel);
+        for (const [time, ratio] of [[0,.5],[.018,1],[.045,1.5],[.071,2]]) {
+          ping.frequency.setValueAtTime(pitch * ratio, t + time);
+        }
+        ping.connect(envelope(t, .188, .146, .004, pan, true));
+        ping.start(t);
+        ping.stop(t + .195);
+        pop(t, 317, .137, pan);
+        wash(t, 4430, 1020, .084, .088, pan, .002);
+        note(t + .102, pitch * 2, .18, .056, -pan, .004);
       },
       ready(t) {
         [62,66,69,76,74].forEach((midi, i) => bell(t + i * .085, midi, .111, i * .19 - .38, 1.59));

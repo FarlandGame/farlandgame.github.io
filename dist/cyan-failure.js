@@ -8,7 +8,7 @@
     stops.forEach((s,i)=>g.addColorStop(i/(stops.length-1),s));return g;
   }
   const lines=[
-    'ERROR   //   DIVE ABORTED', 'TypeError: sea is undefined', 'ERR 0x06   integrity lost',
+    'ERROR   //   DIVE ABORTED', 'TypeError: sea is undefined', 'ERR 0x09   integrity lost',
     'FATAL   >   checksum mismatch', 'at openGate (reef.js:18)', 'signal lost  ░░░░░░  0%',
     'SyntaxError: unexpected EOF','ERROR   //   BUFFER CORRUPT', 'Uncaught: missing light',
     'ERR   /   RECOVERY FAILED','> restart rejected','ERR: depth out of range'
@@ -170,6 +170,31 @@
         }
       }
     }
+    // Thin secondary cracks race from the point of impact to the outer panes.
+    function stress(t){
+      const progress=smooth(t/.19);
+      c.save();c.translate(w/2,h/2);
+      c.globalAlpha=1-smooth((t-.155)/.195);
+      for(let j=0;j<29;j++){
+        const a=tau*(j+rand(23*j)*.68)/29,reach=m*(.25+.64*rand(6+j));
+        c.save();c.rotate(a);c.beginPath();c.moveTo(0,0);
+        const n=Math.floor(14*progress);
+        for(let i=1;i<=n;i++){
+          const x=reach*i/14,y=(rand(i+j*14)-.5)*m*.052;
+          c.lineTo(x,y);
+          if(i%4===0){
+            c.lineTo(x+.033*m,y-.034*m);c.lineTo(x+.05*m,y-.04*m);c.moveTo(x,y);
+          }
+        }
+        c.strokeStyle='#140011';c.lineWidth=2.1;c.stroke();
+        c.translate(0,1.25);c.strokeStyle=j%3?'#ffdfe8':'#84efff';c.lineWidth=.9;c.stroke();
+        c.restore();
+      }
+      const ring=m*(.021+.54*progress);
+      c.beginPath();c.arc(0,0,ring,0,tau);
+      c.lineWidth=1+.016*m*(1-progress);c.strokeStyle='#ffe2dfaa';c.stroke();
+      c.restore();
+    }
     function fall(t){
       reveal();
       const sx=frame.width/w,sy=frame.height/h;
@@ -177,8 +202,12 @@
         c.save();c.globalAlpha=1-smooth(t/.65);c.drawImage(frame,0,0,w,h);c.restore();
         return;
       }
+      c.save();
+      const jolt=Math.exp(-9*t);
+      c.translate(w*.5+m*.019*jolt*sin(93*t),h*.5+m*.016*jolt*cos(116*t));
+      c.scale(1+.071*jolt,1+.071*jolt);c.translate(-w*.5,-h*.5);
       for(const s of shards){
-        const d=max(0,t-s.delay-.10),fly=1-Math.exp(-4*d);
+        const d=max(0,t-s.delay-.135),fly=1-Math.exp(-4*d);
         const x=s.x+s.dx*fly,y=s.y+s.dy*fly+h*1.52*d*d;
         if(y>h+s.box[3]*1.3)continue;
         c.save();c.translate(x,y);c.rotate(s.spin*d*.78);
@@ -198,6 +227,8 @@
         }
         c.restore();
       }
+      if(t<.35)stress(t);
+      c.restore();
       if(t<.92){
         c.save();
         for(let i=0;i<130;i++){
@@ -212,13 +243,46 @@
       }
     }
 
+    // Rings are reflected in the glass. They contract towards the core as the
+    // last bubbles are pulled inward, then expand with the pressure wave.
+    function chargeField(x,y,r,turn,t,charge,launch){
+      const warmth=smooth((t-2.36)/.72)*(1-launch);
+      c.save();c.translate(x,y);c.scale(.34+.66*turn,1);
+      c.globalCompositeOperation='lighter';c.lineCap='round';
+      for(let band=0;band<3;band++){
+        const radius=r*(.45+band*.072-.13*charge+.63*launch);
+        c.strokeStyle=band===1?'#ff8b72':'#ff163b';
+        c.lineWidth=r*(band===1?.006:.003);c.globalAlpha=.72*warmth;
+        const rot=(band===1?-1:1)*(.82*t+1.4*charge);
+        for(let j=0;j<6;j++){
+          c.beginPath();c.arc(0,0,radius,rot+j*tau/6,rot+(j+.64)*tau/6);c.stroke();
+          if(band!==1)continue;
+          for(let k=0;k<8;k++){
+            const a=rot+(j+k/10)*tau/6,start=radius*(k%4?.962:.9);
+            c.beginPath();c.moveTo(start*cos(a),start*sin(a));c.lineTo(radius*cos(a),radius*sin(a));c.stroke();
+          }
+        }
+      }
+      if(!reduced){
+        for(let i=0;i<75;i++){
+          const p=(t*1.35+rand(i+41))%1,a=tau*rand(i*3)+charge+p*.52;
+          const d=r*(.32+(1-p)**2*(.22+.81*rand(i+101)));
+          const length=(1-p)*r*.14;
+          c.lineWidth=max(.7,r*rand(i)*.0053);
+          c.globalAlpha=warmth*(.28+charge*.65)*sin(PI*p);
+          c.strokeStyle=i%4?'#ff5268':'#ffdde9';
+          c.beginPath();c.moveTo(d*cos(a),d*sin(a));c.lineTo((d+length)*cos(a-.045),(d+length)*sin(a-.045));c.stroke();
+        }
+      }
+      c.restore();
+    }
     function scene(t){
       errors(t);headline(t);
       const intro=smooth((t-2.37)/1.07);
       if(!intro)return;
       const turn=smooth((t-2.85)/1.06);
       const charge=smooth((t-3.42)/.71);
-      const launch=unit((t-4.09)/.34);
+      const launch=unit((t-4.01)/.42);
       const x=w*mix(.81,.5,intro),y=h*(mix(1.25,.647,intro)+sin(intro*PI)*.035-.147*charge);
       const size=m*(.18+.34*intro-.05*sin(launch*PI));
       const d=1-charge;
@@ -228,11 +292,30 @@
         fx.bubble(x+r*cos(a),y+r*sin(a),size*(.006+.026*rand(j+67)),.6*intro*(1-launch));
       }
       c.restore();
+      chargeField(x,y,size,turn,t,charge,launch);
       projector(x,y,size,turn,charge*(1-launch),t,true);
+      if(charge>0){
+        const intensity=charge*(1-launch);
+        c.save();c.translate(x,y);
+        const width=m*(.14+.24*charge);
+        const flare=paint(c.createLinearGradient(-width,0,width,0),['#ff100000','#ff32568a','#fff6da','#ff32568a','#ff100000']);
+        c.globalAlpha=intensity;c.globalCompositeOperation='lighter';c.fillStyle=flare;
+        c.fillRect(-width,-1.2,width*2,2.4);c.restore();
+      }
       if(launch>0){
-        const r=size*(.13+.62*launch**2);
-        c.save();fx.bubble(x,y,r,1);c.restore();
-        fx.glow(x,y,r*1.14,'#ff4962',.38+.39*launch);
+        const r=size*(.125+.94*launch**2.5);
+        c.save();fx.bubble(x,y,r,1);
+        c.translate(x,y);c.globalCompositeOperation='lighter';
+        for(let j=0;j<48;j++){
+          const a=tau*j/48+.055*launch;
+          const reach=r*(1.12+.55*rand(j));
+          c.globalAlpha=.75*sin(launch*PI);
+          c.strokeStyle=j%3?'#ff3866':'#fff3d4';c.lineWidth=.9+.004*r;
+          c.beginPath();c.moveTo(.85*r*cos(a),.85*r*sin(a));
+          c.lineTo(reach*cos(a),reach*sin(a));c.stroke();
+        }
+        c.restore();
+        fx.glow(x,y,r*1.14,'#ff4962',.25+.41*launch);
       }
     }
     function draw(t){

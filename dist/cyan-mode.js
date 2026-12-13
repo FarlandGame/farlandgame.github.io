@@ -16,12 +16,12 @@
   }
   if(document.documentElement.classList.contains('farland-opening-v4')&&!navigator.connection?.saveData)preload();
   const text = {
-    fa:['بازگشت','اجرای کد','شروع تم رنگ آبی','قطع صدا','وصل صدا','پخش دوباره','روی ماهی‌ها بزن تا به کد نرسن','در حال اجرای کد','اصلاح خطا'],
-    en:['Back','Run code','Start blue theme','Mute','Unmute','Replay','Tap the fish to protect the code','Running code','Fixing error'],
-    ja:['戻る','コードを実行','青のテーマを開始','消音','音声オン','リプレイ','魚をタップしてコードを守ろう','実行中','エラーを修正中'],
-    ru:['Назад','Запустить код','Запустить синюю тему','Выключить звук','Включить звук','Повторить','Нажимай на рыб, чтобы защитить код','Запуск кода','Исправление ошибки'],
-    es:['Volver','Ejecutar código','Iniciar el tema azul','Silenciar','Activar sonido','Repetir','Toca los peces para proteger el código','Ejecutando código','Corrigiendo error'],
-    ko:['뒤로','코드 실행','파란색 테마 시작','소리 끄기','소리 켜기','다시 재생','물고기를 눌러 코드를 지켜 주세요','실행 중','오류 수정 중']
+    fa:['بازگشت','اجرای کد','شروع تم رنگ آبی','قطع صدا','وصل صدا','پخش دوباره','روی ماهی‌ها بزن و ۹ خونه رو سبز کن','در حال اجرای کد','اصلاح خطا'],
+    en:['Back','Run code','Start blue theme','Mute','Unmute','Replay','Tap the fish to turn all 9 diamonds green','Running code','Fixing error'],
+    ja:['戻る','コードを実行','青のテーマを開始','消音','音声オン','リプレイ','魚をタップして9個すべてを緑にしよう','実行中','エラーを修正中'],
+    ru:['Назад','Запустить код','Запустить синюю тему','Выключить звук','Включить звук','Повторить','Нажимай на рыб, чтобы зажечь 9 зелёных ромбов','Запуск кода','Исправление ошибки'],
+    es:['Volver','Ejecutar código','Iniciar el tema azul','Silenciar','Activar sonido','Repetir','Toca los peces para activar los 9 rombos verdes','Ejecutando código','Corrigiendo error'],
+    ko:['뒤로','코드 실행','파란색 테마 시작','소리 끄기','소리 켜기','다시 재생','물고기를 눌러 9칸을 모두 초록색으로 만드세요','실행 중','오류 수정 중']
   };
   const {min,max,sin,cos}=Math;
   const clamp=x=>max(0,min(1,x));
@@ -91,12 +91,12 @@
       pick.setAttribute('aria-pressed',String(i===1));
       pick.addEventListener('pointerenter',e=>{
         hovered=i;
-        if(e.pointerType!=='touch'&&dive===null)audio?.cue('hover',i);
+        if(e.pointerType!=='touch'&&dive===null&&intro>=arrival)audio?.cue('hover',i);
       },options);
       pick.addEventListener('pointerleave',()=>{hovered=-1;},options);
       pick.addEventListener('focus',()=>{
         focused=i;
-        if(hovered!==i&&pick.matches(':focus-visible'))audio?.cue('hover',i);
+        if(dive===null&&intro>=arrival&&hovered!==i&&pick.matches(':focus-visible'))audio?.cue('hover',i);
       },options);
       pick.addEventListener('blur',()=>{focused=-1;},options);
       pick.addEventListener('click',()=>{
@@ -205,10 +205,25 @@
         shatter.cube(x,y,obj.s,age,i,obj.a);
       }
     }
+    // The pair of corner impacts and the camera use the same flood clock.
+    function shock(t){
+      if(reduced||t>=.82){
+        if(screen.style.transform)screen.style.removeProperty('transform');
+        return;
+      }
+      const pulse=dt=>dt<0?0:Math.exp(-dt*8.6)*(1-Math.exp(-dt*170));
+      const first=pulse(t-.045),second=pulse(t-.295);
+      const size=min(16,short*.018),x=size*(first-second)*cos(98*t);
+      const y=size*(first+second)*sin(143*t)*.72;
+      const spin=.48*(first-second)*sin(t*82);
+      screen.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+spin+'deg) scale('+
+        (1+.059*(first+second))+')';
+    }
     function draw(){
       if(dead)return;
       const t=clock, elapsed=dive??-1, depth=elapsed-ocean;
       const opacity=ramp(intro,3.8,4.84);
+      shock(intro);
       const flood=water?.canvas||waterLayer;
       if(opacity<1&&water){
         if(flood.hidden)flood.hidden=false;

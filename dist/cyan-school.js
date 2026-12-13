@@ -132,7 +132,25 @@
       '        000'
     ]
   ];
-  const W=48,H=40,N=12;
+  const W=48,H=40,N=12,JAW=8;
+  const clamp=x=>min(1,max(0,x));
+  const jawStep=bite=>round(clamp(bite)*JAW);
+  const liftBrow=(i,b)=>round(2.5*b*max(0,1-i/18));
+  // Address the lower lip in its rest pose from the destination pixel.
+  // Inverse mapping keeps the outline watertight as it rotates.
+  function drawJaw(dot,b){
+    const theta=.086+.637*b,cs=cos(theta),sn=sin(theta);
+    const teeth=['    W   W   W','   7W  7W  7W',...jaw];
+    for(let y=16;y<39;y++){
+      for(let x=1;x<22;x++){
+        const u=(x-19)*cs-(y-22)*sn+17;
+        const v=(x-19)*sn+(y-22)*cs;
+        if(v<2&&x>=2+max(0,y-18)*sn*.48&&x<19)dot(x,y,v>-.9?1:0);
+        const index=teeth[round(v)+2]?.[round(u)];
+        if(index&&index!==' ')dot(x,y,index);
+      }
+    }
+  }
   function makeFrame(type,frame,open,fast){
     const map=document.createElement('canvas');
     map.width=W;map.height=H;
@@ -160,20 +178,11 @@
         dot(23+i,26+j*3+round(3*sin(phase-i*.3)),i===18?7:5);
     }
     stamp(tails[type],34,10,(i,j)=>[i-round(abs(cos(phase))*i*.22),j+bend(i+34)]);
-    // The lower teeth follow the moving lip. Upper fangs remain fixed.
-    const gape=i=>round((2+open*1.9)*(1-i/17));
-    for(let i=0;i<17;i++){
-      const end=22+gape(i);
-      for(let j=19;j<=end;j++)dot(2+i,j,j===end-1?1:0);
-      if(i===3||i===7||i===11){
-        dot(2+i,end-1,7);dot(3+i,end-1,'W');
-        if(open>0)dot(3+i,end-2,'W');
-      }
-    }
-    stamp(jaw,2,22,(i,j)=>[i,j+gape(i)]);
-    stamp(head,1,6,(i,j)=>[i,j+bend(i)]);
+    const attack=open/JAW;
+    drawJaw(dot,attack);
+    stamp(head,1,6,(i,j)=>[i,j+bend(i)-liftBrow(i,attack)]);
     for(let i=0;i<3;i++){
-      const tx=4+4*i,ty=i<2?21:22;
+      const tx=4+4*i,ty=(i<2?21:22)-liftBrow(tx-1,attack);
       dot(tx,ty,7);dot(tx+1,ty,'W');dot(tx,ty+1,'W');
       if(!i&&open>0)dot(tx,ty+2,'W');
     }
@@ -193,22 +202,57 @@
     }
     // A solid upper lid, dark pupil and bright catchlight remain legible
     // even when the sprite is only 56 CSS pixels across.
-    dot(9,14,'W');dot(10,14,'W');dot(9,15,7);
+    const eye=14-liftBrow(8,attack);
+    dot(9,eye,'W');dot(10,eye,'W');dot(9,eye+1,7);
+    if(open>=6){dot(8,eye+1,8);dot(13,eye-3,7);dot(14,eye-4,6);}
     stamp(fin,17,18+lift,(i,j)=>[i-round((1+cos(phase))*i*.09),j+round((i/12)*beat*2)]);
     if(type===1){
       dot(15,9,7);dot(16,8,7);dot(17,7,6);
     }
     return map;
   }
+  const air=[
+    '   1221   ',
+    '  132211  ',
+    ' 132    1 ',
+    '132      1',
+    '12       1',
+    '1       21',
+    ' 1     32 ',
+    '  112321  ',
+    '   1121   '
+  ];
+  function airMap(){
+    const map=document.createElement('canvas');
+    map.width=10;map.height=9;
+    const ctx=map.getContext('2d');
+    air.forEach((s,y)=>[...s].forEach((n,x)=>{
+      if(n===' ')return;
+      ctx.fillStyle=['','#2084bf','#60edff','#f4ffff'][n];
+      ctx.fillRect(x,y,1,1);
+    }));
+    return map;
+  }
+  // Split each fish into actual 4x4 patches of its last rendered sprite.
+  // Fixed paths make the explosion independent of display refresh rate.
+  const patches=Array.from({length:W*H/16},(_,i)=>{
+    const sx=(i%12)*4,sy=Math.floor(i/12)*4;
+    const dx=sx+2-W/2,dy=sy+2-H/2;
+    const rand=s=>{const x=sin(13.71*i+s)*31415.7;return x-Math.floor(x)};
+    return {sx,sy,dx,dy,a:Math.atan2(dy,dx)+rand(2)-.5,
+      r:11+rand(4)*26,spin:.57+rand(9)*2.1,d:rand(12),lift:rand(17)};
+  });
   window.createCyanSchool=c=>{
-    const cache=new Map();
-    return function drawFish({x,y,span,time,id,turn=0,bite=0,speed=0}){
+    const cache=new Map(),last=new Map(),bubble=airMap();
+    function drawFish({x,y,span,time,id,turn=0,bite=0,speed=0}){
       if(span<=0)return;
       const type=id%3,frame=Math.floor(time*(18+type*2)+id*5)%N;
-      const open=round(min(1,max(0,bite))*3),fast=speed>.55;
-      const key=((type*N+frame)*4+open)*2+Number(fast);
+      const open=jawStep(bite),fast=speed>.55;
+      const key=((type*N+frame)*(JAW+1)+open)*2+Number(fast);
       if(!cache.has(key))cache.set(key,makeFrame(type,frame,open,fast));
       const map=cache.get(key);
+      last.set(id,map);
+      if(last.size>16)last.delete(last.keys().next().value);
       const m=c.getTransform(),yaw=cos(PI*turn);
       const width=max(1,round(m.a*span*(.37+.63*abs(yaw))));
       const height=max(1,round(m.d*span*H/W));
@@ -217,6 +261,79 @@
       c.imageSmoothingEnabled=false;
       c.drawImage(map,-round(width/2),-round(height/2),width,height);
       c.restore();
+    }
+    // Left-facing mouth in CSS pixels. Aim inside the front fangs.
+    drawFish.mouth=({x,y,span,bite=0})=>({
+      x:x-span*.355,y:y+span*(.04+.077*jawStep(bite)/JAW)
+    });
+    drawFish.pop=({x,y,span,time,id})=>{
+      if(time<0||time>=1.15||!(span>0))return;
+      const m=c.getTransform(),px=span*m.a/W,p=max(1,round(px));
+      const palette=palettes[id%3];
+      if(!last.has(id))last.set(id,makeFrame(id%3,0,0,false));
+      const map=last.get(id);
+      c.save();
+      c.setTransform(1,0,0,1,round(m.a*x+m.e),round(m.d*y+m.f));
+      c.imageSmoothingEnabled=false;
+      function pixel(x,y,size,color){
+        const n=max(1,round(size*px));
+        c.fillStyle=color;
+        c.fillRect(round(x*px-n/2),round(y*px-n/2),n,n);
+      }
+      const t=time/1.15,flight=1-Math.exp(-7*t);
+      for(let i=0;i<patches.length;i++){
+        const q=patches[i],u=clamp(t/(.42+.58*q.d));
+        if(u===1)continue;
+        const angle=(id%2?-1:1)*flight*q.spin*(.31+t);
+        const a=angle+q.a;
+        const x1=q.dx*cos(angle)-q.dy*sin(angle)+cos(a)*q.r*flight;
+        const y1=q.dy*cos(angle)+q.dx*sin(angle)+sin(a)*q.r*flight-t*t*(20+49*q.lift);
+        const size=max(1,round(4*px*(1-u*u)));
+        const x2=round(x1*px-size/2),y2=round(y1*px-size/2);
+        c.globalAlpha=clamp((1-u)*3);
+        c.drawImage(map,q.sx,q.sy,4,4,x2,y2,size,size);
+        if(i%3===0&&t>.025){
+          const swatch=palette[4+(i%4)];
+          pixel(x1,y1,2.1-u,swatch);
+          pixel(x1+sin(a)*3,y1-cos(a)*3,1.3-u,palette[7]);
+          if(sin(q.spin*8+t*22)>.72){
+            pixel(x1+1.6,y1,1,swatch);pixel(x1-1.6,y1,1,swatch);
+            pixel(x1,y1+1.6,1,swatch);pixel(x1,y1-1.6,1,swatch);
+            pixel(x1,y1,1.5,'white');
+          }
+        }
+      }
+      for(let i=0;i<24;i++){
+        const q=patches[i*5],u=clamp((t-.085*q.lift)/(.62+q.d*.34));
+        if(!u||u===1)continue;
+        const r=max(3,round(px*(3+7*q.lift)*min(1,u*7)));
+        const bx=cos(q.a)*q.r*flight+q.dx*.6+3*sin(7*u+i);
+        const by=sin(q.a)*q.r*.56*flight-u**1.35*(23+50*q.lift);
+        c.globalAlpha=clamp((1-u)*4);
+        c.drawImage(bubble,round(bx*px-r/2),round(by*px-r/2),r,r);
+      }
+      // Square, stepped spark and expanding broken arcade shockwave.
+      if(time<.32){
+        const v=time/.32;
+        c.globalAlpha=(1-v)**1.4;
+        for(let i=0;i<68;i++){
+          if(i%7<round(v*6))continue;
+          const angle=i*PI/34,r=5+32*(1-(1-v)**2);
+          pixel(round(r*cos(angle)),round(.83*r*sin(angle)),2.8-v*2,i%3?palette[6]:'#bfffff');
+        }
+        const f=clamp(1-time/.17);
+        if(f>0){
+          c.globalAlpha=f;
+          for(let j=-18;j<=18;j++){
+            const thick=round((.5+11/(1+abs(j)*.57))*f)*p;
+            c.fillStyle=abs(j)<5?'#ffffff':palette[7];
+            c.fillRect(j*p,-thick,p,2*thick+p);
+            c.fillRect(-thick,j*p,2*thick+p,p);
+          }
+        }
+      }
+      c.restore();
     };
+    return drawFish;
   };
 })();

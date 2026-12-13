@@ -26,7 +26,7 @@
     }));
     const impacts=[];
     const corners = [0,3,1,2].map((id,i) => ({
-      right:id%2, bottom:id>=2, start:.025+i*.046, phase:rand()*10,
+      right:id%2, bottom:id>=2, start:(i<2?.045:.295)+(i%2)*.018, phase:rand()*10,
       damage:null
     }));
     const bead = makeCanvas();
@@ -100,55 +100,90 @@
     }
     // Bake the fracture plate on first impact. The glass breaks along a radial
     // crack network, then sheds small chips and a few much larger rotating facets.
-    const facet=makeCanvas();
-    facet.width=48; facet.height=80;
-    const f=facet.getContext('2d',{willReadFrequently:true});
-    f.beginPath(); f.moveTo(5,2); f.lineTo(45,28); f.lineTo(15,76);
-    f.lineTo(2,35); f.closePath();
-    f.fillStyle=stops(f.createLinearGradient(0,0,45,13),[
-      [0,'#2c627b'],[.32,'#d0f7ff'],[.52,'#ffffff'],[.63,'#7aa6bf'],[1,'#193d5e']
-    ]);
-    f.fill(); f.strokeStyle='#35627bac'; f.lineWidth=2; f.stroke();
-    f.beginPath(); f.moveTo(6,5); f.lineTo(30,26); f.lineTo(15,72);
-    f.fillStyle='#26739587'; f.fill();
-    f.beginPath(); f.moveTo(5,2); f.lineTo(29,25); f.lineTo(44,28);
-    f.strokeStyle='#eaffff'; f.stroke();
-    const fractureSpan=5.6;
+    const facets=[
+      [[18,3],[82,41],[63,62],[21,137],[27,65],[8,43]],
+      [[5,17],[30,4],[55,52],[86,107],[42,138],[15,114]],
+      [[69,2],[63,107],[41,138],[3,88]],
+      [[27,14],[91,4],[74,47],[41,138],[8,82]]
+    ].map((outline,i)=>{
+      const tile=makeCanvas(); tile.width=94; tile.height=140;
+      const g=tile.getContext('2d',{willReadFrequently:true});
+      const [x,y]=outline[0];
+      g.beginPath();for(const [u,v] of outline)g.lineTo(u,v);
+      g.closePath();
+      g.fillStyle=stops(g.createLinearGradient(0,20,85,105),[
+        [0,'#07233c'],[.16,'#407ca6ce'],[.34,'#b8e4f4aa'],[.41,'#ffffff'],[.47,'#7dcbe548'],
+        [.58,'#275e856b'],[.76,'#b1e6f481'],[1,'#0e334c']
+      ]);
+      g.fill();g.strokeStyle='#123d58';g.lineWidth=3;g.stroke();
+      g.save();g.clip();
+      g.fillStyle='#ffffff99';g.transform(1,-.38,0,1,0,0);
+      g.fillRect(0,63,94,5);g.fillRect(0,71,94,2);g.fillRect(0,82,94,15);g.restore();
+      for(let j=0;j<outline.length;j++){
+        const [u,v]=outline[j], [a,b]=outline[(j+1)%outline.length];
+        g.beginPath();g.moveTo(u,v);g.lineTo(a,b);g.lineTo(42+13*sin(i),83);
+        g.fillStyle=['#11345c55','#87faff2f','#07698f2d','#ffffff24'][j%4];g.fill();
+        g.beginPath();g.moveTo(u,v);g.lineTo(a,b);
+        g.lineTo(a*.95+2.35,b*.95+3.5);g.lineTo(u*.84+7.5,v*.84+11);
+        g.fillStyle=['#ecffff','#285774','#a4eaff','#092e55'][j%4];g.fill();
+      }
+      g.beginPath();g.moveTo(x,y);g.lineTo(42+13*sin(i),83);g.lineTo(...outline[2]);
+      g.strokeStyle='#ebffff';g.lineWidth=1.6;g.stroke();
+      return tile;
+    });
+    const fractureSpan=8.6;
     function glassPlate() {
       const plate=makeCanvas();
-      plate.width=plate.height=370;
-      const p=plate.getContext('2d',{willReadFrequently:true}), s=185/fractureSpan;
-      p.setTransform(s,0,0,s,185,185);
+      plate.width=plate.height=500;
+      const p=plate.getContext('2d',{willReadFrequently:true}), s=250/fractureSpan;
+      p.setTransform(s,0,0,s,250,250);
+      p.lineJoin='bevel';
       function polygon(vertices,color) {
         p.beginPath();
         for(const [x,y] of vertices)p.lineTo(x,y);
         p.closePath(); p.fillStyle=color; p.fill();
       }
-      const n=28, spokes=[], rim=[];
+      const n=32, spokes=[], rim=[];
       const point=(a,d)=>[d*cos(a),d*sin(a)];
       for(let j=0;j<n;j++){
         const a=(j+.52*rand())*PI*2/n;
-        const d=.79+rand()*.31;
-        const row=[point(a,d),point(a+.12*rand(),d+.15+.33*rand()),
+        const d=.71+rand()*.46;
+        const row=[point(a,d),point(a+.12*rand(),d+.13+.31*rand()),
           point(a-.09*rand(),1.44+.42*rand())];
-        const length=2.1+3.45*rand()**1.5;
-        for(let k=1;k<=6;k++)row.push(point(a+(rand()-.5)*.11,1.88+(length-1.88)*k/6));
+        const length=j%4===0 ? 6+2.35*rand() : 2.45+2.32*rand()**1.5;
+        for(let k=1;k<=10;k++)row.push(point(a+(rand()-.5)*.092,1.88+(length-1.88)*k/10));
         spokes.push(row); rim.push(row[0]);
       }
-      const frost=['#daebf2','#f8fcff','#aacbda','#eef5fa','#c8dfe8'];
+      const frost=['#c2e1ec','#f8fcff','#85afc3','#e5f4fa','#b6dcea'];
       for(let j=0;j<n;j++){
         const a=spokes[j],b=spokes[(j+1)%n];
         polygon([a[0],a[1],b[1],b[0]],frost[j%5]);
         polygon([a[1],b[1],a[2]],frost[(j*2+1)%5]);
-        if(j%3===0)polygon([a[2],b[2],a[4]],'#eff6f8');
+        if(j%2===0)polygon([a[2],b[2],a[5]],'#e3f3f9');
         polygon([a[0],a[1],b[0]],['#4e768a','#89afc3','#faffff'][j%3]);
+        if(j%4===0){
+          const [x,y]=a[3], [u,v]=a[7];
+          polygon([[x,y],[u,v],[x+.11,y+.08]],'#73b2c65c');
+        }
       }
       for(let j=0;j<n;j++){
         const a=spokes[j],b=spokes[(j+1)%n];
-        const width=.018+.035*rand();
+        const width=j%4===0?.051:.021+.03*rand();
         p.beginPath();
         for (const [x,y] of a)p.lineTo(x,y);
         p.strokeStyle='#315565cc'; p.lineWidth=width; p.stroke();
+        if(j%4===0){
+          p.beginPath();
+          for(let k=2;k<10;k+=2){
+            const [x,y]=a[k], [u,v]=a[k+2];
+            const q=k%4===0?1:-1;
+            p.moveTo(x,y);
+            p.lineTo(x+(u-x)*.31+q*.17,y+(v-y)*.31-q*.23);
+            p.lineTo(u+q*.46,v-q*.19);
+            p.lineTo(u+q*.57,v-q*.35);
+          }
+          p.strokeStyle='#48809993';p.lineWidth=.024;p.stroke();
+        }
         p.beginPath();
         for(let k=1;k<7;k++){
           const [x,y]=a[k], [u,v]=b[k];
@@ -159,7 +194,7 @@
             p.lineTo(a[k+1][0]+(u-x)*.38,a[k+1][1]+(v-y)*.38);
           }
         }
-        p.strokeStyle='#49728998'; p.lineWidth=.024; p.stroke();
+        p.strokeStyle='#497289a8'; p.lineWidth=.026; p.stroke();
       }
       polygon(rim,stops(p.createRadialGradient(.2,.08,.23,.08,0,1.13),[
         [0,'#010510'],[.54,'#03172b'],[.78,'#0e4767'],[1,'#65c4d2']
@@ -167,42 +202,101 @@
       p.strokeStyle='#062135'; p.lineWidth=.046; p.stroke();
       for(let j=0;j<n;j++){
         const [x,y]=rim[j], [u,v]=rim[(j+1)%n];
-        polygon([[x,y],[u,v],[u*.82,v*.81],[x*.86,y*.84]],
+        polygon([[x,y],[u,v],[u*.76,v*.75],[x*.81,y*.77]],
           ['#213e55','#146085','#051426','#95dce5'][j%4]);
         polygon([[x,y],[u,v],[x*1.12,y*1.12]],j%3===0?'#61c4d7':'#ffffff');
+        p.beginPath();p.moveTo(x,y);p.lineTo(u*.76,v*.75);
+        p.strokeStyle=j%3===0?'#9aefff':'#153958';p.lineWidth=.045;p.stroke();
       }
       return plate;
     }
     function breach(hole,x,y,age,r) {
       if(!hole.damage)hole.damage=glassPlate();
-      const split=.06+5.58*ramp(0,.40,age)**.56;
       c.save(); c.translate(x,y);
       const extent=r*fractureSpan;
-      if(age<.4) {
-        c.save(); c.beginPath(); c.arc(0,0,r*split,0,2*PI); c.clip();
+      if(age<.36) {
+        // A fast star fracture, then a second, slower run of hairline cracks.
+        const split=.17+3.45*ramp(0,.115,age)**.46+5.1*ramp(.092,.36,age);
+        c.save();c.beginPath();c.arc(0,0,r*split,0,2*PI);c.clip();
       }
       c.drawImage(hole.damage,-extent,-extent,2*extent,2*extent);
-      if(age<.4)c.restore();
-      if(age<.22){
-        const pressure=1-ramp(.06,.22,age);
-        shine(0,0,r*1.4,r*1.4,'rgba(215,251,255,'+pressure+')','#d7fbff00');
-      }
-      if(age>.084&&age<1.03){
-        for(let j=0;j<35;j++){
-          const p=drops[j], t=age-.084-p.v*.116;
-          if(t<=0||t>.83)continue;
-          const a=p.phase+hole.phase;
-          const speed=(.38+.53*p.b)*m;
-          const dx=cos(a)*(.72*r+t*speed)+.13*m*t;
-          const dy=sin(a)*(.72*r+t*speed)+h*t*(1.46*t-.21);
-          if(x+dx<-r||y+dy<-r||y+dy>level+r)continue;
-          const size=(.081+.47*p.size)*r*(.7+.3*sin(16*t+j));
-          const width=size*(.24+.88*Math.abs(cos(a+(8+14*p.a)*t)));
-          c.save(); c.translate(dx,dy); c.rotate(a+(10+12*p.v)*t);
-          c.globalAlpha=1-ramp(.35,.83,t);
-          c.drawImage(facet,-width*.5,-size,width,size*2);
-          c.restore();
+      if(age<.36)c.restore();
+      if(age<.27){
+        const pressure=1-ramp(.022,.27,age);
+        c.globalAlpha=pressure;
+        // A brief bulge of water held in the chipped opening.
+        const size=r*(.18+.95*ramp(.02,.15,age));
+        c.drawImage(bead,-size,-size,2*size,2*size);
+        shine(0,0,size*1.6,size*1.5,'#57dfffbb','#11699700');
+        for(let i=0;i<2;i++){
+          const wave=(age-.035*i)/.24;
+          if(wave<=0||wave>=1)continue;
+          c.globalAlpha=(1-wave)**2;
+          c.beginPath();c.arc(0,0,r*(.5+11*wave),0,2*PI);
+          c.lineWidth=r*(.48-.31*wave);c.strokeStyle='#4ac7ed40';c.stroke();
+          c.lineWidth=r*.028;c.strokeStyle='#1685b183';c.stroke();
         }
+      }
+      c.restore();
+    }
+
+    // Perspective is relative to each impact point. Fast fragments come
+    // towards the lens and leave its field of view; the rest fall back under
+    // gravity. Angular momentum controls both spin and edge-on foreshortening.
+    function splinters(hole,x,y,age,r) {
+      if(age<.014||age>1.31)return;
+      c.save(); c.translate(x,y);
+      const bottom=hole.bottom;
+      const offset=Math.floor(hole.phase*8);
+      for(let j=0;j<57;j++){
+        const p=drops[j+offset], close=j>=51, chip=j<24;
+        const t=age-.014-.095*p.size;
+        if(t<=0)continue;
+        const z=t*(close?1.18+.46*p.v:.15+.69*p.v);
+        if(z>.87||t>1.16)continue;
+        const projection=1/(1-z);
+        const angle=p.phase+hole.phase;
+        const direction=p.a*1.58-.075;
+        const speed=(.38+.58*p.b)*(close?.74:1);
+        const vx=cos(direction)*speed;
+        const vy=sin(direction)*speed*(bottom?-1.4:.88)-(bottom?.29:.12);
+        const dx=(r*cos(angle)+w*vx*t)*projection;
+        const dy=(r*sin(angle)+h*t*(vy+t*(bottom?1.04:.75)))*projection;
+        const size=r*(close?.56+.38*p.b:chip?.064+.12*p.b:.15+.31*p.size)*projection;
+        if(x+dx<-size||x+dx>w+size||y+dy<-size||y+dy>min(h,level)+size)continue;
+        const spin=angle+(j%2?1:-1)*t*(6+12*p.v);
+        const face=cos(angle+t*(7+11*p.b));
+        const width=size*(.1+.77*Math.abs(face));
+        const alpha=(1-ramp(.68,.87,z))*(1-ramp(.68,1.16,t));
+        c.globalAlpha=alpha;
+        if(chip){
+          c.fillStyle=j%2?'#20698c':'#82c4d2';
+          c.beginPath();c.moveTo(dx,dy);
+          c.lineTo(dx+.8*size*cos(spin),dy+.8*size*sin(spin));
+          c.lineTo(dx-width*sin(spin),dy+width*cos(spin));c.fill();
+          continue;
+        }
+        // Short motion trails only at ejection and on the fast near pass.
+        if(close||t<.22){
+          c.beginPath();c.moveTo(dx-size*.09,dy+size*.09);
+          c.lineTo(dx-w*vx*.022*projection,dy-h*(vy+t*1.82)*.022*projection);
+          c.lineTo(dx+size*.09,dy-size*.09);
+          c.fillStyle='#3cabc92f';c.fill();
+        }
+        c.save();c.translate(dx,dy);c.rotate(spin);
+        c.drawImage(facets[j%4],-width*.5,-size*.5,width,size);
+        if(close){
+          const v=.31*size*sin(spin);
+          c.globalAlpha=alpha*(.53+.47*sin(spin*2));
+          c.beginPath(); c.moveTo(-width*.16,v);
+          c.lineTo(width*.16,v-width*.18);
+          c.lineTo(-width*.15,v+size*.13);c.fillStyle='#fff';c.fill();
+        }
+        if(close&&Math.abs(face)<.42){
+          c.strokeStyle='#48d2fabf';c.lineWidth=max(.74,size*.033);
+          c.beginPath();c.moveTo(-width*.21,-size*.46);c.lineTo(width*.16,size*.46);c.stroke();
+        }
+        c.restore();
       }
       c.restore();
     }
@@ -238,15 +332,16 @@
       if (age<=0 || y>=level+.10*m) return;
       const {bottom,phase,right}=hole;
       const pressure=ramp(-.10,.026,(level-y)/m);
-      const vx=min(.4*w,.61*h)*(1+.064*sin(phase));
-      const vy=h*(bottom?-.98*pressure:.23);
+      const kick=1+.22*exp(-age*3.3)*sin(12*age)+.033*sin(6*age+phase);
+      const vx=min(.4*w,.61*h)*(1+.064*sin(phase))*kick;
+      const vy=h*(bottom?-.98*pressure:.23)*kick;
       const g=3.14*h;
       const root=dy=>(sqrt(max(0,vy*vy+2*g*dy))-vy)/g;
       const first=root(level-y);
       const x0=x+vx*first;
       const hit=root(level-y+swell(right?w-x0:x0));
       if (hit<=0) return;
-      const end=min(age,hit+.06), radius=r*ramp(0,.11,age)*pressure;
+      const end=min(age,hit+.06), radius=r*ramp(0,.064,age)*pressure*kick;
       const points=[];
       const count=max(5,Math.ceil(end*(bottom?55:48)));
       for (let j=-4;j<=count;j++) {
@@ -288,6 +383,7 @@
       shine(x,y,r*.79,r*.76,'#001028a9','#00183800');
       if(age<hit) {
         const tip=points[points.length-1];
+        c.drawImage(foam,tip.x-radius*1.3,tip.y-radius,2.6*radius,2*radius);
         for(let i=0;i<20;i++) {
           const p=drops[i], side=(p.b-.5)*radius*2.7;
           const size=radius*(.07+.22*p.size);
@@ -483,13 +579,14 @@
         c.globalAlpha=ramp(-.29,-.06,(level-y)/m);
         breach(hole,x,y,age,r);
         c.globalAlpha=1;
-        stream(hole,x,y,age-.168,r);
+        stream(hole,x,y,age-.12,r);
+        splinters(hole,x,y,age,r);
         c.restore();
       }
       if(volume>0) pool();
     }
     return {canvas,resize,draw,destroy() {
-      for(const img of [bead,light,facet,foam,flowMap,...corners.map(h=>h.damage)]) if(img) img.width=img.height=0;
+      for(const img of [bead,light,...facets,foam,flowMap,...corners.map(h=>h.damage)]) if(img) img.width=img.height=0;
     }};
   }
 
