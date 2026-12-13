@@ -14,10 +14,12 @@
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
   let redScore, redLoading, redRefresh = 0;
   function ensureThemeStyle() {
-    if (document.documentElement.dataset.farlandTheme === 'black') {
-      if (!document.querySelector('link[href*="black-site.css"]')) {
+    const theme = document.documentElement.dataset.farlandTheme;
+    if (theme === 'black' || theme === 'cyan') {
+      const file = theme + '-site.css';
+      if (!document.querySelector('link[href*="' + file + '"]')) {
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href=new URL('black-site.css?v=1',soundBase).href;document.head.append(link);
+        link.rel='stylesheet';link.href=new URL(file+(theme==='cyan'?'?v=2':'?v=1'),soundBase).href;document.head.append(link);
       }
       return;
     }

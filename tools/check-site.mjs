@@ -106,6 +106,7 @@ for (const [name, credit] of Object.entries(credits)) {
 }
 for (const file of ['cover.webp', 'farland.webp', 'alivexor.webp', 'fabix.webp', 'atedits.webp', 'apex.mp4']) checkFile(`assets/reel-${file}`);
 for (const file of ['desktop.mp4', 'mobile.mp4', 'poster.jpg', 'poster-mobile.jpg']) checkFile(`assets/black-cinematic/${file}`);
+for (const file of ['deep.webp','capsule.webp']) checkFile('assets/cyan/' + file);
 assert(Array.isArray(repos) && repos.length, 'No public repositories in offline snapshot');
 const repoNames = new Set();
 for (const repo of repos) {

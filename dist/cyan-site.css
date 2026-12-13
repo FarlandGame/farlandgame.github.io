@@ -1,0 +1,144 @@
+/* Keep the portfolio behind the opening dormant until the visitor enters. */
+@media screen {
+  html[data-farland-theme="cyan"]:not(.farland-opening-v4) {
+    color-scheme:dark;
+    --night:#021323; --cream:#041d32; --paper:#092a43; --forest:#103c56;
+    --ink:#f2fcff; --muted:#bad9e9; --line:#34607a;
+    --pink:#73f4fa; --violet:#59caff; --lime:#ccffff; --cherry:#32c5ed;
+    --theme-strong:#70e8fc; --theme-soft:#0a2b44; --theme-glow:#07516b;
+    --sea-panel:linear-gradient(145deg,#0d3d59,#07253d 86%);
+    --sea-hover:#104560;
+    scrollbar-color:#3e96ae var(--night);
+    & body {background:var(--cream); color:var(--ink)}
+    & ::selection {background:var(--pink); color:var(--night)}
+    & :is(a,button,input,select,summary):focus-visible {outline-color:var(--lime)}
+    & :is(.mix-volume input,.journal-wipe-range,.track-progress) {accent-color:var(--pink)}
+
+    /* A continuous shaft of daylight between the portrait and the wordmark. */
+    & #studio .hero {
+      color:var(--ink);
+      background:
+        linear-gradient(90deg,#001328b8,transparent 46% 54%,#001328b8),
+        linear-gradient(#00132655,#00162d70 55%,#001124eb),
+        url("assets/cyan/deep.webp") center top / cover no-repeat var(--night);
+    }
+    & #studio .hero::before {background:none}
+    & .hero-heading {text-shadow:0 2px 17px #00132994}
+    & #studio :is(.hero-name,.hero-wordmark span,.ident-caption) {color:var(--ink)}
+    & #studio .hero-wordmark em {
+      background:linear-gradient(115deg,#55deff 5%,#77f8ff 48%,#ddffff 95%);
+      background-clip:text; -webkit-background-clip:text; color:transparent; text-shadow:none;
+    }
+    & .hero-intro {color:#dcf4ff; text-shadow:0 2px 8px #001327}
+    & .brand>img, & .light-ribbons {filter:grayscale(1) sepia(1) hue-rotate(140deg) saturate(3)}
+    & .light-ribbons {opacity:.48; mix-blend-mode:screen}
+    & .opening-glyph path {stroke:#b3f6ff}
+    & .projection-edge {border-color:#b0faff24; background:none}
+    & .light-splice {border-color:#b7fbff44; background:linear-gradient(90deg,transparent 20%,#b4fcff45 72%,transparent 77%)}
+    & :is(#studio,.project-page) :is(.site-header,.static-bar,footer) {
+      color:var(--ink); background:var(--night); border-color:var(--forest);
+    }
+    & .site-header::after {background:linear-gradient(90deg,#008bb8,var(--pink),#d6ffff)}
+    & :is(.language,.motion-switch,.studio-sound,.ghost) {
+      background:#06283ece; border-color:#6292aa; color:var(--ink);
+    }
+    & :is(.studio-sound-bars,.mix-retry,.ident-view-foot a,.frame-title>b,.frame-cut small) {color:var(--pink)}
+    & :is(.mix-volume,.footer-tail,.circle,.frame-contact,.frame-cut,.journal-filter,.lab-shelf a) {border-color:var(--line)}
+    & .mix-toggle input {background:var(--forest); border-color:#84b1c6}
+    & .mix-toggle input::after {background:var(--ink)}
+    & .mix-toggle input:checked::after {background:var(--night)}
+    & .studio-mix[data-playing=true] .studio-sound-bars {color:inherit}
+
+    /* Recolor the frame and the selection ring without filtering the photographs. */
+    & .ident-scene::before {background:radial-gradient(ellipse,#0bb4ee80,transparent 70%)}
+    & .ident-core::before {
+      background:conic-gradient(from 25deg,#f1ffff,#72e6ff 12%,#147fa3 38%,#184769 53%,#30cbe9 75%,#f1ffff);
+      box-shadow:0 12px 40px #00101e99,0 0 24px #4cdafa54;
+    }
+    & .ident-core::after {border-color:#a1eaff59}
+    & .ident-sweep {background:conic-gradient(transparent 25%,#8feeff 32%,transparent 37% 63%,#ecffff 66%,transparent 68% 88%,#45eaff 94%,transparent 98%)}
+    & .ident-orbit-soft {stroke:#affaff}
+    & .ident-orbit-hair {stroke:#67daff}
+    & .ident-orbit-dash {stroke:#cbffff}
+    & .ident-spark {fill:var(--lime); filter:drop-shadow(0 0 6px #4ff5ff)}
+    & .ident-memory {background:#e2f6fa; border-color:white; color:var(--night)}
+    & .ident-atlas[data-photo=child] .ident-live {background:var(--paper)}
+    & :is(.ident-legend,.ident-choices) {--ident-tint:var(--pink)}
+    & .ident-track {background:#8ad6ec65}
+    & .ident-choices button[aria-pressed=true] {border-color:var(--night)}
+    & .ident-choices button:hover {border-color:var(--lime)}
+    & .ident-choices button::after {background:linear-gradient(transparent 25%,#001126eb)}
+    & :is(.ident-zoom,.journal-tile-arrow,.print-badge) {background:#00172bcb; border-color:#b9ebff80}
+    & :is(.ident-full,.ex-lb-window,.journal-stage,.item-preview,.frame-contact) {background:var(--night)}
+    & .frame-track {scrollbar-color:#38809c var(--night)}
+    & :is(.frame-cut,.ex-tab,.journal-filter button,.track-list button,.wall-controls,.wall-pages a,
+           .language option,.journal-icon,.ex-views,.ex-views button,.ex-expand,.ex-round,.ex-magnify-controls button,
+           .journal-compare-button,.ident-dialog button,.static-image,.archive-grid .no-results) {
+      color:var(--ink); background:var(--paper); border-color:var(--line);
+    }
+    & :is(.frame-cut>span,.frame-title>span,.journal-tile-meta small,.ident-view-foot p,.journal-wipe-controls span) {color:var(--ink)}
+
+    /* Keep the same depth and reading contrast through the lower sections. */
+    & #studio :is(.screening,.listening,.work-gallery,.photo-journal,.news-strip) {
+      color:var(--ink); background:linear-gradient(125deg,#062a44,var(--night) 76%); border-color:var(--forest);
+    }
+    & #studio .listening {background:radial-gradient(ellipse at 68% 22%,#09425e,var(--night) 78%)}
+    & #studio :is(.exhibition,.ex-header) {background:transparent; color:var(--ink)}
+    & :is(.studio-mix-panel,.ident-dialog,.ex-panel,.ex-info,.ex-lightbox,.ex-lb-top,
+           .ex-lb-controls,.journal-viewer,.journal-view-bar,.journal-compare-bar,.listening .deck) {
+      background:var(--sea-panel); border-color:var(--line); color:var(--ink);
+    }
+    & :is(dialog,#case-dialog)::backdrop {background:#000d1ce3}
+    & :is(.ex-tech span,.ex-artboard,.news-inner ol,.news-inner li+li,.study-block,.case-onward,#case-dialog) {border-color:var(--line)}
+    & :is(.ex-archive,.item-arrow,.track-indicator,.track-source,.music-error a,.journal-note a,.case-top i,.lab-shelf a:hover h3) {
+      color:var(--pink); text-decoration-color:currentColor;
+    }
+    & :is(.ident-index,.ex-info p,.ex-tab-copy>span,.news-inner li a>div,.lab-shelf p,
+           .journal-position,.journal-note p,.record-copy>p,.track-list small,.deck-controls time,
+           .cutroom-format,.cutroom-tools,.cutroom-stamp,.wall-mast p,.print-info p,.print-meta,
+           .archive-feedback,.wall-controls .archive-status,.wall-controls .search>span) {color:var(--muted)}
+    & .cutroom {
+      --cr-ink:var(--night); --cr-panel:var(--paper); --cr-paper:var(--ink);
+      --cr-line:var(--line); --cr-accent:var(--pink);
+    }
+    & .photo-journal {--jr-white:var(--ink); --jr-muted:var(--muted); --jr-pink:var(--pink)}
+    & .journal-tile::after {background:linear-gradient(transparent 40%,#000f22e8)}
+    & .vinyl {background:repeating-radial-gradient(closest-side,transparent 0 3px,#acddee38 3.5px,transparent 4.5px),
+      conic-gradient(from 26deg,#041323,#436986 15%,#021322 32%,#8bbcc6 48%,#021429 60%,#31546e 72%,#041323 94%)}
+
+    /* Search, archive and print previews. */
+    & :is(#archive,.archive-edition .static-project) {--rule:var(--line); --muted-ink:var(--muted)}
+    & .wall-mast {background:radial-gradient(ellipse at 20% 140%,#096586,transparent 66%),var(--night); color:var(--ink)}
+    & .wall-mark .wall-sleeve {border-color:#76edff96}
+    & :is(.wall-controls .filters button,.wall-controls .search,.wall-controls .archive-status select,.print-card,#archive-more) {
+      background:var(--night); color:var(--ink); border-color:var(--line);
+    }
+    & .wall-controls .search:focus-within {outline-color:var(--pink)}
+    & .wall-controls .search input::placeholder {color:var(--muted); opacity:1}
+    & .archive-feedback .text-btn {color:var(--pink)}
+    & .print-card .print-stage {background:var(--paper)}
+    & .print-type {color:var(--ink)}
+    & .print-card:hover {border-color:var(--pink)}
+    & .project-page:has(.featured-case) {background:linear-gradient(#062c46,var(--night) 32rem); color:var(--ink)}
+    & .screen-nav~main {background:var(--paper); color:var(--ink); border-color:var(--pink)}
+    & .screen-nav~main :is(h2,.folio), & .screen-nav [aria-current] {color:var(--pink)}
+    & .screen-nav~main :is(.sign,.deck) {color:var(--muted)}
+    & .screen-nav~main .proof a {background:var(--forest)}
+
+    & :is(.ghost:hover,.studio-sound:hover,.motion-switch:hover,.frame-cut:hover,.ident-portrait:hover .ident-zoom,
+           .ident-dialog button:hover,.news-inner li a:hover,.cutroom .cutroom-shot:hover,.journal-icon:hover,
+           .journal-filter button:hover:not([aria-pressed=true]),.ex-tab:hover,.wall-pages a:hover,#archive-more:hover) {
+      background:var(--sea-hover); color:var(--ink); border-color:var(--pink);
+    }
+    & :is(.track-list button[aria-pressed=true],.ex-tab[aria-selected=true]) {
+      background:var(--sea-hover); border-color:var(--pink); color:var(--ink);
+    }
+    & :is(#studio .primary,.project-page .primary,.studio-mix[data-playing=true] .studio-sound,.mix-toggle input:checked,
+           .deck-play,.ex-views button[aria-pressed=true],.journal-tile:is(:hover,:focus-visible) .journal-tile-arrow,
+           .journal-filter button[aria-pressed=true],.journal-compare-button[aria-pressed=true],.journal-wipe-line b,
+           .wall-controls .filters button[aria-pressed=true],.wall-full,.screen-nav~button) {
+      background:var(--pink); border-color:var(--pink); color:var(--night);
+    }
+    & :is(#studio .primary:hover,.wall-full:hover,.deck-play:hover) {background:var(--lime)}
+  }
+}

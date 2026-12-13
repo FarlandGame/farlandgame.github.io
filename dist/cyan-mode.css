@@ -1,0 +1,119 @@
+/* The opening stays a single dialog. Only the active controls participate in focus. */
+#farland-opening-v4.cyan-active > :not(.cyan-screen),
+#farland-opening-v4 .cyan-screen [hidden] {display:none!important}
+#farland-opening-v4 .cyan-screen {
+  position:absolute; inset:0; isolation:isolate; overflow:hidden; background:#001425;
+  color:#fafcff; font:500 clamp(15px,1.58vw,28px)/1.4 Vazirmatn,system-ui,sans-serif;
+  --edge:max(16px,min(2.1vw,3.8vh)); --top:max(env(safe-area-inset-top),min(2.5vh,28px),12px);
+  --control:clamp(44px,6vh,68px);
+  --cta:min(41vw,71vh); --cta-y:72%;
+}
+.cyan-screen .cyan-abyss {
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:35% top;
+  pointer-events:none; background:radial-gradient(ellipse at 35% 0%,#036996,transparent 58%),linear-gradient(#002744,#000a17);
+}
+.cyan-screen canvas {pointer-events:none}
+.cyan-screen .cyan-flood {background:#fff}
+.cyan-screen button {
+  display:inline-flex; align-items:center; justify-content:center; padding:0;
+  font:inherit; min-width:44px; min-height:44px; border:0; color:inherit; cursor:pointer;
+  background:transparent; touch-action:manipulation; text-shadow:0 2px 6px #00102c,0 1px 3px #00102c;
+}
+.cyan-screen button svg {width:1.13em; height:1.13em; flex:none; filter:drop-shadow(0 1px 3px #00102580)}
+#farland-opening-v4 .cyan-screen button:focus-visible {outline:3px solid #85faff;outline-offset:3px}
+.cyan-screen .cyan-pick {position:absolute; left:0; top:0; border-radius:17%; min-width:0; min-height:0}
+.cyan-screen .cyan-nav {
+  z-index:2;
+  position:absolute; inset:var(--top) max(env(safe-area-inset-right),var(--edge)) auto max(env(safe-area-inset-left),var(--edge));
+  display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+}
+.cyan-screen .cyan-nav button {pointer-events:auto}
+.cyan-screen[data-stage=curtain] .cyan-back {background:#00172b98; padding-inline:.7em}
+.cyan-screen .cyan-back {gap:.55em; padding-inline:.2em; border-radius:1em}
+.cyan-screen .cyan-tools {display:flex; gap:clamp(8px,1vw,20px); direction:ltr}
+.cyan-screen .cyan-tools button {
+  width:var(--control); height:var(--control); border:1px solid #ebfdff63; border-radius:50%;
+  background:#00172b57; transition:background .25s,border-color .25s;
+}
+.cyan-screen .cyan-tools svg {width:53%; height:53%}
+.cyan-screen .cyan-tools button:hover {background:#0b4a65c4; border-color:#c3f6ff}
+.cyan-screen [aria-pressed=true] .cyan-silent,.cyan-screen [aria-pressed=false] .cyan-audible {display:none}
+.cyan-screen[dir=ltr] .cyan-back svg {transform:rotate(180deg)}
+.cyan-screen .cyan-back:hover {color:#b4faff}
+.cyan-screen[data-stage=flood] .cyan-nav {
+  top:4%; inset-inline:50% auto; transform:translateX(-50%); width:max-content; flex-direction:row-reverse;
+  gap:20px; direction:ltr; color:#00294b; font-size:clamp(14px,1.25vw,19px);
+}
+.cyan-screen[data-stage=flood] .cyan-nav button {text-shadow:none}
+.cyan-screen[data-stage=flood] .cyan-tools button {border-color:#0a47664d;background:#ecf8ffbd}
+.cyan-screen[data-stage=flood] .cyan-back {padding-inline:.6em; background:#ffffffaf}
+.cyan-screen .cyan-start {
+  position:absolute; left:50%; top:var(--cta-y); translate:-50% -50%; border-radius:50%;
+  width:var(--cta); height:calc(var(--cta) * .265); gap:.63em;
+  font-size:calc(var(--cta) * .068); font-weight:750; white-space:nowrap;
+  animation:cyan-surface .54s cubic-bezier(.16,.88,.25,1.24) both;
+}
+.cyan-start img {
+  pointer-events:none; position:absolute; z-index:-1; width:104%; max-width:none; height:auto;
+  transition:filter .25s; filter:drop-shadow(0 0 2vw #00bfff35);
+}
+.cyan-screen .cyan-start svg {width:1em}
+.cyan-screen[dir=ltr] .cyan-start {flex-direction:row-reverse; font-size:calc(var(--cta) * .058)}
+.cyan-screen[lang=ru] .cyan-start,.cyan-screen[lang=es] .cyan-start {font-size:calc(var(--cta) * .047)}
+.cyan-start:is(:focus-visible,:hover) img {filter:brightness(1.32) drop-shadow(0 0 1.4vw #00dbff80)}
+.cyan-start:active {scale:.96}
+.cyan-start.cyan-fallback {background:#043456; border:2px solid #77efff; border-radius:4em}
+@keyframes cyan-surface {
+  0% {transform:scale(.06,.68); opacity:0}
+  55% {transform:scale(1.02,.92); opacity:1}
+  82% {transform:scale(.98,1.04)}
+  100% {transform:none; opacity:1}
+}
+.cyan-screen[data-stage=defend] {touch-action:none; cursor:crosshair; user-select:none}
+.cyan-screen .cyan-message {
+  position:absolute; left:50%; top:13.5%; translate:-50% -50%;
+  color:#edfcff; text-align:center; width:80%; font-size:clamp(15px,min(2vw,3vh),32px);
+  text-shadow:0 2px 6px #00102c,0 1px 3px #00102c; pointer-events:none; font-weight:700;
+}
+.cyan-screen[data-stage=repair] .cyan-message {color:#ffaca6}
+.cyan-screen .cyan-run {
+  position:absolute; left:50%; bottom:6%; translate:-50% 0; gap:.68em; font-weight:800;
+  padding:.42em 1.65em; color:#071929; background:linear-gradient(#c0fffa,#56edeb 70%,#1bd5d2);
+  border:2px solid #d5ffff; border-radius:3em; text-shadow:none;
+  box-shadow:inset 0 -3px 4px #056d944f,0 0 .4em #1dffdb80,0 0 1.9em #00eaff5c;
+}
+.cyan-screen[dir=rtl] .cyan-run {flex-direction:row-reverse}
+.cyan-screen .cyan-run:is(:hover,:focus-visible) {filter:brightness(1.2)}
+.cyan-screen .cyan-run:active {scale:.97}
+@media (max-width:620px) {
+  .cyan-screen .cyan-message {top:15.5%;width:95%}
+  .cyan-screen .cyan-run {font-size:20px;bottom:8%}
+}
+@media (max-height:520px) {
+  .cyan-screen .cyan-message {top:10%;width:56%;font-size:clamp(12px,2.4vw,16px)}
+  .cyan-screen .cyan-run {bottom:2%}
+}
+.cyan-screen .cyan-end {position:absolute; inset:0; background:#001426; pointer-events:none; opacity:0}
+@media (max-aspect-ratio: 6/5) {
+  #farland-opening-v4 .cyan-screen {--cta:min(69vw,59vh); --cta-y:71%}
+}
+@media (max-width:619px) {
+  #farland-opening-v4 .cyan-screen {--cta:min(78vw,52vh); --cta-y:73.5%}
+  .cyan-screen .cyan-nav {font-size:16px}
+  .cyan-screen:not([data-stage=flood]) .cyan-tools button {background:#00172b9c}
+  .cyan-screen[dir=ltr]:not([data-stage=flood]) .cyan-back {background:#00172b99; padding-inline:.65em}
+}
+@media (max-height:520px) and (orientation:landscape) {
+  #farland-opening-v4 .cyan-screen {--cta:min(45vw,79vh); --cta-y:71.5%; --top:max(5px,env(safe-area-inset-top))}
+  .cyan-screen[data-stage=flood] .cyan-nav {top:2%}
+}
+@media (max-aspect-ratio:6/5) and (max-height:620px) {
+  #farland-opening-v4 .cyan-screen {--cta:min(67vw,62vh); --cta-y:74%}
+}
+@media (prefers-reduced-motion:reduce) {
+  .cyan-screen .cyan-start {animation:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-farland-theme=cyan]:not(.farland-opening-v4) #studio .hero {animation:cyan-home .75s ease-out both}
+  @keyframes cyan-home {from{opacity:.12}to{opacity:1}}
+}
