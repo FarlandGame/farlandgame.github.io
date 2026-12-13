@@ -3,6 +3,18 @@
 (() => {
   'use strict';
   const base = new URL('assets/cyan/',document.currentScript.src);
+  // Start the two textures during the opening. Keep references while the
+  // language gate is up, so a first visit doesn't have to race the flood.
+  const artwork=new Map();
+  function preload(){
+    for(const file of ['deep.webp','capsule.webp']){
+      const image=new Image();
+      image.fetchPriority='low';
+      image.src=new URL(file,base);
+      artwork.set(file,image);
+    }
+  }
+  if(document.documentElement.classList.contains('farland-opening-v4')&&!navigator.connection?.saveData)preload();
   const text = {
     fa:['بازگشت','اجرای کد','شروع تم رنگ آبی','قطع صدا','وصل صدا','پخش دوباره','روی ماهی‌ها بزن تا به کد نرسن','در حال اجرای کد','اصلاح خطا'],
     en:['Back','Run code','Start blue theme','Mute','Unmute','Replay','Tap the fish to protect the code','Running code','Fixing error'],
@@ -81,8 +93,8 @@
     capsule.addEventListener('load',()=>start.classList.remove('cyan-fallback'),options);
     capsule.addEventListener('error',()=>{capsule.hidden=true;},options);
     bg.addEventListener('error',()=>{bg.hidden=true;},options);
-    bg.src=new URL('deep.webp',base);
-    capsule.src=new URL('capsule.webp',base);
+    bg.src=artwork.get('deep.webp')?.src||new URL('deep.webp',base);
+    capsule.src=artwork.get('capsule.webp')?.src||new URL('capsule.webp',base);
 
     let steady=false;
     let width,height,short,ctaY,ctaWidth,setup,raf=0,dead=false;
