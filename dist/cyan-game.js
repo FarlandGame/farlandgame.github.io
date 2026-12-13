@@ -490,7 +490,7 @@
       }
       if(phase==='ready-to-run'){
         offset=ease(age/.66);
-        if(age>=1.55)runCode();
+        // Hold here until the visitor explicitly activates the Run code button.
       }
       if(phase==='execute'||phase==='repair')offset=min(1,offset+dt*2);
       left=mix(base,w*.5-10.5*step,offset);
