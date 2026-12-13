@@ -82,7 +82,7 @@ function chooseTheme(i){
   redFlow?.destroy();redFlow=null;chosenTheme=i;stopThemeTimer();themeColor(i);themeText();themeStatus.textContent=themeTitle.textContent;
   for(let j=0;j<targets.length;j++)targets[j].setAttribute('aria-pressed',String(j===i));
   const id=themeIds[i];
-  const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,black:window.createFarlandBlackMode};
+  const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,violet:window.createFarlandVioletMode,black:window.createFarlandBlackMode};
   const common={root,lang,reduced,sound:wanted,onExit:exit,onBack:returnToThemes};
   try{
     if(Object.hasOwn(factory,id)){
