@@ -168,25 +168,11 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button><button type="button" data-violet-exit></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><span aria-hidden="true">[ 01 ]</span><span data-violet-label></span><span aria-hidden="true">↗</span></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
  const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return null;
- const localAudioMode=new URLSearchParams(location.search).get('violetAudio')==='local';
- let localTrack=null,localURL=null,trackStarted=false,localPriming=false;
- if(localAudioMode){
-   const button=document.createElement('button'),input=document.createElement('input');button.type='button';button.textContent=lang==='fa'?'انتخاب صدای رفرنس':'Reference audio';button.title=lang==='fa'?'فایل فقط روی دستگاه خودت پخش می‌شود و آپلود نمی‌شود.':'Local playback only; the file is never uploaded.';
-   input.type='file';input.accept='video/*,audio/*';input.hidden=true;screen.append(input);$('.violet-tools').append(button);
-   button.addEventListener('click',()=>input.click());
-   input.addEventListener('change',()=>{
-    const file=input.files?.[0];if(!file)return;
-    if(localTrack){localTrack.pause();localTrack.removeAttribute('src');localTrack.load()}if(localURL)URL.revokeObjectURL(localURL);
-    localURL=URL.createObjectURL(file);localTrack=new Audio(localURL);localTrack.preload='auto';localTrack.loop=true;localTrack.volume=sound?1:0;
-    const track=localTrack;localPriming=true;track.muted=true;track.play().then(()=>{if(localTrack!==track)return;localPriming=false;track.pause();track.currentTime=0;track.muted=!sound;button.textContent=lang==='fa'?'صدای رفرنس آماده است':'Reference audio ready'}).catch(()=>{if(localTrack!==track)return;localPriming=false;track.muted=!sound;button.textContent=lang==='fa'?'صدای رفرنس انتخاب شد':'Reference selected'});
-   });
- }
- function stopTrack(){if(localTrack){localTrack.pause();try{localTrack.currentTime=0}catch{}}trackStarted=false}
- function playTrack(){if(!localTrack||trackStarted)return;trackStarted=true;localTrack.muted=!sound;localTrack.volume=1;try{localTrack.currentTime=0}catch{}localTrack.play().catch(()=>{trackStarted=false})}
+ const reference=window.FarlandVioletV7?.createReference(screen,lang,()=>sound);
  const layer=surface(1,1),cc=layer.getContext('2d');if(!cc)return null;
  const texture=codeTexture(),cinemaV5=window.FarlandVioletCinema,handsV5=cinemaV5?.makeHands(),hand=handsV5?.[0]||handTexture(false),rightHand=handsV5?.[1]||handTexture(true),cinema=cinemaV5?cinemaV5.create(hand,rightHand):cinemaRenderer(hand,rightHand),audio=audioEngine(sound),abort=new AbortController(),opts={signal:abort.signal};
  const dust=surface(1,1),dc=dust.getContext('2d',{willReadFrequently:true});let dustW=1,dustH=1,beatIndex=-1;
- const fx=window.FarlandVioletFX?.createDissolve(),fxSound=window.FarlandVioletFX?.createSound(sound);
+ const fx=window.FarlandVioletV7?.createDissolve()||window.FarlandVioletFX?.createDissolve(),fxSound=window.FarlandVioletFX?.createSound(sound),tension=window.FarlandVioletV7?.createTension(sound);
  const go=$('[data-violet-continue]'),back=$('[data-violet-back]'),mute=$('[data-violet-mute]'),replay=$('[data-violet-replay]'),exit=$('[data-violet-exit]'),status=$('[data-violet-status]'),channel=$('[data-violet-channel]');
  back.textContent='‹ '+words[0];replay.textContent='↻ '+words[4];exit.textContent=words[5];$('[data-violet-label]').textContent=words[1];go.setAttribute('aria-label',words[1]);
  let w=1,h=1,raf=0,last=0,age=0,clock=0,phase='',dead=false,hover=-1,particles=[],g,centers=[],pulseAt=0,handCue=false;
@@ -258,7 +244,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   if(!reduced){const tick=Math.floor(t*12),power=max(0,sin(t*3.3)-.83)*3.5;if(power>.02)for(let i=0;i<3;i++){const y=cy-hh*.25+hash(i,tick,38)*hh*.58,dy=hash(i,tick,39)*hh*.023+1;c.save();c.beginPath();c.rect(0,y,w,dy);c.clip();c.globalAlpha=alpha*power*.65;c.drawImage(hand,reach+span*.012,cy-hh*.40,span,hh);c.translate(w-reach-span*.008,cy+h*.025-hh*.40);c.scale(-1,1);c.drawImage(rightHand,0,0,span,hh);c.restore()}}
   const energy=smooth((t-5.1)/1.3)*fade;if(energy>.01){const x=w*.5,y=cy+h*.014,r=min(w,h)*.085;c.save();c.globalAlpha=energy*.55;const v=c.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,'#e5caff80');v.addColorStop(.15,'#9a5cff33');v.addColorStop(1,'#8751cf00');c.fillStyle=v;c.fillRect(x-r,y-r,r*2,r*2);c.font='600 '+max(7,min(w,h)*.012)+'px monospace';c.fillStyle='#d8bbff';c.textAlign='center';for(let i=0;i<36;i++){const k=hash(i,3),a=i*2.4+t*.6,rad=r*(.09+.70*k);c.globalAlpha=energy*(.18+.48*k);c.fillText(i%2?'1':'0',x+cos(a)*rad,y+sin(a)*rad*.59)}c.restore()}
  }
- function artScene(t){cinema.draw(c,w,h,t,reduced)}
+ function artScene(t){if(!reference?.draw(c,w,h))cinema.draw(c,w,h,t,reduced)}
  function draw(){
   if(dead||!g)return;const t=reduced?0:clock;
   if(phase==='intro'||phase==='ready'){background(t,.18);cubes(t);
@@ -267,12 +253,12 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   else if(phase==='art'){artScene(reduced?0:age)}
  }
  function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
- function start(){if(phase!=='ready'||go.hidden||dead)return;if(!reduced)seedParticles();go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();if(reduced){setStage('art');playTrack();draw();return}handCue=false;setStage('sequence');draw()}
- function loop(now){raf=0;if(dead||document.hidden)return;const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if((phase==='intro'||phase==='ready')&&clock>=pulseAt){pulseAt=clock+2.7;audio.cue('pulse')}if(phase==='intro'&&age>=START)showReady();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){beatIndex=-1;setStage('art');playTrack()}}if(phase==='art'&&localTrack&&trackStarted&&!localTrack.paused&&!localPriming)age=localTrack.currentTime;else if(phase==='art')fxSound?.music(age);draw();raf=requestAnimationFrame(loop)}
- function restart(){fx?.reset();fxSound?.reset();stopTrack();cancelAnimationFrame(raf);raf=0;last=0;clock=0;pulseAt=.25;hover=-1;particles=[];beatIndex=-1;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');audio.cue('entry');if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
- function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();if(localTrack&&trackStarted){if(document.hidden)localTrack.pause();else localTrack.play().catch(()=>{})}if(!document.hidden&&!reduced&&!dead)raf=requestAnimationFrame(loop)}
- function destroy(){if(dead)return;dead=true;abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();fx?.reset();stopTrack();if(localTrack){localTrack.removeAttribute('src');localTrack.load()}if(localURL)URL.revokeObjectURL(localURL);screen.remove();root.classList.remove('violet-active')}
- back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);if(localTrack)localTrack.muted=!sound;syncSound();onSound(sound)},opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
+ function start(){if(phase!=='ready'||go.hidden||dead)return;if(!reduced)seedParticles();go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){setStage('art');tension?.stop();reference?.play();draw();return}handCue=false;setStage('sequence');draw()}
+ function loop(now){raf=0;if(dead||document.hidden)return;const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){beatIndex=-1;setStage('art');tension?.stop();reference?.play()}}if(phase==='art'&&!reference?.ready())fxSound?.music(age);draw();raf=requestAnimationFrame(loop)}
+ function restart(){fx?.reset();fxSound?.reset();tension?.stop();reference?.stop();cancelAnimationFrame(raf);raf=0;last=0;clock=0;pulseAt=.25;hover=-1;particles=[];beatIndex=-1;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
+ function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();if(document.hidden)reference?.pause();else reference?.resume();if(!document.hidden&&!reduced&&!dead)raf=requestAnimationFrame(loop)}
+ function destroy(){if(dead)return;dead=true;abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();fx?.reset();tension?.destroy();reference?.destroy();screen.remove();root.classList.remove('violet-active')}
+ back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);syncSound();onSound(sound)},opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();restart();
  return {destroy};
 };
