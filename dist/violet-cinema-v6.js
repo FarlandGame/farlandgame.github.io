@@ -12,20 +12,39 @@ const HAND_W=260,HAND_H=125,HAND_DATA=['Dw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8P
 const handCache=new Map();
 function handValues(right){const i=right?1:0;if(handCache.has(i))return handCache.get(i);const bytes=atob(HAND_DATA[i]),out=new Uint8Array(HAND_W*HAND_H);let k=0;for(let j=0;j<bytes.length;j++){let v=bytes.charCodeAt(j);out.fill(v>>4,k,k+(v&15)+1);k+=(v&15)+1}if(k!==out.length)throw Error('Hand mesh texture data is invalid');handCache.set(i,out);return out}
 function handMask(right){const v=handValues(right),a=canvas(HAND_W,HAND_H),c=a.getContext('2d'),im=c.createImageData(HAND_W,HAND_H);for(let i=0;i<v.length;i++){if(!v[i])continue;let lum=Math.round((v[i]-1)/14*255);im.data.set([lum,lum,lum,255],i*4)}c.putImageData(im,0,0);return a}
+// Binary-only texture over the existing shaded 3-D hand mesh.
+// Right-hand digits are pre-flipped, so the final reflected hand reads normally.
 function handTexture(right){
- const data=handValues(right),cols=155,rows=75,a=canvas(cols*7,rows*9),c=a.getContext('2d'),chars=' .,:;i+01x#%@';c.textBaseline='top';c.font='800 10px monospace';
+ const data=handValues(right),cols=188,rows=90,cw=7,ch=10,a=canvas(cols*cw,rows*ch),c=a.getContext('2d');
+ const tones=['#4a3e59','#756287','#a694ba','#d2c4e3','#eee7f6','#fffaff','#b17ae8','#dfbaff'];
+ const atlas=canvas(cw*2,ch*tones.length),ac=atlas.getContext('2d');
+ ac.textBaseline='middle';ac.textAlign='center';ac.font='700 9px monospace';
+ tones.forEach((v,i)=>{ac.fillStyle=v;for(let digit=0;digit<2;digit++){ac.save();ac.translate(cw*(digit+.5),ch*(i+.5));if(right)ac.scale(-1,1);ac.fillText(String(digit),0,.1);ac.restore()}});
+ function level(x,y){return x<0||x>=HAND_W||y<0||y>=HAND_H?0:data[y*HAND_W+x]}
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-  const xx=Math.floor((i+.5)*HAND_W/cols),yy=Math.floor((j+.5)*HAND_H/rows),level=data[yy*HAND_W+xx];if(!level)continue;
-  let n=rnd(i,j,7),v=(level-1)/14;v=clamp(v*(.90+.19*n));if(v<.09&&n>.55)continue;
-  const lum=clamp(v**.66);c.globalAlpha=.27+.73*lum;c.fillStyle=n>.91&&lum>.38?'#c793ff':lum>.67?'#fff':lum>.42?'#ede4f6':lum>.24?'#b9abc9':'#716184';
-  c.fillText(chars[max(1,min(chars.length-1,Math.floor(lum*(chars.length-1))))],i*7,j*9);if(lum>.70&&n>.65){c.globalAlpha=.22;c.fillRect(i*7,j*9+4,6,1)}
- }c.globalAlpha=1;return a
+  const xx=Math.floor((i+.5)*HAND_W/cols),yy=Math.floor((j+.5)*HAND_H/rows),z=level(xx,yy);if(!z)continue;
+  const n=rnd(i,j,right?29:7),l=level(xx-1,yy),r=level(xx+1,yy),u=level(xx,yy-1),d=level(xx,yy+1);
+  const base=(z-1)/14,edge=[l,r,u,d].some(v=>v===0),slope=(l&&r?(l-r)/14:0)*.10+(u&&d?(u-d)/14:0)*.16;
+  const band=.95+.05*cos(j*.72+i*.11),ridge=clamp(base+slope+.04*sin(i*.27+j*.46));
+  const lum=clamp(ridge**.77*band*(.92+.15*n)+(edge&&base>.24?.065:0));
+  if(lum<.10&&n>.44)continue;
+  const purple=(n>.92&&lum>.28)||(edge&&lum>.40&&n>.62),tone=purple?(lum>.62?7:6):min(5,Math.floor(lum*6));
+  const digit=rnd(i,j,right?81:53)>.48?1:0;
+  c.globalAlpha=clamp(.19+.81*lum);
+  c.drawImage(atlas,digit*cw,tone*ch,cw,ch,i*cw,j*ch,cw,ch);
+ }
+ c.globalAlpha=1;return a
 }
 function makeHands(){return [handTexture(false),handTexture(true)]}
 function create(left,right){
  const raster=canvas(1,1),q=raster.getContext('2d',{alpha:false}),mask=canvas(1,1),m=mask.getContext('2d',{willReadFrequently:true});
  const chars=' .,:;i+01x#%@',palette=['#3c3449','#70617f','#a99ab9','#d5cadf','#f3edfa','#ffffff','#7946b3','#aa6de5','#d0a4ff','#f1d8ff'];
  const cw=7,ch=10,atlas=canvas(chars.length*cw,palette.length*ch),a=atlas.getContext('2d');a.font='800 10px monospace';a.textBaseline='top';for(let v=0;v<palette.length;v++){a.fillStyle=palette[v];for(let j=1;j<chars.length;j++){a.globalAlpha=.07+.017*j;a.fillRect(j*cw,v*ch+3,cw-1,3);a.globalAlpha=1;a.fillText(chars[j],j*cw+.3,v*ch-.4)}}
+ // A separate atlas keeps every visible character on the palm and hand-scan
+ // surfaces binary; intensity comes from luminance and alpha, not other symbols.
+ const binaryAtlas=canvas(2*cw,palette.length*ch),bc=binaryAtlas.getContext('2d');
+ bc.font='700 10px monospace';bc.textBaseline='middle';bc.textAlign='center';
+ palette.forEach((color,i)=>{bc.fillStyle=color;bc.fillText('0',cw*.5,i*ch+ch*.5);bc.fillText('1',cw*1.5,i*ch+ch*.5)});
  let cols=0,rows=0,prev=-1,maskName='',md=null;
  function setup(w,h){let n=w<600?130:w>1600?242:202,r=max(48,min(110,Math.round(n*h/w*.69)));if(n===cols&&r===rows)return;cols=n;rows=r;raster.width=cols*cw;raster.height=rows*ch;mask.width=cols;mask.height=rows;prev=-1;maskName=''}
  const textShots={reward:'REWARD',dopamineField:'DOPAMINE',formula:'C8H11NO2',code:'CODE',timer:'03:07',end:'CODE / ART'};
@@ -105,7 +124,7 @@ function create(left,right){
  }
  let molFrame=-1,molPoints=null;function molecule(x,y,ph){const points=[[-.51,.1],[-.32,-.18],[0,-.17],[.17,.1],[-.01,.36],[-.32,.37],[.32,-.36],[.54,-.48],[.68,-.22],[-.66,-.3],[-.48,.65],[.14,.66]],a=ph*.44,p=(molFrame===ph?molPoints:(molFrame=ph,molPoints=points.map(([x,y],i)=>[x*cos(a*.7)-y*sin(a)*.38,y+x*sin(a)*.24,i===7||i===9?.105:i%3===0?.089:.065]))),edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[6,8],[1,9],[5,10],[4,11]];let v=0,u=0;for(let [i,j] of edges){let A=p[i],B=p[j],dx=B[0]-A[0],dy=B[1]-A[1],k=clamp(((x-A[0])*dx+(y-A[1])*dy)/(dx*dx+dy*dy||1));v=max(v,.50*bell(hypot(x-A[0]-k*dx,y-A[1]-k*dy)*85));}for(let k=0;k<p.length;k++){let [xx,yy,rr]=p[k],d=hypot(x-xx,y-yy);if(d<rr){const z=sqrt(1-(d/rr)**2),lit=clamp(.65*z-.31*(x-xx)/rr-.35*(y-yy)/rr);v=max(v,.095+.78*lit+.35*bell((x-xx+rr*.30)/rr*5)*bell((y-yy+rr*.33)/rr*5));if(k===7||k===9)u=1}}return [v,u]}
  function render(w,h,time,reduced){
-  setup(w,h);let tick=reduced?0:Math.floor(time*24),S=shotAt(reduced?.25:tick/24),name=S.name;if(tick===prev)return raster;prev=tick;if(name!==maskName)createMask(name);
+  setup(w,h);let tick=reduced?0:Math.floor(time*24),S=shotAt(reduced?.25:time),name=S.name;if(tick===prev&&name===maskName)return raster;prev=tick;if(name!==maskName)createMask(name);
   q.fillStyle='#08060d';q.fillRect(0,0,raster.width,raster.height);
   if(name==='hands'||name==='black')return raster;
   const aspect=w/h,scale=aspect/1.76,soft=.93+.07*cos(time*T*3.19);
@@ -119,7 +138,11 @@ function create(left,right){
      else{v=max(v,.023*bell(x*2.7)*bell(y*.8)*r);u=.15}
     }else if(name==='morph'||name==='figure'){if(rn>.90&&v>.14){u=1;v*=.75+.25*n}}
     v=clamp(v*(.88+.22*r)*soft);if(n>.991)v*=.25;if(v<.075)continue;v=clamp((v-.045)/.955)**.66;
-    let color=u>.70&&r>.45?6+min(3,Math.floor(v*4)):min(5,Math.floor(v*6));let k=min(chars.length-1,max(1,Math.floor(v*(chars.length-1)+n*.7)));q.drawImage(atlas,k*cw,color*ch,cw,ch,i*cw,j*ch,cw,ch);
+    let color=u>.70&&r>.45?6+min(3,Math.floor(v*4)):min(5,Math.floor(v*6));
+    if((name==='palm'||name==='handScan')&&ma>.02){
+     const bit=rnd(i,j,Math.floor(tick/6)+83)>.5?1:0;q.globalAlpha=.23+.77*v;
+     q.drawImage(binaryAtlas,bit*cw,color*ch,cw,ch,i*cw,j*ch,cw,ch);q.globalAlpha=1;
+    }else{let k=min(chars.length-1,max(1,Math.floor(v*(chars.length-1)+n*.7)));q.drawImage(atlas,k*cw,color*ch,cw,ch,i*cw,j*ch,cw,ch);}
    }
   }
   // CRT raster and subtle chromatic drift. No high-intensity full-screen flashing.
@@ -128,7 +151,12 @@ function create(left,right){
  function draw(c,w,h,time,reduced=false){
   const S=shotAt(reduced?.25:time),name=S.name,aw=min(w,h*1.82),ah=aw/1.82,ox=(w-aw)/2,oy=(h-ah)/2;
   c.save();c.fillStyle='#050408';c.fillRect(0,0,w,h);c.translate(ox,oy);w=aw;h=ah;
-  if(name==='hands'){const span=w*.56,hh=span*250/520,shift=w*(.010+.005*cos(S.t*5)),cy=h*.48,x=w*.5-span*.961-shift;c.save();c.drawImage(left,x,cy-hh*.56,span,hh);c.translate(w,0);c.scale(-1,1);c.drawImage(right,x,cy-hh*.37,span,hh);c.restore();}
+  if(name==='hands'){
+   const span=w*.56,hh=span*250/520,shift=w*(.010+.005*cos(S.t*5)),cy=h*.48,x=w*.5-span*.961-shift;
+   const paint=(offset=0)=>{c.save();c.drawImage(left,x+offset,cy-hh*.56,span,hh);c.translate(w,0);c.scale(-1,1);c.drawImage(right,x+offset,cy-hh*.37,span,hh);c.restore()};
+   paint();
+   if(!reduced){const row=(S.t*1.8)%1,yy=cy-hh*.62+row*hh*1.12;c.save();c.beginPath();c.rect(0,yy,w,max(2,hh*.031));c.clip();c.globalAlpha=.24;paint(w*.0025);c.restore()}
+  }
   else if(name!=='black'){let img=render(w,h,time,reduced);c.drawImage(img,0,0,w,h);if(!reduced&&['morph','figure','profile','corruption','handScan','noise','palm'].includes(name)){let tick=Math.floor(time*24);for(let i=0;i<6;i++){let yy=h*(.12+rnd(i,tick,2)*.78),hh=1+h*.027*rnd(i,tick,5);c.save();c.beginPath();c.rect(0,yy,w,hh);c.clip();c.globalAlpha=.50;c.drawImage(img,(rnd(i,tick,7)-.5)*w*.06,0,w,h);c.restore()}}}
   if(name==='palm'){
    const nodes=[[.29,.17,.35,.30,'DIGIT_01'],[.47,.10,.46,.36,'JOINT_02'],[.74,.17,.61,.32,'DIGIT_04'],[.26,.59,.43,.60,'PALM_01'],[.70,.72,.56,.64,'MESH_03'],[.31,.84,.47,.86,'WRIST_01']];
