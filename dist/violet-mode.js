@@ -169,6 +169,31 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button><button type="button" data-violet-exit></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><span aria-hidden="true">[ 01 ]</span><span data-violet-label></span><span aria-hidden="true">↗</span></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
  const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return null;
  const reference=window.FarlandVioletV7?.createReference(screen,lang,()=>sound);
+ // Original soundtrack, supplied by the site owner with publication permission.
+ const track=new Audio(new URL('assets/violet/reference-soundtrack.m4a?v=1',document.baseURI).href);
+ track.preload='auto';track.loop=true;track.muted=!sound;track.volume=1;
+ let trackRequest=0,trackWanted=false;
+ const retryTrack=document.createElement('button');retryTrack.type='button';retryTrack.hidden=true;
+ retryTrack.textContent=lang==='fa'?'پخش موسیقی':'Play soundtrack';
+ retryTrack.setAttribute('aria-label',retryTrack.textContent);$('.violet-tools').append(retryTrack);
+ function stopTrack(reset=true){trackRequest++;trackWanted=false;track.pause();if(reset)try{track.currentTime=0}catch{}retryTrack.hidden=true}
+ function trackError(){if(!dead&&phase==='art'&&!reference?.ready()){retryTrack.hidden=false;status.textContent=lang==='fa'?'برای پخش موسیقی دکمه را بزنید.':'Select Play soundtrack.'}}
+ function primeTrack(){
+  if(reference?.ready())return;const token=++trackRequest;track.muted=true;
+  track.play().then(()=>{if(dead||token!==trackRequest)return;if(phase!=='art'){track.pause();try{track.currentTime=0}catch{}}track.muted=!sound;}).catch(()=>{if(token!==trackRequest||dead)return;track.muted=!sound;});
+ }
+ function playTrack(reset=false){
+  if(dead||phase!=='art'||reference?.ready())return;const token=++trackRequest;trackWanted=true;track.muted=!sound;
+  if(reset)try{track.currentTime=0}catch{}
+  if(track.error){track.load()}
+  track.play().then(()=>{if(dead||token!==trackRequest)return;retryTrack.hidden=true;}).catch(()=>{if(dead||token!==trackRequest)return;trackError();});
+ }
+ function enterArt(){
+  setStage('art');tension?.stop();reference?.play();
+  if(!reference?.ready())playTrack(true)
+ }
+ function soundtrackTime(){return trackWanted&&!track.paused&&Number.isFinite(track.duration)&&track.duration>0?track.currentTime*22.833333/track.duration:age}
+
  const layer=surface(1,1),cc=layer.getContext('2d');if(!cc)return null;
  const texture=codeTexture(),cinemaV5=window.FarlandVioletCinema,handsV5=cinemaV5?.makeHands(),hand=handsV5?.[0]||handTexture(false),rightHand=handsV5?.[1]||handTexture(true),cinema=cinemaV5?cinemaV5.create(hand,rightHand):cinemaRenderer(hand,rightHand),audio=audioEngine(sound),abort=new AbortController(),opts={signal:abort.signal};
  const dust=surface(1,1),dc=dust.getContext('2d',{willReadFrequently:true});let dustW=1,dustH=1,beatIndex=-1;
@@ -250,15 +275,15 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   if(phase==='intro'||phase==='ready'){background(t,.18);cubes(t);
    if(!reduced&&sin(t*3.2)>.91){const tick=Math.floor(t*9);c.save();c.globalAlpha=.19;for(let i=0;i<7;i++){const y=hash(i,tick,8)*h;c.fillStyle=i%3?'#9172b7':'#c19cff';c.fillRect(hash(i,tick,9)*w*.7,y,w*(.06+hash(i,tick,10)*.23),1+hash(i,tick,11)*3)}c.restore()}
   }else if(phase==='sequence'){background(t,.78);binary(age);hands(age,1-smooth((age-6.55)/.55));if(age>=6.85){c.save();c.globalAlpha=smooth((age-6.85)/.25);artScene(0);c.restore()}}
-  else if(phase==='art'){artScene(reduced?0:age)}
+  else if(phase==='art'){artScene(reduced?0:soundtrackTime())}
  }
  function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
- function start(){if(phase!=='ready'||go.hidden||dead)return;if(!reduced)seedParticles();go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){setStage('art');tension?.stop();reference?.play();draw();return}handCue=false;setStage('sequence');draw()}
- function loop(now){raf=0;if(dead||document.hidden)return;const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){beatIndex=-1;setStage('art');tension?.stop();reference?.play()}}if(phase==='art'&&!reference?.ready())fxSound?.music(age);draw();raf=requestAnimationFrame(loop)}
- function restart(){fx?.reset();fxSound?.reset();tension?.stop();reference?.stop();cancelAnimationFrame(raf);raf=0;last=0;clock=0;pulseAt=.25;hover=-1;particles=[];beatIndex=-1;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
- function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();if(document.hidden)reference?.pause();else reference?.resume();if(!document.hidden&&!reduced&&!dead)raf=requestAnimationFrame(loop)}
- function destroy(){if(dead)return;dead=true;abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();fx?.reset();tension?.destroy();reference?.destroy();screen.remove();root.classList.remove('violet-active')}
- back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);syncSound();onSound(sound)},opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
+ function start(){if(phase!=='ready'||go.hidden||dead)return;if(!reduced)seedParticles();go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();primeTrack();if(reduced){enterArt();draw();return}handCue=false;setStage('sequence');draw()}
+ function loop(now){raf=0;if(dead||document.hidden)return;const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){beatIndex=-1;enterArt()}}if(phase==='art'&&reference?.ready()&&trackWanted)stopTrack();draw();raf=requestAnimationFrame(loop)}
+ function restart(){fx?.reset();fxSound?.reset();tension?.stop();reference?.stop();stopTrack();cancelAnimationFrame(raf);raf=0;last=0;clock=0;pulseAt=.25;hover=-1;particles=[];beatIndex=-1;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
+ function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();if(document.hidden){reference?.pause();if(trackWanted)track.pause()}else{reference?.resume();if(phase==='art'&&!reference?.ready()&&trackWanted)playTrack()}if(!document.hidden&&!reduced&&!dead)raf=requestAnimationFrame(loop)}
+ function destroy(){if(dead)return;dead=true;abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();fx?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
+ back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;if(sound&&phase==='art'&&!reference?.ready()&&track.paused)playTrack();syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}playTrack()},opts);track.addEventListener('error',trackError,opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();restart();
  return {destroy};
 };
