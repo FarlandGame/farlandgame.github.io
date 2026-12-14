@@ -28,3 +28,8 @@
 @media(max-width:620px){#farland-opening-v4 .violet-nav button{padding:7px 8px;font-size:11px}#farland-opening-v4 .violet-tools{gap:4px}#farland-opening-v4 .violet-signal{letter-spacing:.04em}#farland-opening-v4 .violet-continue{bottom:max(10%,calc(env(safe-area-inset-bottom) + 16px))}}
 @media(max-height:480px){#farland-opening-v4 .violet-nav button{min-height:38px;padding:6px 9px}#farland-opening-v4 .violet-signal{top:calc(var(--top) + 45px)}#farland-opening-v4 .violet-continue{bottom:4%;min-height:43px;padding:6px 15px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){#farland-opening-v4 .violet-continue,#farland-opening-v4 .violet-continue::before{animation:none!important}}
+
+/* True black finale; hide decorative overlays without losing escape/replay controls. */
+#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-scan,#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-signal{display:none}
+#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav{opacity:0;transition:opacity .2s ease}
+#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav:is(:hover,:focus-within){opacity:1}
