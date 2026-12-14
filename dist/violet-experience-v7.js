@@ -23,10 +23,10 @@ function createDissolve(){
    // Decode the cube on a scan front, leaving the glyphs exactly in the silhouette.
    // Hold every decoded tile before detaching it into a coherent upward plume.
    const scan=clamp(.48+.65*ry+.12*sin(rx*11+id)),decode=.025+id*.076+scan*.24+r*.045;
-   const detach=.34+id*.076+scan*.54+r*.17,life=1.30+r2*.95;
+   const detach=.40+id*.076+scan*.61+r*.19,life=1.50+r2*1.12;
    const shade=clamp(.54+.56*lum),curl=(r3-.5)*.8;
    particles.push({x,y,px,py,n:N,id,decode,detach,life,shade,a,rx,ry,r,r2,r3,seed:x*17+y*31+id*197,
-    vx:g.s*(rx*.48+(r-.5)*.36),vy:-g.s*(.65+r2*.87),wind:g.s*(.22+.26*sin(id*1.7)),curl:g.s*curl,removed:false});
+    vx:g.s*(rx*.58+(r-.5)*.62),vy:-g.s*(.60+r2*1.03),wind:g.s*(.18+.32*sin(id*1.7)),curl:g.s*curl,removed:false});
   }
   return particles.length;
  }
@@ -41,13 +41,16 @@ function createDissolve(){
    const flight=max(0,age),launch=ease(flight/.35),fade=(1-q)**.76;
    // Neighboring cells share a broad rising current. Small differences form a turbulent plume.
    const phase=flight*2.7+p.id*.8+p.ry*2;
-   const px=p.px+(p.vx+p.wind)*flight+p.curl*sin(phase)*flight*.30;
-   const py=p.py+p.vy*flight-(p.n*6)*flight*flight+sin(phase+p.rx*2)*p.n*flight*.9;
+   const flow=ease(flight/.45),eddy=sin(phase*1.43+p.rx*3.1)*p.n*2.6*flight*flow;
+   const px=p.px+(p.vx+p.wind)*flight+p.curl*sin(phase)*flight*.42+eddy;
+   const py=p.py+p.vy*flight-(p.n*7.5)*flight*flight+sin(phase+p.rx*2)*p.n*flight*1.2;
    if(px<-20||px>sourceW+20||py<-20||py>sourceH+20)continue;
-   const glyph=hash(p.seed,0,7)>.49?1:0;
+   const glyph=hash(p.seed,Math.floor(flight*(p.r2>.6?5:1.6)),7)>.49?1:0;
    const prominent=p.r3>.86,sz=p.n*(1.56+(prominent?.85:0))*(1-.37*q);
    const pal=age<.13?p.id:p.r>.88?10:p.r>.44?9:p.r>.16?8:11;
    c.globalAlpha=clamp(p.a*p.shade*fade*(.85+.15*launch));
+   // A dim moving echo behind the most luminous digits keeps the plume layered.
+   if(age>0&&p.r3>.86&&q<.58){const trail=min(15,flight*8+2);c.globalAlpha*=.25;c.drawImage(atlas,glyph*cell,pal*cell,cell,cell,px-sz*.5-p.vx*.028,py-sz*.5+trail,sz*.84,sz*.84);c.globalAlpha=clamp(p.a*p.shade*fade*(.85+.15*launch))}
    c.drawImage(atlas,glyph*cell,pal*cell,cell,cell,px-sz*.5,py-sz*.5,sz,sz);
    if(age>0&&q<.75&&p.r2<.35){
     // Fine dust is separated from the large readable binary symbols.
