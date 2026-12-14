@@ -149,7 +149,7 @@ function create(left,right){
   q.globalAlpha=.075;q.fillStyle='#030207';for(let y=2;y<raster.height;y+=4)q.fillRect(0,y,raster.width,1);q.globalAlpha=1;return raster;
  }
  function draw(c,w,h,time,reduced=false){
-  const S=shotAt(reduced?.25:time),name=S.name,aw=min(w,h*1.82),ah=aw/1.82,ox=(w-aw)/2,oy=(h-ah)/2;
+  const S=shotAt(reduced?.25:time),name=S.name,aw=w,ah=w/h>=1.35?h:min(h,w/1.45),ox=0,oy=(h-ah)/2;
   c.save();c.fillStyle='#050408';c.fillRect(0,0,w,h);c.translate(ox,oy);w=aw;h=ah;
   if(name==='hands'){
    const span=w*.56,hh=span*250/520,shift=w*(.010+.005*cos(S.t*5)),cy=h*.48,x=w*.5-span*.961-shift;
