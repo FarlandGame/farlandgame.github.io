@@ -106,7 +106,29 @@ function handTexture(right){
  c.putImageData(frame,0,0);
  return a
 }
-function makeHands(){return [handTexture(false),handTexture(true)]}
+// Both textures are immutable. Warm one wrist per idle slice and reuse
+// them on re-entry. Direct opens still bake any missing hand synchronously.
+const handSurfaces=[];
+let warming=false,irisMap;
+function warmHands(){
+ if(warming||handSurfaces[1]||!window.requestIdleCallback)return;
+ warming=true;
+ let budget=8;
+ function step(deadline){
+  if(handSurfaces[1])return;
+  if(deadline.timeRemaining()>12){
+   const i=handSurfaces.length;
+   handSurfaces[i]=handTexture(i===1);
+  }
+  if(!handSurfaces[1]&&--budget)window.requestIdleCallback(step);else warming=false;
+ }
+ window.requestIdleCallback(step)
+}
+function makeHands(){
+ if(!handSurfaces[0])handSurfaces[0]=handTexture(false);
+ if(!handSurfaces[1])handSurfaces[1]=handTexture(true);
+ return handSurfaces.slice()
+}
 function create(left,right){
  const raster=canvas(1,1),q=raster.getContext('2d',{alpha:false}),mask=canvas(1,1),m=mask.getContext('2d',{willReadFrequently:true});
  const chars=' .,:;i+01x#%@',palette=['#33284e','#6c5095','#b190d1','#ded2fd','#f3edff','#ffffff','#4e22a8','#8844ee','#c28bff','#f1d8ff'];
@@ -118,6 +140,9 @@ function create(left,right){
  palette.forEach((color,i)=>{bc.fillStyle=color;bc.fillText('0',cw*.5,i*ch+ch*.5);bc.fillText('1',cw*1.5,i*ch+ch*.5)});
  // Precompose the glyphs against the film black. Painting the film in one
  // upload avoids dispatching thousands of tiny draw calls per frame.
+ // The grid size stays constant for a viewport. Reuse the projected x
+ // coordinates, fixed grain and column speeds across all 72 cuts.
+ let grain,axis,rainSeed,rainStrength,eyeShape,eyeDisplace,tileState;
  let cols=0,rows=0,prev=-1,maskName='',md=null,frameData,pixels,maskHeight=1;
  const black=new Uint32Array(new Uint8ClampedArray([8,6,13,255]).buffer)[0];
  function tiles(brush,count,grades){
@@ -140,10 +165,23 @@ function create(left,right){
   if(n===cols&&r===rows&&hh===maskHeight)return;
   cols=n;rows=r;maskHeight=hh;raster.width=cols*cw;raster.height=rows*ch;
   mask.width=cols;mask.height=rows;prev=-1;maskName='';
-  frameData=q.createImageData(raster.width,raster.height);pixels=new Uint32Array(frameData.data.buffer)
+  grain=new Float64Array(cols*rows);
+  axis=new Float64Array(cols);rainSeed=new Float64Array(cols);rainStrength=new Float64Array(cols);
+  eyeShape=new Float64Array(cols*3);
+  for(let i=0;i<cols;i++){
+   axis[i]=(i+.5-cols*.5)/(cols*.5);rainSeed[i]=rnd(i,91);rainStrength[i]=.075+rnd(i,58)**6*.45;
+   for(let j=0;j<rows;j++)grain[j*cols+i]=rnd(i,j,7);
+  }
+  eyeDisplace=0;
+  frameData=q.createImageData(raster.width,raster.height);pixels=new Uint32Array(frameData.data.buffer);
+  pixels.fill(black);tileState=new Array(cols*rows).fill(undefined)
  }
  const textShots={reward:'REWARD',dopamineField:'DOPAMINE',formula:'C8H11NO2',code:'CODE',timer:'03:07',end:'CODE / ART'};
  function createMask(name){
+  maskName=name;
+  if(!(textShots[name]||name==='cursor'||name==='type'||name==='windows'||name==='profile'||name==='palm'||name==='handScan')){
+   md=null;return
+  }
   m.clearRect(0,0,cols,rows);m.save();m.translate(0,rows*(1-maskHeight)*.5);m.scale(cols/240,rows*maskHeight/120);m.fillStyle='#fff';m.strokeStyle='#fff';m.lineJoin='round';
   if(textShots[name]){m.textAlign='center';m.textBaseline='middle';m.font='900 '+(name==='code'?66:name==='timer'?55:name==='formula'?42:39)+'px Arial, sans-serif';m.fillText(textShots[name],120,56,204)}
   else if(name==='cursor'){m.translate(6,-6);m.fill(new Path2D('M88 13 L88 102 L104 84 L118 111 L132 104 L115 77 L144 77 Z'));m.globalCompositeOperation='destination-out';m.fill(new Path2D('M94 26 L94 88 L105 74 L123 102 L124 100 L108 71 L133 71 Z'));m.globalCompositeOperation='source-over'}
@@ -170,27 +208,28 @@ function create(left,right){
    for(const [path,width,alpha] of [['M88 64 C99 55 120 53 140 61 C151 65 157 68 166 62',1.8,.72],['M92 70 C109 65 129 75 153 72',1.45,.64],['M111 57 C103 71 104 86 119 101',1.7,.73],['M151 79 C137 83 130 92 128 106',1.2,.53],['M107 110 Q122 106 143 111',1.1,.60],['M106 116 Q124 112 144 116',.8,.52],['M90 14 L101 12 M93 24 L103 22 M115 10 L132 9 M117 27 L135 25 M148 12 L165 15 M147 27 L162 30 M174 36 L188 41 M57 33 L65 29',1.1,.61],['M103 64 Q114 61 125 65 M131 58 Q144 54 153 57 M116 90 Q121 96 123 99',.65,.50]]){m.strokeStyle='rgba(12,12,12,'+alpha+')';m.lineWidth=width;m.stroke(new Path2D(path));m.save();m.translate(0,.65);m.strokeStyle='rgba(232,232,232,'+(alpha*.31)+')';m.lineWidth=width*.43;m.stroke(new Path2D(path));m.restore()}
    m.globalAlpha=.16;for(let i=0;i<64;i++){const y=25+i*1.35;m.strokeStyle=i%3?'#353535':'#dedede';m.lineWidth=.25;m.beginPath();m.moveTo(72,y);m.bezierCurveTo(102,y-7*sin(i*.13),145,y+4*cos(i*.17),178,y+2);m.stroke()}m.globalAlpha=1;m.restore();
   }else if(name==='handScan'){let hm=handMask(false);m.translate(64,7);m.rotate(-.16);m.drawImage(hm,0,0,181,94);m.translate(-30,20);m.rotate(.42);m.drawImage(handMask(true),0,0,195,94)}
-  m.restore();md=m.getImageData(0,0,cols,rows).data;maskName=name;
+  m.restore();md=m.getImageData(0,0,cols,rows).data;
  }
  const gears=[[-.30,.032,.455,14],[.378,-.32,.2925,9],[.238,.47,.2275,7]];
- function field(name,x,y,tick,t,r,n,i,j){
+ // Keep the second colour component in a scratch register to avoid
+ // allocating a two-element array for every character in every frame.
+ let accent=0,cloudOffset=0,eyeContour=0,blendRain=false,cloudRow=false;
+ function field(name,x,y,tick,r,n,i,j,tear){
   const ph=tick/24;let v=0,u=0;
-  let cloud=0;
-  if(name==='eye'||name==='eyeMolecule'||name==='morph'||name==='spectrum'||name==='corruption'||name==='dopamineField'||name==='cursor'||name==='type'){
-   cloud=.5+.5*sin(x*6.2+y*5.7+sin(y*7-ph)*2+ph*2)
-  }
+  const cloud=cloudRow ? .5+.5*sin(x*6.2+y*5.7+cloudOffset+ph*2):0;
   if(name==='eye'||name==='eyeMolecule'){
-   const yy=y+.015,ex=x-.038*sin(t*4),edge=.49*max(0,1-(abs(x)/.95)**1.57)**.62,rr=sqrt(ex*ex*2.9584+yy*yy),outside=abs(yy)>edge;
-   const lidDistance=abs(yy)-edge,crease=.09+.025*cos(x*8),skin=.50+.12*sin(y*77+x*5)+.09*cloud+.055*cos(y*43+sin(x*15)*2),contour=.37+.63*bell((yy+.10)*1.3);
+   const yy=y+.015,ex=x-eyeDisplace,edge=tear ? .49*max(0,1-(abs(x)/.95)**1.57)**.62:eyeShape[i*3],rr=sqrt(ex*ex*2.9584+yy*yy),outside=abs(yy)>edge;
+   const lidDistance=abs(yy)-edge,crease=tear ? .09+.025*cos(x*8):eyeShape[i*3+1],skin=outside ? .50+.12*sin(y*77+x*5)+.09*cloud+.055*cos(y*43+(tear?sin(x*15)*2:eyeShape[i*3+2])):0,contour=eyeContour;
    v=outside?skin*contour*(.65+.35*ease(lidDistance/.09))-.11*bell((lidDistance-crease)*28):.035+.035*cloud;
    if(abs(x)<.98){v+=.38*bell(lidDistance*72)+.12*bell((lidDistance-.035)*57);if(!outside&&rr<.44&&rr>.14){const a=atan2(yy,ex*1.72),fibers=.55+.19*sin(a*79+rr*51)+.18*cos(a*133-rr*42)+.08*sin(a*31),crypt=.5+.5*sin(a*19+rr*39+sin(a*17)*3),iris=(.18+.65*fibers+.13*crypt)*ease((rr-.14)/.030)*(1-ease((rr-.395)/.045));v=max(v,iris+.24*bell((rr-.39)*63)+.17*bell((rr-.225)*47));v*=.65+.35*sqrt(max(0,1-(rr/.44)**2));u=(rr>.16&&rr<.39&&fibers>.23)?.95:.25}if(rr<.14)v=.018;
-    v+=.98*bell((ex+.105)*37)*bell((yy+.115)*45)+.42*bell((ex-.10)*40)*bell((yy-.075)*44);
+    if(abs(ex)<.33&&abs(yy)<.29)v+=.98*bell((ex+.105)*37)*bell((yy+.115)*45)+.42*bell((ex-.10)*40)*bell((yy-.075)*44);
     if(!outside&&abs(x)>.75)v+=.14*bell((abs(x)-.85)*18)*bell(yy*8);
    }
-   if(name==='eyeMolecule'){let p=molecule(x,y,ph);v=max(v*.5,p[0]);u=max(u,p[1])}else if(outside)u=.15;
+   if(name==='eyeMolecule'){v=max(v*.5,molecule(x,y,ph));u=max(u,accent)}else if(outside)u=.15;
   }else if(name==='molecule'){return molecule(x,y,ph)}
   else if(name==='core'){
-   const xx=x*1.32,rr=hypot(xx,y),a=atan2(y,xx)+ph*.75,lim=.69*(1+.10*cos(a*5)+.04*sin(a*9)),z=sqrt(max(0,1-(rr/lim)**2)),facets=.5+.5*sin(a*7+rr*18+sin(a*3)*2.2),ridges=bell(sin(a*5+rr*11)*4.7);
+   const xx=x*1.32,rr=sqrt(xx*xx+y*y);if(rr>.88&&!blendRain){accent=0;return 0}
+   const a=atan2(y,xx)+ph*.75,lim=.69*(1+.10*cos(a*5)+.04*sin(a*9)),z=sqrt(max(0,1-(rr/lim)**2)),facets=.5+.5*sin(a*7+rr*18+sin(a*3)*2.2),ridges=bell(sin(a*5+rr*11)*4.7);
    if(rr<lim){const shine=.42+.58*clamp(z*.8-xx*.5-y*.4);v=(.11+.42*facets+.29*ridges)*shine+.16*z;v+=.29*bell((xx+.18)*6)*bell((y+.20)*5);u=facets>.52?1:.20}
    v+=.36*bell((rr-lim)*61)+.14*bell((rr-lim*.81)*30);u=max(u,ridges>.7?.85:0);
   }else if(name==='figure'){
@@ -210,14 +249,15 @@ function create(left,right){
    const body=bell(z/(.12+.39*ease((.55-bend)/1.2)))*ease((.78-bend)/.4)*ease((bend+.77)/.3);
    const sym=.5+.5*cos(z*32+bend*21+sin(z*10-bend*7));v=(.11+.53*cloud+.29*sym)*body;v+=.28*bell(z*42)*body;u=cloud>.50?1:.25;
   }else if(name==='brain'||name==='brainSlice'){
-   const xx=x*1.42,yy=y+.045,side=xx<0?-1:1,px=abs(xx),a=atan2(yy,(px-.29)),rr=hypot((px-.29)/.42,yy/.64),lobes=1+.075*sin(a*7)+.035*cos(a*13),z=rr/lobes;
-   const fold=.5+.5*sin(xx*31+sin(yy*23+xx*10)*2.8+sin(xx*17-yy*21)*2.1),sulci=bell((fold-.18)*5.5),depth=sqrt(max(0,1-z*z));
-   if(z<1){v=(.14+.66*depth+.18*bell((z-.82)*13))*(.30+.70*(1-sulci*.83));v*=.87+.13*cos(y*70+ph*3);u=side<0&&fold>.50?.92:.18}
+   const xx=x*1.42,yy=y+.045;
+   if(!blendRain&&(abs(xx)>.89||abs(yy)>.86)){accent=0;return 0}
+   const side=xx<0?-1:1,px=abs(xx),a=atan2(yy,(px-.29)),rr=sqrt(((px-.29)/.42)**2+(yy/.64)**2),lobes=1+.075*sin(a*7)+.035*cos(a*13),z=rr/lobes;
+   if(z<1){const fold=.5+.5*sin(xx*31+sin(yy*23+xx*10)*2.8+sin(xx*17-yy*21)*2.1),sulci=bell((fold-.18)*5.5),depth=sqrt(1-z*z);v=(.14+.66*depth+.18*bell((z-.82)*13))*(.30+.70*(1-sulci*.83));v*=.87+.13*cos(y*70+ph*3);u=side<0&&fold>.50?.92:.18}
    v+=.45*bell((z-1)*34);v*=1-.76*bell(xx*26);
-   if(name==='brainSlice'){const inner=min(hypot((xx+.10)*6.8,(yy+.01)*2.6),hypot((xx-.10)*6.8,(yy+.01)*2.6));v=max(v,.92*bell((inner-.40)*2.5)*bell(yy*2.7));u=.1;v*=.88+.12*sin(yy*72)}else{v+=.21*bell((yy-.42*sin(ph*.5))*70)*(z<1?1:.04);u=side<0?.85:.22}
+   if(name==='brainSlice'){const inner=sqrt(((px-.10)*6.8)**2+((yy+.01)*2.6)**2);v=max(v,.92*bell((inner-.40)*2.5)*bell(yy*2.7));u=.1;v*=.88+.12*sin(yy*72)}else{v+=.21*bell((yy-.42*sin(ph*.5))*70)*(z<1?1:.04);u=side<0?.85:.22}
   }else if(name==='wave'){let z=sin(x*12+y*9+2.7*sin(y*4+ph*2)+ph*2.7);v=.025+.85*bell(z*5.3)*(.57+.43*bell(sin(x*9-y*17)*1.8));u=.60+r*.25}
   else if(name==='vortex'||name==='singularity'){
-   const xx=x*1.76,rad=hypot(xx,y),ang=atan2(y,xx);
+   const xx=x*1.76,rad=sqrt(xx*xx+y*y),ang=atan2(y,xx);
    const a=ang+2.1/(rad+.11)+ph*.61,arms=.5+.5*cos(a*(name==='vortex'?6:4)),ribs=.52+.48*sin(rad*76-a*1.7);
    v=(.025+.94*arms**3)*(.6+.4*ribs)*exp(-rad*.37);u=.88;
    if(name==='singularity')v=.27*v+.46*bell((y+.085+x*.39)*17)*(.24+.76*arms)
@@ -241,13 +281,13 @@ function create(left,right){
   }else if(name==='corruption'){
    const slash=sin(x*14+y*12+sin(y*7+ph)*2),ribbon=slash>.69&&cloud>.25;v=.04+.20*cloud+.105*abs(sin(y*91));if(ribbon){v+=.40;u=1}
   }else if(name==='noise'){v=.17+.75*r;u=n>.87?.95:0;if(rnd(j,tick>>2)>.93)v*=.42}
-  else if(name==='black')return [0,0];
+  else if(name==='black'){accent=0;return 0}
   else if(name==='dopamineField'){v=.04+.23*cloud;u=.93}
   else if(name==='code'){v=.13+.33*bell(sin(x*17+y*12+ph)*4);u=.8}
   else if(name==='cursor'){v=.10+.12*((i+j)%3===0)+.09*cloud;u=.91}
   else if(name==='windows'){v=.025+.18*(rnd(i,22)>.91);u=.4}
   else if(name==='type'){v=.04+.12*cloud;u=.12}
-  return [clamp(v),u];
+  accent=u;return clamp(v);
  }
  const atoms=[[-.51,.1],[-.32,-.18],[0,-.17],[.17,.1],[-.01,.36],[-.32,.37],[.32,-.36],[.54,-.48],[.68,-.22],[-.66,-.3],[-.48,.65],[.14,.66]];
  const bonds=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[2,6],[6,7],[6,8],[1,9],[5,10],[4,11]];
@@ -259,12 +299,14 @@ function create(left,right){
    molPoints=atoms.map(([u,v],i)=>[u*cos(a*.7)-v*sin(a)*.38,v+u*sin(a)*.24,i===7||i===9?.105:i%3===0?.089:.065]);
    segments=bonds.map(([i,j])=>{
     const A=molPoints[i],B=molPoints[j],dx=B[0]-A[0],dy=B[1]-A[1];
-    return {x:A[0],y:A[1],dx,dy,k:1/(dx*dx+dy*dy||1)}
+    return {x:A[0],y:A[1],lo:min(A[1],B[1])-.055,hi:max(A[1],B[1])+.055,dx,dy,k:1/(dx*dx+dy*dy||1)}
    })
   }
+  if(abs(x)>.88||abs(y)>.87){accent=0;return 0}
   let near=.003,v=0,u=0;
   for(let i=0;i<segments.length;i++){
-   const p=segments[i],dx=x-p.x,dy=y-p.y,k=clamp((dx*p.dx+dy*p.dy)*p.k);
+   const p=segments[i];if(y<p.lo||y>p.hi)continue;
+   const dx=x-p.x,dy=y-p.y,k=clamp((dx*p.dx+dy*p.dy)*p.k);
    const ex=dx-k*p.dx,ey=dy-k*p.dy;
    near=min(near,ex*ex+ey*ey)
   }
@@ -275,44 +317,70 @@ function create(left,right){
    const z=sqrt(1-d2/(r*r)),lit=clamp(.65*z-.31*dx/r-.35*dy/r);
    v=max(v,.095+.78*lit+.35*bell((dx+r*.30)/r*5)*bell((dy+r*.33)/r*5));if(i===7||i===9)u=1
   }
-  return [v,u]
+  accent=u;return v
  }
  function render(w,h,time,reduced){
   setup(w,h);let tick=reduced?0:Math.floor(time*24),S=shotAt(reduced?.25:time),name=S.name;if(tick===prev&&name===maskName)return raster;prev=tick;if(name!==maskName)createMask(name);
-  pixels.fill(black);
-  if(name==='hands'||name==='black')return raster;
+  // Keep unmodified tiles in place. Sparse shots now update only the
+  // changed rectangle, with no blank pass over the 1–2 MP buffer.
+  let dirtyTop=rows,dirtyBottom=-1,dirtyLeft=cols,dirtyRight=-1;
   const aspect=w/h,scale=max(.82,aspect/1.76),vertical=scale*1.76/aspect;
   const wall=['type','corruption','wave','noise','code','dopamineField','spectrum','columns','cursor'].includes(name);
   const amethyst=name==='reward'||name==='formula',organic=name==='palm'||name==='handScan'||name==='profile';
   const soft=.93+.07*cos(time*T*3.19);
+  const eye=name==='eye'||name==='eyeMolecule',palm=name==='palm',scanHand=name==='handScan';
+  const maskedOnly=organic||amethyst||name==='timer'||name==='end';
+  cloudRow=eye||name==='morph'||name==='spectrum'||name==='corruption'||name==='dopamineField'||name==='cursor'||name==='type';
+  if(eye){
+   eyeDisplace=.038*sin(S.t*4);
+   for(let i=0;i<cols;i++){
+    const x=axis[i]*scale;
+    eyeShape[i*3]=.49*max(0,1-(abs(x)/.95)**1.57)**.62;
+    eyeShape[i*3+1]=.09+.025*cos(x*8);eyeShape[i*3+2]=sin(x*15)*2;
+   }
+  }
   for(let j=0;j<rows;j++){let y=(j+.5-rows*.5)/(rows*.5)*(wall?1:vertical),rn=rnd(j,tick>>1,78),tear=rn>.94?(rn-.5)*.045:0;
    const trailMix=!wall&&vertical>1.1?ease((abs(y)-.72)/.66):0;
+   const hasField=trailMix<1&&!maskedOnly,base=j*cols;
+   blendRain=trailMix>0;
+   if(cloudRow)cloudOffset=sin(y*7-tick/24)*2;
+   if(eye)eyeContour=.37+.63*bell((y+.015+.10)*1.3);
+   const scan=palm?bell((y-(.05+.70*sin(S.t*6.5)))*31):0;
    for(let i=0;i<cols;i++){
-    const x=((i+.5-cols*.5)/(cols*.5)+tear)*scale,r=rnd(i,j,7),n=rnd(i,j,tick>>1),ix=(j*cols+i)*4,ma=md[ix+3]/255;
+    const ix=(base+i)*4,ma=md?md[ix+3]/255:0;
+    if(maskedOnly&&ma<=.02&&trailMix===0&&(!scanHand||i>=cols*.23)&&tileState[base+i]===null)continue;
+    const x=(axis[i]+tear)*scale,r=grain[base+i],n=rnd(i,j,tick>>1);
     let v=0,u=0;
-    if(trailMix<1)[v,u]=field(name,x,y,tick,S.t,r,n,i,j);
+    if(hasField){v=field(name,x,y,tick,r,n,i,j,tear);u=accent}
     if(ma>.02){const value=md[ix]/255;v=max(v,ma*value*(.82+.18*r));if(amethyst)u=1;else if(ma>.4)u=organic&&r>.86?.92:0;}
-    if(name==='handScan'&&i<cols*.23){v=max(v,.02+.32*r*ease((.23-i/cols)/.13));u=.92}
-    if(name==='palm'){
-     const scan=bell((y-(.05+.70*sin(S.t*6.5)))*31),band=.66+.34*sin(y*90+x*9),patches=.5+.5*sin(x*17+y*12+sin(x*21-y*16)*2.1);
+    if(scanHand&&i<cols*.23){v=max(v,.02+.32*r*ease((.23-i/cols)/.13));u=.92}
+    if(palm){
+     const band=.66+.34*sin(y*90+x*9),patches=.5+.5*sin(x*17+y*12+sin(x*21-y*16)*2.1);
      if(ma>.02){v=clamp(v*(.53+.25*band+.17*patches)+.12*scan);u=(patches>.70&&r>.22)?1:.12;if(rn>.88){v*=.60+.32*n;u=.95}}
      else{v=max(v,.023*bell(x*2.7)*bell(y*.8)*r);u=.15}
     }else if(name==='morph'||name==='figure'){if(rn>.90&&v>.14){u=1;v*=.75+.25*n}}
     if(trailMix>0){
-     const f=trailMix,rain=(rnd(i,91)+time*.16+j/rows)%1;
-     const trails=(.075+rnd(i,58)**6*.45)*exp(-rain*5)*(.33+.67*r);
+     const f=trailMix,rain=(rainSeed[i]+time*.16+j/rows)%1;
+     const trails=rainStrength[i]*exp(-rain*5)*(.33+.67*r);
      v=v*(1-f)+f*trails;u=max(u,f*.96);
     }
-    v=clamp(v*(.88+.22*r)*soft);if(n>.991)v*=.25;if(v<.075)continue;v=clamp((v-.045)/.955)**.66;
-    let color=u>.70&&r>.45?6+min(3,Math.floor(v*4)):min(5,Math.floor(v*6));
-    let tile;
-    if((name==='palm'||name==='handScan')&&ma>.02){
-     const bit=rnd(i,j,Math.floor(tick/6)+83)>.5?1:0;
-     tile=bitsTable[(Math.round((1-v)*7)*palette.length+color)*2+bit];
-    }else{
-     const k=min(chars.length-1,max(1,Math.floor(v*(chars.length-1)+n*.7)));
-     tile=glyphTable[color*chars.length+k];
+    v=clamp(v*(.88+.22*r)*soft);if(n>.991)v*=.25;let tile=null;
+    if(v>=.075){
+     v=clamp((v-.045)/.955)**.66;
+     let color=u>.70&&r>.45?6+min(3,Math.floor(v*4)):min(5,Math.floor(v*6));
+     if((palm||scanHand)&&ma>.02){
+      const bit=rnd(i,j,Math.floor(tick/6)+83)>.5?1:0;
+      tile=bitsTable[(Math.round((1-v)*7)*palette.length+color)*2+bit];
+     }else{
+      const k=min(chars.length-1,max(1,Math.floor(v*(chars.length-1)+n*.7)));
+      tile=glyphTable[color*chars.length+k];
+     }
     }
+    if(tileState[base+i]===tile)continue;
+    tileState[base+i]=tile;
+    if(tile===null)tile=glyphTable[0];
+    dirtyTop=min(dirtyTop,j);dirtyBottom=j;
+    dirtyLeft=min(dirtyLeft,i);dirtyRight=max(dirtyRight,i);
     const width=cols*cw;
     for(let k=0,dst=j*ch*width+i*cw;k<70;k+=7,dst+=width){
      pixels[dst]=tile[k];pixels[dst+1]=tile[k+1];pixels[dst+2]=tile[k+2];pixels[dst+3]=tile[k+3];
@@ -320,11 +388,12 @@ function create(left,right){
     }
    }
   }
-  q.putImageData(frameData,0,0);return raster;
+  if(dirtyBottom>=0)q.putImageData(frameData,0,0,dirtyLeft*cw,dirtyTop*ch,(dirtyRight+1-dirtyLeft)*cw,(dirtyBottom+1-dirtyTop)*ch);
+  return raster;
  }
  // The light falloff is shared by glints, synapses and ion trails. These
  // layers remain continuous between the 24 Hz character-grid updates.
- let lamp,irisMap;
+ let lamp;
  function gleam(c,x,y,rx,ry,alpha){
   if(!lamp){
    lamp=canvas(96,96);
@@ -643,7 +712,8 @@ function create(left,right){
   if(reduced)time=.25;
 
   const S=shotAt(reduced?.25:time),name=S.name,portrait=ease((1.36-w/h)/.82);
-  c.save();c.fillStyle='#050408';c.fillRect(0,0,w,h);
+  c.save();
+  if(name==='hands'||name==='black'||c.globalAlpha<1){c.fillStyle='#050408';c.fillRect(0,0,w,h)}
   if(name==='hands'){
    const span=w*(.585+.26*portrait),hh=span*250/520,shift=w*(.016+.009*cos(S.t*6)),cy=h*.46,x=w*.5-span*.961-shift;
    c.save();c.translate(w*.5,cy);c.rotate(.50*portrait);c.translate(-w*.5,-cy);
@@ -688,6 +758,6 @@ function create(left,right){
  }
  return {draw,shotAt};
 }
-window.FarlandVioletCinema={makeHands,create,duration,shotAt,cuts:cuts.map(x=>x.slice())};
+window.FarlandVioletCinema={warmHands,makeHands,create,duration,shotAt,cuts:cuts.map(x=>x.slice())};
+warmHands();
 })();
-

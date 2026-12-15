@@ -7,7 +7,10 @@
 <style>
 #farland-opening-v4, #opening-recovery {display:none}
 html.farland-opening-v4, html.farland-opening-v4 body {background:#000!important;overflow:hidden!important}
-html.farland-opening-v4 #studio {visibility:hidden}
+html.farland-opening-v4 #studio {display:none!important}
+#farland-opening-v4 .opening-theme-title[aria-busy=true]::after{content:" …";animation:pack-pending .7s alternate infinite}
+@keyframes pack-pending{to{opacity:.27}}
+@media(prefers-reduced-motion:reduce){#farland-opening-v4 .opening-theme-title[aria-busy=true]::after{animation:none}}
 html.farland-opening-v4 #farland-opening-v4 {display:block;position:fixed;inset:0;background:#000;z-index:2147483647}
 html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:16px;inset-inline-start:16px;z-index:2147483647;gap:12px;padding:12px 18px;background:#151526;border:1px solid #fff3;border-radius:12px;font:14px system-ui,sans-serif}
 #opening-recovery a {color:white}
@@ -23,9 +26,10 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 <!-- opening:styles -->
 <link rel="stylesheet" href="opening-v4.css?v=15.0">
 <link rel="preload" as="script" href="opening-language.js?v=12.0-i18n1">
-<link rel="preload" as="script" href="opening-v4.js?v=15.2">
+<link rel="preload" as="script" href="opening-v4.js?v=16.0-plasma">
 <!-- /opening:styles -->
-<link rel="stylesheet" media="print" onload="this.media='all'" href="red-mode.css?v=20.0">
+<template id="theme-pack-red">
+<link rel="stylesheet" href="red-mode.css?v=20.0">
 <script defer src="red-audio.js?v=18.0-i18n1"></script>
 <script defer src="red-visuals.js?v=14.0"></script>
 <script defer src="red-hand-tracker.js?v=10.0"></script>
@@ -33,9 +37,11 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 <script defer src="red-seal.js?v=11.0"></script>
 <script defer src="red-finale.js?v=20.0"></script>
 <script defer src="red-mode.js?v=19.0-i18n1"></script>
+</template>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="black-mode.css?v=director47-a4b575f234c1">
 <script defer src="black-mode.js?v=director47-a4b575f234c1-i18n1"></script>
-<link rel="stylesheet" media="print" onload="this.media='all'" href="cyan-mode.css?v=4">
+<template id="theme-pack-cyan">
+<link rel="stylesheet" href="cyan-mode.css?v=4">
 <script defer src="cyan-water.js?v=5"></script>
 <script defer src="cyan-audio.js?v=5"></script>
 <script defer src="cyan-shatter.js?v=4"></script>
@@ -46,12 +52,15 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 <script defer src="cyan-game.js?v=5-i18n2-manual-run"></script>
 <script defer src="cyan-effects.js?v=2"></script>
 <script defer src="cyan-mode.js?v=5-i18n1"></script>
-<link rel="stylesheet" media="print" onload="this.media='all'" href="violet-mode.css?v=12.0">
-<script defer src="violet-cinema-v6.js?v=12.0-glass"></script>
+</template>
+<template id="theme-pack-violet">
+<link rel="stylesheet" href="violet-mode.css?v=12.0">
+<script defer src="violet-cinema-v6.js?v=13.0"></script>
 <script defer src="violet-fx-v6.js?v=6.0"></script>
 <script defer src="violet-experience-v7.js?v=8.1-dust"></script>
 <script defer src="violet-finale-v10.js?v=12.0-crystal"></script>
-<script defer src="violet-mode.js?v=12.0-audio"></script>
+<script defer src="violet-mode.js?v=13.0-echoes"></script>
+</template>
 
 <meta name="theme-color" content="#190e28">
 <title>بردیا علیزاده | Farland_game</title>
@@ -115,8 +124,8 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 <script defer src="archive-wall.js?v=prints-2-i18n1"></script>
 <script defer src="extra-locales.js?v=5.0-i18n1"></script>
 <script defer src="discovery.js?v=prints-2-i18n1"></script>
-<script defer src="studio.js?v=studio-5-i18n1"></script>
-<script defer src="load-index.js?v=studio-4"></script>
+<script defer src="studio.js?v=studio-6"></script>
+<script defer src="load-index.js?v=studio-5"></script>
 </head>
 <body>
 <section id="farland-opening-v4" role="dialog" aria-modal="true" aria-label="انیمیشن آغازین فارلند" data-phase="black" data-controls="false" data-finished="false"><canvas aria-hidden="true"></canvas><div class="opening-controls"><button type="button" data-sound aria-pressed="true">قطع صدا</button><button type="button" data-replay hidden>پخش دوباره</button><button type="button" data-exit>رد کردن</button></div></section>
@@ -145,7 +154,7 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 </nav>
 <!-- opening:runtime -->
 <script src="opening-language.js?v=12.0-i18n1"></script>
-<script src="opening-v4.js?v=15.2"></script>
+<script src="opening-v4.js?v=16.0-plasma"></script>
 <!-- /opening:runtime -->
 <script>
 // This check runs after the two startup scripts, even on a slow connection.

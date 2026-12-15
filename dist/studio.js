@@ -65,7 +65,10 @@ function labShelf(lang){
  ];
  return '<section id="labs" class="area lab-shelf"><h2>'+labels[0]+'</h2><div>'+cards.map(([url,image,title,summary])=>'<a href="'+url+'"><img loading="lazy" width="640" height="360" src="'+image+'" alt=""><h3>'+title+'</h3><p>'+summary+'</p></a>').join('')+'</div></section>';
 }
+// Mount the gallery, media and motion loop only when the portfolio is shown.
+let behindIntro=document.documentElement.classList.contains('farland-opening-v4');
 function render(){
+ if(behindIntro)return;
  const currentSong=document.querySelector("#listening audio");
  const songState=currentSong?{index:Number(currentSong.dataset.track),time:currentSong.currentTime,playing:!currentSong.paused && !currentSong.ended}:null;
  document.querySelectorAll("audio,video").forEach(media=>media.pause());
@@ -155,6 +158,11 @@ root.addEventListener('click',async e=>{
 });
 window.addEventListener('hashchange',route);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.nav-toggle')?.getAttribute('aria-expanded')==='true'){closeNav();document.querySelector('.nav-toggle').focus()}});
-render();
-if(location.hash&&!location.hash.startsWith('#project/'))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+function showPortfolio(){
+ behindIntro=false;
+ render();
+ if(location.hash&&!location.hash.startsWith('#project/'))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
+}
+if(behindIntro)window.addEventListener('farland:intro-end',showPortfolio,{once:true});
+else showPortfolio();
 })();

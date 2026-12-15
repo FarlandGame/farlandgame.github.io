@@ -5,5 +5,7 @@ function requestCatalogue() {
   script.onload = () => window.dispatchEvent(new Event('studio:index-ready'));
   document.head.append(script);
 }
-if (document.readyState === 'complete') requestCatalogue();
+if (document.documentElement.classList.contains('farland-opening-v4')) {
+  window.addEventListener('farland:intro-end', requestCatalogue, {once:true});
+} else if (document.readyState === 'complete') requestCatalogue();
 else window.addEventListener('load', requestCatalogue, {once:true});
