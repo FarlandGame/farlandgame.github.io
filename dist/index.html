@@ -3,14 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Farland cinematic opening V4: cover the first paint; recover if the script cannot load. -->
-<style>html.farland-opening-v4,html.farland-opening-v4 body{background:#000!important;overflow:hidden!important}html.farland-opening-v4 #studio{visibility:hidden}#farland-opening-v4{display:none}html.farland-opening-v4 #farland-opening-v4{display:block;position:fixed;inset:0;background:#000;z-index:2147483647}#farland-opening-v4 .opening-controls{visibility:hidden}</style>
-<script>(function(){try{var q=new URLSearchParams(location.search);if(q.get('intro')==='off'||(location.hash&&q.get('intro')!=='1'))return;document.documentElement.classList.add('farland-opening-v4');setTimeout(function(){var el=document.getElementById('farland-opening-v4');if(!el||el.dataset.ready!=='true'){document.documentElement.classList.remove('farland-opening-v4');var s=document.getElementById('studio');if(s)s.inert=false;}},10000);}catch(e){}})();</script>
+<!-- Start on every visit to the homepage. Preserve explicit opt-outs and section links. -->
+<style>
+#farland-opening-v4, #opening-recovery {display:none}
+html.farland-opening-v4, html.farland-opening-v4 body {background:#000!important;overflow:hidden!important}
+html.farland-opening-v4 #studio {visibility:hidden}
+html.farland-opening-v4 #farland-opening-v4 {display:block;position:fixed;inset:0;background:#000;z-index:2147483647}
+html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:16px;inset-inline-start:16px;z-index:2147483647;gap:12px;padding:12px 18px;background:#151526;border:1px solid #fff3;border-radius:12px;font:14px system-ui,sans-serif}
+#opening-recovery a {color:white}
+</style>
+<script>
+(function(){
+  var intro=new URLSearchParams(location.search).get('intro');
+  if(intro==='off'||(location.hash && location.hash!=='#top' && intro!=='1' && intro!=='themes'))return;
+  document.documentElement.classList.add('farland-opening-v4');
+})();
+</script>
 <script>try{const theme=localStorage.getItem('farland-theme-v1');if(['red','cyan','violet','green','yellow','orange','black','pink'].includes(theme))document.documentElement.dataset.farlandTheme=theme;}catch{}</script>
+<!-- opening:styles -->
 <link rel="stylesheet" href="opening-v4.css?v=15.0">
-<link rel="preload" href="opening-v4.js?v=15.0-supernova" as="script">
-<script defer src="opening-language.js?v=12.0-i18n1"></script>
-<link rel="stylesheet" href="red-mode.css?v=20.0">
+<link rel="preload" as="script" href="opening-language.js?v=12.0-i18n1">
+<link rel="preload" as="script" href="opening-v4.js?v=15.1">
+<!-- /opening:styles -->
+<link rel="stylesheet" media="print" onload="this.media='all'" href="red-mode.css?v=20.0">
 <script defer src="red-audio.js?v=18.0-i18n1"></script>
 <script defer src="red-visuals.js?v=14.0"></script>
 <script defer src="red-hand-tracker.js?v=10.0"></script>
@@ -18,9 +33,9 @@
 <script defer src="red-seal.js?v=11.0"></script>
 <script defer src="red-finale.js?v=20.0"></script>
 <script defer src="red-mode.js?v=19.0-i18n1"></script>
-<link rel="stylesheet" href="black-mode.css?v=director47-a4b575f234c1">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="black-mode.css?v=director47-a4b575f234c1">
 <script defer src="black-mode.js?v=director47-a4b575f234c1-i18n1"></script>
-<link rel="stylesheet" href="cyan-mode.css?v=4">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="cyan-mode.css?v=4">
 <script defer src="cyan-water.js?v=5"></script>
 <script defer src="cyan-audio.js?v=5"></script>
 <script defer src="cyan-shatter.js?v=4"></script>
@@ -31,13 +46,12 @@
 <script defer src="cyan-game.js?v=5-i18n2-manual-run"></script>
 <script defer src="cyan-effects.js?v=2"></script>
 <script defer src="cyan-mode.js?v=5-i18n1"></script>
-<link rel="stylesheet" href="violet-mode.css?v=11.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="violet-mode.css?v=11.0">
 <script defer src="violet-cinema-v6.js?v=11.0-plasma"></script>
 <script defer src="violet-fx-v6.js?v=6.0"></script>
 <script defer src="violet-experience-v7.js?v=8.1-dust"></script>
 <script defer src="violet-finale-v10.js?v=11.0-contact"></script>
 <script defer src="violet-mode.js?v=11.0-signal"></script>
-<script defer src="opening-v4.js?v=15.0-supernova"></script>
 
 <meta name="theme-color" content="#190e28">
 <title>بردیا علیزاده | Farland_game</title>
@@ -60,19 +74,33 @@
 <link rel="alternate" hreflang="zh" href="https://farlandgame.github.io/?lang=zh">
 <link rel="icon" href="assets/mark.svg?v=2" type="image/svg+xml">
 <link rel="preload" as="font" href="assets/fonts/vazirmatn-opening.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="studio.css?v=studio-8">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="studio.css?v=studio-8">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="cut-room.css?v=studio-4">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="journal.css?v=studio-4">
-<link rel="stylesheet" href="motion.css?v=studio-4">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="motion.css?v=studio-4">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="sound.css?v=studio-4">
-<link rel="stylesheet" href="identity.css?v=studio-4">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="identity.css?v=studio-4">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="showcase.css?v=studio-4">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="listening.css?v=studio-4">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="discovery.css?v=studio-4">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="archive-wall.css?v=prints-1">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="red-site.css?v=11.0">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="black-site.css?v=1">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="cyan-site.css?v=4">
+<noscript>
+<link rel="stylesheet" href="red-mode.css?v=20.0">
+<link rel="stylesheet" href="black-mode.css?v=director47-a4b575f234c1">
+<link rel="stylesheet" href="cyan-mode.css?v=4">
+<link rel="stylesheet" href="violet-mode.css?v=11.0">
+<link rel="stylesheet" href="studio.css?v=studio-8">
+<link rel="stylesheet" href="motion.css?v=studio-4">
+<link rel="stylesheet" href="identity.css?v=studio-4">
 <link rel="stylesheet" href="discovery.css?v=studio-4">
 <link rel="stylesheet" href="archive-wall.css?v=prints-1">
 <link rel="stylesheet" href="red-site.css?v=11.0">
 <link rel="stylesheet" href="black-site.css?v=1">
 <link rel="stylesheet" href="cyan-site.css?v=4">
+</noscript>
 <script defer src="curated-visibility.js?v=studio-4"></script>
 <script defer src="catalog.js?v=studio-4"></script>
 <script defer src="repositories.js?v=studio-4"></script>
@@ -111,6 +139,24 @@
    <dialog class="ident-dialog" aria-label="آلبوم بردیا"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="بستن عکس" autofocus><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
    <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="عکس قبلی"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="ident-next" aria-label="عکس بعدی"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></dialog></section></div></div></section></main></div>
 <!-- /studio:opening -->
+<nav id="opening-recovery" aria-label="اجرای دوبارهٔ مقدمه">
+  <a href="?intro=1">پخش انیمیشن</a>
+  <a href="?intro=themes">انتخاب مکعب</a>
+</nav>
+<!-- opening:runtime -->
+<script src="opening-language.js?v=12.0-i18n1"></script>
+<script src="opening-v4.js?v=15.1"></script>
+<!-- /opening:runtime -->
+<script>
+// This check runs after the two startup scripts, even on a slow connection.
+(function(){
+  var page=document.documentElement, root=document.getElementById('farland-opening-v4');
+  if(!page.classList.contains('farland-opening-v4') || (root && root.dataset.ready==='true'))return;
+  page.classList.remove('farland-opening-v4');
+  page.classList.add('opening-unavailable');
+  document.getElementById('studio').inert=false;
+})();
+</script>
 <noscript><section class="static-project" dir="rtl"><h2>صفحه‌های مستقل نمونه‌کارها</h2><p><a href="resume/fa/index.html">رزومهٔ یک‌دقیقه‌ای</a> · <a href="resume/en/index.html" lang="en">One-minute résumé</a> · <a href="archive/fa/index.html">همهٔ آثار</a></p><ul><li><a href="work/rokhdesk/fa/index.html">رخ‌دسک</a> · <a lang="en" href="work/rokhdesk/en/index.html">RokhDesk</a></li><li><a href="work/nova/fa/index.html">گزارش سالانهٔ NOVA TECH</a> · <a lang="en" href="work/nova/en/index.html">NOVA TECH Annual Report</a></li><li><a href="work/book/fa/index.html">آموزش انیمیشن‌سازی تصویری</a> · <a lang="en" href="work/book/en/index.html">Visual Animation Tutorial</a></li><li><a href="work/apex/fa/index.html">جهان THE APEX</a> · <a lang="en" href="work/apex/en/index.html">The world of THE APEX</a></li><li><a href="work/powerpoint/fa/index.html">درس روی پرده</a> · <a lang="en" href="work/powerpoint/en/index.html">Classroom slide decks</a></li><li><a href="work/music/fa/index.html">باران و چرخ زمان</a> · <a lang="en" href="work/music/en/index.html">Rain and the wheel of time</a></li><li><a href="work/manhunt/fa/index.html">وِکسلند من‌هانت</a> · <a lang="en" href="work/manhunt/en/index.html">Vexland Manhunt</a></li><li><a href="work/goldbrain/fa/index.html">گلدبرین</a> · <a lang="en" href="work/goldbrain/en/index.html">GoldBrain</a></li><li><a href="work/phone/fa/index.html">اولین فریم‌ها با گوشی</a> · <a lang="en" href="work/phone/en/index.html">First frames on a phone</a></li><li><a href="work/personal/fa/index.html">پشت نام Farland_game</a> · <a lang="en" href="work/personal/en/index.html">Behind Farland_game</a></li><li><a href="work/autoclicker/fa/index.html">اتوکلیکر فارلند</a> · <a lang="en" href="work/autoclicker/en/index.html">Farland Auto Clicker</a></li></ul></section></noscript>
 </body>
 </html>

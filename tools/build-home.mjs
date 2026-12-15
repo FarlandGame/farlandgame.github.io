@@ -20,5 +20,24 @@ const start='<!-- studio:opening -->',end='<!-- /studio:opening -->';
 const target=html.includes(start)?new RegExp(start+'[\\s\\S]*?'+end):/<div id="studio"><\/div>/;
 if(!target.test(html)) throw new Error('The homepage opening slot is missing.');
 const shell='<div id="studio" data-prerendered="fa">'+context.window.studioOpening('fa')+'</div>';
-await writeFile(home,html.replace(target,()=>start+'\n'+shell+'\n'+end));
+// Bundle only the critical path. A slow or failed theme download cannot
+// hold up the opening, language picker, or cubes. Keep the two slots
+// idempotent so local rebuilds refresh them from their original files.
+const readOpening = name => readFile(new URL(name, base), 'utf8');
+const [css, language, engine] = await Promise.all([
+  readOpening('opening-v4.css'), readOpening('opening-language.js'), readOpening('opening-v4.js')
+]);
+if (/<\/style/i.test(css) || /<\/script/i.test(language + engine)) {
+  throw new Error('An opening asset contains an unescaped HTML closing tag.');
+}
+let output=html.replace(target,()=>start+'\n'+shell+'\n'+end);
+function putOpening(name, content) {
+  const first='<!-- opening:'+name+' -->', last='<!-- /opening:'+name+' -->';
+  const from=output.indexOf(first), to=output.indexOf(last);
+  if (from<0 || to<from) throw new Error('Missing opening slot '+name);
+  output=output.slice(0,from+first.length)+'\n'+content+'\n'+output.slice(to);
+}
+putOpening('styles', '<style>\n'+css+'\n</style>');
+putOpening('runtime', '<script>\n'+language+'\n</script>\n<script>\n'+engine+'\n</script>');
+await writeFile(home,output);
 console.log('Prerendered the Persian homepage introduction, portraits, and primary links.');

@@ -2,9 +2,8 @@
 (()=>{'use strict';
 const root=document.getElementById('farland-opening-v4'), html=document.documentElement;
 if(!root||!html.classList.contains('farland-opening-v4'))return;
-if(typeof window.createFarlandLanguageGate!=='function'){html.classList.remove('farland-opening-v4');root.remove();return;}
 const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),studio=document.getElementById('studio');
-if(!ctx){html.classList.remove('farland-opening-v4');root.remove();return;}
+if(!ctx)return;
 const soundBtn=root.querySelector('[data-sound]'),replayBtn=root.querySelector('[data-replay]'),exitBtn=root.querySelector('[data-exit]');
 const texts={fa:['پخش با صدا','قطع صدا','پخش دوباره','رد کردن','ورود به سایت','نمای نهایی','قرمز','آبی روشن','بنفش','سبز','زرد','نارنجی','مشکی','صورتی'],en:['Play with sound','Mute sound','Replay','Skip','Enter site','Final view','Red','Light blue','Purple','Green','Yellow','Orange','Black','Pink'],ja:['音声付きで再生','消音','リプレイ','スキップ','サイトへ','最終画面','赤','水色','紫','緑','黄色','オレンジ','黒','ピンク'],ru:['Включить звук','Без звука','Повторить','Пропустить','На сайт','Финальный кадр','Красный','Голубой','Фиолетовый','Зелёный','Жёлтый','Оранжевый','Чёрный','Розовый']};
 texts.es=['Activar sonido','Silenciar','Repetir','Saltar','Entrar al sitio','Vista final','Rojo','Azul claro','Violeta','Verde','Amarillo','Naranja','Negro','Rosa'];texts.ko=['소리 켜기','음소거','다시 재생','건너뛰기','사이트 입장','최종 화면','빨강','하늘색','보라','초록','노랑','주황','검정','분홍'];
@@ -309,7 +308,8 @@ function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,r
 function pulseAt(time,at){const x=(time-at)/.16;return Math.exp(-x*x*2)+.47*Math.exp(-(((time-at-.155)/.11)**2)*2.2);}
 function flare(stops,n=192){
  const a=document.createElement('canvas');a.width=a.height=n;
- const c=a.getContext('2d'),r=n/2,g=c.createRadialGradient(r,r,0,r,r,r);
+ const c=a.getContext('2d');if(!c)return null;
+ const r=n/2,g=c.createRadialGradient(r,r,0,r,r,r);
  for(const [q,color] of stops)g.addColorStop(q,color);
  c.fillStyle=g;c.fillRect(0,0,n,n);return a;
 }
@@ -643,12 +643,19 @@ function applyChosenLanguage(code){
   }catch{}
   try{window.FarlandSetLanguage?.(lang);}catch(error){console.warn("Farland could not update the portfolio language.",error);}
 }
-const gate=window.createFarlandLanguageGate({root,ctx,metrics:()=>({W,H,M}),playCue:gateSound,chooseLanguage:applyChosenLanguage,reduced,requestFrame:()=>animateHover()});
+// A missing optional language picker should skip only that step, never the cubes.
+const makeGate=typeof window.createFarlandLanguageGate==='function'
+  ? window.createFarlandLanguageGate
+  : ()=>({reset(){},start(){},layout(){},draw(){},step:()=>true,state:()=>({})});
+const gate=makeGate({root,ctx,metrics:()=>({W,H,M}),playCue:gateSound,chooseLanguage:applyChosenLanguage,reduced,requestFrame:()=>animateHover()});
 function startGate(){stopVolumes();phase='language';t=T.white;resizeBuffer();releaseAudio();if(enabled&&ac?.state==='running')makeBus();gate.start();syncUI();}
 function startBoxes(){gate.reset();phase='boxes';t=T.white;releaseAudio();if(enabled&&ac?.state==='running')makeBus();origin=performance.now()-t*1000;if(reduced){t=T.end;beginTheme();return;}if(enabled&&ac?.state==='running'){audioStart=ac.currentTime-t+.08;scheduleScore(audioStart,'boxes');origin+=80;}syncUI();}
 function frame(now){raf=0;if(closed||paused)return;const frameMs=lastFrame?now-lastFrame:0,dt=clamp(frameMs/1000,.001,.1);lastFrame=now;
  if(phase==='language'){if(gate.step(dt))startBoxes();}
- else if(!finished){const sec=enabled&&audioStart&&ac?.state==='running'?ac.currentTime-audioStart:(now-origin)/1000;t=clamp(sec,phase==='boxes'?T.white:0,T.end);if(phase==='energy'&&t>=T.white){startGate();}else if(phase==='boxes'&&t>=T.end){beginTheme();}}
+ else if(!finished){// The audio clock can stall on a suspended device. Keep visuals moving.
+  const elapsed=(now-origin)/1000;
+  const sec=enabled&&audioStart&&ac?.state==='running'?clamp(ac.currentTime-audioStart,elapsed-.10,elapsed+.10):elapsed;
+  t=clamp(Math.max(t,sec),phase==='boxes'?T.white:0,T.end);if(phase==='energy'&&t>=T.white){startGate();}else if(phase==='boxes'&&t>=T.end){beginTheme();}}
  const shake=themeStarted&&themeAge<.42;if(shake)themeAge=Math.min(.42,themeAge+dt);const moving=finished&&updateHover(dt);if(qualityDirty)resizeBuffer();const mark=phase==='energy'?performance.now():0;render(t);if(phase==='energy')monitorEnergy(now,frameMs,performance.now()-mark);if(preview)readPeak();if(!finished||moving||(themeStarted&&themeAge<.42))raf=requestAnimationFrame(frame);if(!finished&&root.dataset.phase!==(t>=T.white?'white':'black'))syncUI();if(root.dataset.controls==='false'&&t>=.46)syncUI();
 }
 function animateHover(){if(!raf&&!closed)raf=requestAnimationFrame(frame);}
@@ -668,10 +675,11 @@ window.addEventListener('blur',clearHover);
 function key(e){if(e.key==='Escape'){e.preventDefault();if(overlayFlow){returnToThemes();return;}if(!redFlow?.handleEscape())exit();return;}if(e.key==='Tab'&&!preview){const bs=[...root.querySelectorAll('button,a[href],input,select,[tabindex="0"]')].filter(b=>!b.hidden&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');if(bs.length){const i=bs.indexOf(document.activeElement);if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){e.preventDefault();bs[e.shiftKey?bs.length-1:0].focus();}}}}
 function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!finished&&started&&!paused){paused=performance.now();cancelAnimationFrame(raf);raf=0;}if(ac?.state==='running')ac.suspend().catch(()=>{});}else{if(enabled&&ac)ac.resume().catch(()=>{});else if(wanted)trySound();if(themeStarted&&chosenTheme<0)scheduleThemeTick();if(paused){origin+=performance.now()-paused;paused=0;lastFrame=0;animateHover();}}}
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
-replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.dataset.ready='true';root.tabIndex=-1;root.focus({preventScroll:true});resize();
+replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const themesOnly=new URLSearchParams(location.search).get('intro')==='themes';
 if(themesOnly)settle();
 else play();
+root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.
 document.addEventListener('pointerdown',unlockOnGesture,true);document.addEventListener('keydown',unlockOnGesture,true);document.addEventListener('click',unlockOnGesture,true);if(!themesOnly)trySound();
 // Diagnostics only in the explicitly marked preview, not the public site.
