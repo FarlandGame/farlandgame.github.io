@@ -1,0 +1,106 @@
+// Original AAC streams from the two supplied clips, with a separate fallback
+// for browsers lacking an AAC decoder. Only the active cue has an output.
+export const flowerDuration=17.553991;
+export function makeMusic(context,enabled){
+  const cache=new Map(),abort=new AbortController(),opts={signal:abort.signal};
+  let wanted='',source=null,volume=null,player=null,dead=false,elapsed=0,started=0,wait=0,epoch=0;
+  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=17',document.baseURI).href;
+  const loop=()=>wanted==='meadow';
+  const amount=()=>loop()?.48:.57;
+  function warm(key){
+    if(dead||!enabled||cache.has(key))return;
+    const ac=context?.();
+    const entry={pending:true,buffer:null};cache.set(key,entry);
+    async function decode(){
+      if(ac?.decodeAudioData&&typeof fetch==='function'){
+        for(const ext of ['m4a','mp3']){
+          try{
+            const response=await fetch(url(key,ext),opts);
+            if(!response.ok)continue;
+            const buffer=await ac.decodeAudioData(await response.arrayBuffer());
+            if(buffer?.duration>0){entry.buffer=buffer;break}
+          }catch{if(dead)return}
+        }
+      }
+      entry.pending=false;
+      if(wanted===key)start();
+    }
+    decode();
+  }
+  function fallback(){
+    if(player||!wanted||!enabled||dead)return;
+    const token=epoch,media=player=new Audio();
+    let ext=media.canPlayType?.('audio/mp4; codecs="mp4a.40.2"')?'m4a':'mp3';
+    const valid=()=>!dead&&token===epoch&&player===media;
+    media.loop=loop();media.preload='auto';media.volume=amount();
+    media.addEventListener('loadedmetadata',()=>{
+      if(valid()&&media.duration>0)media.currentTime=loop()?elapsed%media.duration:Math.min(media.duration,elapsed);
+    },opts);
+    media.addEventListener('error',()=>{
+      if(!valid()||ext==='mp3')return;
+      ext='mp3';media.src=url(wanted,ext);
+      if(!document.hidden)media.play().catch(()=>{});
+    },opts);
+    media.src=url(wanted,ext);
+    if(!document.hidden)media.play().catch(()=>{});
+  }
+  function start(){
+    if(!wanted||!enabled||source||player||dead||document.hidden)return;
+    const entry=cache.get(wanted);
+    if(entry?.pending&&wait<1.2)return;
+    const a=context?.(),buffer=entry?.buffer;
+    if(!buffer||!a||a.state==='closed'){fallback();return}
+    const src=a.createBufferSource(),g=a.createGain();
+    src.buffer=buffer;src.loop=loop();g.gain.value=amount();src.connect(g);g.connect(a.destination);
+    started=a.currentTime-elapsed;volume=g;source=src;
+    src.onended=()=>{src.disconnect();g.disconnect()};
+    src.start(a.currentTime,loop()?elapsed%buffer.duration:Math.min(elapsed,buffer.duration));
+  }
+  function stopOutput(){
+    epoch++;
+    if(player){const el=player;player=null;el.pause();el.removeAttribute('src');el.load()}
+    if(source){
+      const at=source.context.currentTime;
+      volume.gain.setTargetAtTime(0,at,.018);
+      try{source.stop(at+.085)}catch{}
+      source=volume=null;
+    }
+  }
+  function resume(){
+    if(!wanted||document.hidden||!enabled||dead)return;
+    context?.();
+    if(player&&player.paused&&!player.ended)player.play().catch(()=>{});
+    else start();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)player?.pause();else resume()},opts);
+  for(const k of ['pointerdown','keydown'])window.addEventListener(k,resume,opts);
+  function play(name){
+    stopOutput();elapsed=wait=0;wanted=name;
+    if(name&&enabled){warm(name);start()}
+  }
+  return {
+    warm,play,
+    tick(dt){
+      if(!wanted||dead)return elapsed;
+      wait+=dt;
+      if(enabled&&!source&&!player)start();
+      // Give a cold connection a short head start. Never block a silent playthrough.
+      if(enabled&&!source&&!player&&wait<1.2)return elapsed;
+      let next=elapsed+dt;
+      if(!loop()&&enabled){
+        const pos=source&&source.context.state==='running'?source.context.currentTime-started:
+          player&&!player.paused&&player.readyState>=2?player.currentTime:null;
+        if(pos!==null&&pos>elapsed+.00005)next=pos;
+        if(player?.ended)next=flowerDuration;
+      }
+      elapsed=Math.max(elapsed,next);
+      return elapsed;
+    },
+    setSound(on){
+      enabled=on;
+      if(!on)stopOutput();
+      else if(wanted){warm(wanted);resume()}
+    },
+    destroy(){dead=true;abort.abort();stopOutput();cache.clear()}
+  };
+}

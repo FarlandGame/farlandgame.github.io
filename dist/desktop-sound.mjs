@@ -69,13 +69,6 @@ export function makeScore(context, enabled, reduced) {
         bell([392,440,493.88,587.33,659.26,783.99][value-1],0,.089,.14*(value-3));
         break;
       case 'wrong': voice(274,192,.28,.101,0,'triangle'); break;
-      case 'bloom':
-        voice(890,211,.58,.12,0,'noise',.26);
-        voice(46,73,5.5,.12,.3,'sine',.9);
-        [293.66,440,554.37,659.26,587.33,440,880,1108.73,987.77,659.26,880,1174.66,1318.51,1760]
-          .forEach((n,i)=>bell(n,.35+[0,.43,1.1,1.36,1.98,2.48,2.98,3.45,4.2,4.75,5.18,5.65,6.08,6.63][i],.105-i*.003,.48*Math.sin(i*3.92)));
-        [146.83,220,293.66].forEach((n,i)=>voice(n,n,4.4,.065,3+i*.31,'triangle',.95));
-        break;
       case 'fault':
         voice(4200,220,.29,.24,0,'noise');
         voice(131,26,.82,.27);
@@ -102,17 +95,6 @@ export function makeScore(context, enabled, reduced) {
         voice(480,150,1.4,.19,0,'noise',.12);
         voice(778,1213,2.39,.024,0,'sine',1.9);
         break;
-      case 'break':
-        voice(165,32,1.47,.41);
-        voice(1900,220,.79,reduced?.08:.37,0,'noise');
-        if (reduced) break;
-        // Three detuned, falling voices, coupled to the hand hitting the glass.
-        for (let i=0; i<3; ++i) {
-          voice(250+i*11,40+i*9,1.42,.101,i*.045,'sawtooth',.035,.37*(i-1));
-          voice(1620+i*235,350,.83,.22,i*.068,'noise',.074,.56*(1-i));
-          voice(655+i*19,118,1.06,.052,i*.16,'triangle',.018,.2*(1-i));
-        }
-        voice(108,31,.91,.28,.42);
     }
   }
   function setSound(on) {

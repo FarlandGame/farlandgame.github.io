@@ -29,7 +29,7 @@ export function* prepare(desktop=false){
  cabin.warmInside();yield;
  return {mount:options=>play(options,{hero,cabin,water,woods,nav})}
 }
-function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,water,woods,nav}){
+function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop},{hero,cabin,water,woods,nav}){
  const ui=document.createElement('div'),labels=lines[lang]||lines.en;
  ui.className='grove-ui';ui.dataset.room='woods';
  ui.innerHTML=`<div class="grove-mission"><button type="button" data-grove-guide>
@@ -54,7 +54,7 @@ function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,wat
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=16.0').catch(err=>{
+  computerModule=import('./desktop.mjs?v=17.0').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -63,9 +63,9 @@ function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,wat
   warmComputer();boot=Infinity;
   computerModule.then(module=>{
    if(!module||!computer||station||scope.signal.aborted)return;
-   station=module.makeDesktop({screen,sound,reduced,context,onExit,back,memory,cabin,lang,
+   station=module.makeDesktop({screen,sound,reduced,context,onExit,onThemes,shortcut,back,memory,cabin,lang,
     mute:()=>screen.querySelector('[data-violet-mute]').click()});
-   startup.hidden=true;used=true;ui.inert=true;navBar.hidden=true;audio.enable(false)
+   shortcut=null;startup.hidden=true;used=true;ui.inert=true;navBar.hidden=true;audio.enable(false)
   }).catch(err=>{
    console.error('Cabin computer',err);retry.hidden=false;computerModule=null
   })

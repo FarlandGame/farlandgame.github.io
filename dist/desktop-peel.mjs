@@ -313,10 +313,10 @@ export function makePeel(canvas) {
   let code,face,shadow
   return (seconds,reducedMotion=false)=>{
     const w=canvas.width,h=canvas.height, d=min(h*1.07,w*1.14)
-    const t=max(0,seconds), z=reducedMotion?0:ease(5.70,6.05,t)
+    const t=max(0,seconds), tear=reducedMotion?0:ease(5.34,7.13,t)
     const pull=reducedMotion?0:ease(4.52,5.36,t)
-    const fury=reducedMotion?0:.56*pull+.44*z
-    const fade=ease(reducedMotion?5.8:6.86,7.38,t)
+    const fury=reducedMotion?0:.47*pull+.13*tear
+    const fade=ease(reducedMotion?5.8:6.76,7.38,t)
     const clock=reducedMotion?min(3.6,t*.55):t
     c.clearRect(0,0,w,h)
     if(t>=7.38){ box(c,'black',0,0,w,h); return }
@@ -328,50 +328,54 @@ export function makePeel(canvas) {
     }
     const amount=reducedMotion ? .88*ease(0,4.9,t) :
       .062*ease(0,.28,t)+.388*ease(.19,1.84,t)+.378*ease(1.66,3.86,t)
-      +.102*ease(3.46,4.82,t)-.085*ease(5.18,5.66,t)+.6*z
+      +.102*ease(3.46,4.82,t)-.105*ease(5.1,5.57,t)+.16*tear
     const head=ease(3.08,3.92,t)
-    const wobble=fury*(sin(t*58)+cos(t*92))
+    const wobble=fury*(sin(t*18)+cos(t*27))
     const scale=amount+.011*pull*sin(t*15)
     const near=reducedMotion?0:ease(4.1,5.58,t)
-    const cx=mix(w-d*(.165+.054*near),w*.5,z)+d*.012*wobble
-    const cy=mix(d*(.164+.056*near),h*(.406-.067*ease(6.05,6.6,t)),z)+d*.01*wobble
-    const radius=mix(d*(.113+.058*head+.066*near),min(w*.70,h*.88)*(1+.08*sin(16*t)),z)
-    const angle=mix(-.31+.09*sin(clock*3),.13*sin(19*t)+.03*wobble,z)
-    if(z<1 && amount>.001) {
+    // The trapped figure stays behind the desktop. Its fingers hook the
+    // corner and pull the entire folded sheet back towards the aperture.
+    const cx=w-d*(.165+.054*near-.075*tear)+d*.008*wobble
+    const cy=d*(.164+.056*near-.055*tear)+d*.009*wobble
+    const radius=d*(.113+.058*head+.039*near-.046*tear)
+    const angle=-.31+.09*sin(clock*3)+tear*.17
+    if(amount>.001) {
       c.save()
       c.globalAlpha=sat((t-2.84)*.31)*.45
       box(c,'#120013',0,0,w,h)
+      if(tear>0){
+        c.globalAlpha=tear
+        box(c,'#040009',0,0,w,h)
+        c.globalAlpha*=.82
+        c.drawImage(code,w*.04*(tear-1),0,w,h)
+        c.globalAlpha=1
+        const r=seed(4)
+        for(let i=0;i<180;i++){
+          const u=(r()+tear)%1
+          const x=mix(r()*w,w*.94,u),y=mix(r()*h,h*.08,u)
+          c.fillStyle=i%5?'#ff7758a6':'#ffd9b8'
+          c.font='bold '+floor(6+r()*9)+'px monospace'
+          c.fillText(i%2?'1':'0',x,y)
+        }
+      }
       c.restore()
       c.save()
       c.translate(w-d,0); c.scale(d/1000,d/1000)
-      c.drawImage(shadow,1000-1280*scale,0,1280*scale,1280*scale)
+      if(!tear)c.drawImage(shadow,1000-1280*scale,0,1280*scale,1280*scale)
       under(c,code,clock,fury,scale)
       c.save()
-      if(head>0 && z===0) {
+      if(head>0) {
         c.globalAlpha=head
         stare(c,face,1000+(cx-w)*1000/d,cy*1000/d,radius*1000/d,angle,clock,fury)
       }
       c.restore()
-      c.translate(1000-1000*scale,0); c.scale(scale,scale)
+      const size=scale*(1-.975*tear)
+      c.translate(1000-1000*size-94*tear,78*tear)
+      c.rotate(.16*tear)
+      c.scale(size,size)
+      if(tear)c.globalAlpha=1-tear**6
       paper(c,clock,pull,scale)
       feelers(c,clock,pull)
-      c.restore()
-    }
-    if(z>0) {
-      c.save()
-      c.globalAlpha=ease(0,.66,z)
-      box(c,'#030002',0,0,w,h)
-      c.globalAlpha*=.59
-      c.drawImage(code,0,0,w,h)
-      c.restore()
-      stare(c,face,cx,cy,radius,angle,clock,fury)
-      const r=seed(floor(t*27))
-      c.save();c.globalAlpha=z
-      for(let j=0;j<43;j++){
-        const y=h*r(),x=w*r()
-        box(c,j%3===0?'#ff122440':'#0000006a',x,y,w*.29*r(),1+r()**5*13)
-      }
-      glow(c,cx,cy,w*.78,h,'#fa0b0b24')
       c.restore()
     }
     if(fade>0) {

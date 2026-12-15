@@ -115,7 +115,7 @@ function cancelSelection(){
  themeTitle.removeAttribute?.('aria-busy');
 }
 
-function chooseTheme(i){
+function chooseTheme(i,shortcut){
   if(!themeStarted||!finished||!themeIds[i]||overlayFlow||redFlow?.blocksScene())return;
   if(i===0&&redFlow?.active())return;
   cancelSelection();
@@ -127,12 +127,12 @@ function chooseTheme(i){
     const ticket=selection;
     themeTitle.setAttribute('aria-busy','true');
     waiting.then(()=>{
-      if(!closed&&ticket===selection&&chosenTheme===i)chooseTheme(i);
+      if(!closed&&ticket===selection&&chosenTheme===i)chooseTheme(i,shortcut);
     },()=>{if(!closed&&ticket===selection)showThemeLoadError()});
     return;
   }
   const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,violet:window.createFarlandVioletMode,black:window.createFarlandBlackMode};
-  const common={root,lang,reduced,sound:wanted,onExit:exit,onBack:returnToThemes};
+  const common={root,lang,reduced,shortcut,sound:wanted,onExit:exit,onBack:returnToThemes};
   try{
     if(Object.hasOwn(factory,id)){
       if(typeof factory[id]!=='function')throw new Error('Missing theme script');
@@ -777,9 +777,9 @@ function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!fini
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
-const inGrove=introRoute==='grove'||introRoute==='desktop';
+const inGrove=['grove','desktop','flower','ride','meadow'].includes(introRoute);
 const themesOnly=introRoute==='themes'||inGrove;
-if(themesOnly){settle();if(inGrove)chooseTheme(2)}
+if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute)}
 else play();
 root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.

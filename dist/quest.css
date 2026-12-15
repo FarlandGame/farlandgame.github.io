@@ -1,0 +1,83 @@
+/* Keep the world in the scene buffer and the controls at device resolution. */
+.crossing{
+  --gilt:#f1d6a6;--foot:max(env(safe-area-inset-bottom),clamp(15px,4.9vh,56px));
+  position:absolute;inset:0;overflow:hidden;outline:none;background:#03000b;color:#fff6df;
+  font:500 clamp(15px,1.14vw,19px)/1.55 Georgia,serif;isolation:isolate;user-select:none;
+  text-align:center;-webkit-user-select:none
+}
+.crossing:lang(fa){font-family:Vazirmatn,Tahoma,sans-serif}
+#farland-opening-v4 .crossing .q-view{touch-action:none}
+.crossing:is([data-stage="mount"],[data-stage="jump"]) .q-view{cursor:pointer}
+.crossing:is([data-stage="ride"],[data-stage="meadow"]) .q-view{cursor:grab}
+.crossing .q-view:active{cursor:grabbing}
+.crossing .q-tools{position:absolute;inset:var(--top) var(--edge) auto;display:flex;direction:ltr;justify-content:space-between;pointer-events:none}
+.crossing .q-tools button{width:42px;height:42px;color:#fff1d5;display:grid;place-items:center;background:#110d1fc9;border:1px solid #ffdfaf70;border-radius:50%;pointer-events:auto;box-shadow:0 2px 13px #02000536}
+.crossing .q-tools button:hover{background:#34263c}
+.crossing .q-tools svg{height:22px;width:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.crossing [aria-pressed=true] .q-off,.crossing [aria-pressed=false] .q-on{display:none}
+.crossing .q-controls{
+  position:absolute;inset:auto 0 0;padding:7vh var(--edge) var(--foot);
+  background:linear-gradient(transparent,#0c071652 39%,#070510b5);
+  display:flex;flex-flow:column nowrap;align-items:center;gap:8px;pointer-events:none
+}
+.crossing .q-tip{font-size:clamp(12px,.92vw,16px);color:#fff8f1;text-shadow:0 1px 4px #000,0 0 8px #000}
+.crossing[data-auto="1"] .q-tip{visibility:hidden}
+.crossing .q-command,.crossing .q-dialog button{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:13px;
+  min-width:132px;max-width:100%;min-height:46px;padding:9px 28px;pointer-events:auto;
+  color:#ffeecf;background:linear-gradient(90deg,#1c1125f0,#211525ed,#1c1125f0);
+  border-block:1px solid #e8c796;box-shadow:inset 0 0 0 3px #170d1d,inset 0 0 0 4px #ebc28740,0 4px 22px #05020f80;
+  text-shadow:0 1px 3px #000;transition:color .2s,box-shadow .22s
+}
+.crossing .q-command i,.crossing .q-command::before,.crossing .q-command::after{
+  display:block;width:8px;height:8px;transform:rotate(45deg);box-sizing:border-box;border:1px solid #e9c897
+}
+.crossing .q-command::before,.crossing .q-command::after{content:"";position:absolute;background:#28142b;left:-4px}
+.crossing .q-command::after{left:auto;right:-4px}
+.crossing .q-command i{background:#e8c78c;outline:1px solid #dfbd837d;outline-offset:3px;box-shadow:0 0 14px #efab47}
+.crossing[data-auto="1"] .q-command i{transform:none;outline:0;width:9px;height:12px;border-width:0 3px;background:none;box-shadow:none}
+.crossing .q-command:is(:hover,:focus-visible),.crossing .q-dialog button:is(:hover,:focus-visible){
+ color:white;box-shadow:inset 0 0 0 3px #201022,inset 0 0 0 4px #ffdfa6a6,inset 0 0 32px #824983a8,0 0 23px #ecb26448
+}
+.crossing [data-q="mark"]{
+ position:absolute;transform:translate(-50%,-109%);font:600 clamp(12px,1vw,16px)/1.5 ui-monospace,Consolas,monospace;
+ background:#0d0b16df;border-bottom:1px solid var(--gilt);color:#fff5df;padding:6px 14px;letter-spacing:.022em
+}
+.crossing [data-q="mark"]::after{content:"";position:absolute;top:100%;left:50%;transform:translate(-50%,-45%) rotate(45deg);width:6px;height:6px;background:var(--gilt)}
+.crossing .q-dialog{
+ position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#0e0817dd 23%,#080410f5 71%,#080511);
+ padding:clamp(42px,10vh,120px) var(--edge) var(--foot);box-sizing:border-box;max-height:100%;overflow-y:auto;
+ color:#fff9ec;text-shadow:0 1px 4px #030006;font-size:clamp(17px,1.48vw,26px)
+}
+.crossing .q-who{
+ display:flex;justify-content:center;align-items:center;gap:1em;color:var(--gilt);font-size:.82em;font-weight:600
+}
+.crossing .q-who::after,.crossing .q-who::before{
+ content:"";display:block;height:1px;width:min(19vw,146px);background:linear-gradient(to right,transparent,#f4d69b)
+}
+.crossing .q-who::after{transform:rotate(180deg)}
+.crossing .q-line{max-width:39em;margin:.48em auto .88em;line-height:1.65;color:inherit;font:inherit;text-wrap:balance}
+.crossing .q-dialog button{min-width:112px;font-size:.84em}
+.crossing .q-choices{display:flex;justify-content:center;gap:22px}
+.crossing [data-q="bin"]{
+ position:absolute;left:max(50px,12%);top:17%;transform:translate(-50%,-50%);width:94px;
+ padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;
+ color:white;font:13px/1.35 'Segoe UI',Tahoma,sans-serif;text-shadow:0 1px 4px #000,0 0 2px #000;
+ border:1px solid transparent;border-radius:3px
+}
+.crossing [data-q="bin"]:hover{background:#98ccff38;border-color:#b2e1ff97}
+.crossing [data-q="bin"] svg{width:var(--ico);height:var(--ico);filter:drop-shadow(1px 2px 2px #0235606b)}
+.crossing .q-stick{
+ position:absolute;pointer-events:none;width:84px;height:84px;display:grid;place-items:center;
+ transform:translate(-50%,-50%);border:1px solid #fff2c076;border-radius:50%;background:#16081d59
+}
+.crossing .q-stick i{width:23px;height:23px;border-radius:50%;background:#fff2d5cc}
+@media(max-height:480px){
+ .crossing{--foot:max(8px,env(safe-area-inset-bottom))}
+ .crossing .q-dialog{font-size:15px;padding-top:28px}
+ .crossing .q-controls{padding-top:18px;gap:1px}
+ .crossing .q-command,.crossing .q-dialog button{padding:6px 22px;min-height:39px}
+ .crossing .q-line{margin:.3em auto .5em}
+ .crossing .q-tools button{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){.crossing .q-command,.crossing .q-dialog button{transition:none}}

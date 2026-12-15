@@ -191,7 +191,7 @@ function audioEngine(enabled){
  }catch{}}
  return {cue,unlock,setSound(value){enabled=value;if(value){unlock();if(master)master.gain.setTargetAtTime(.32,ac.currentTime,.025)}else if(master)master.gain.setTargetAtTime(.0001,ac.currentTime,.015)},visibility(){if(ac){if(document.hidden)ac.suspend().catch(()=>{});else if(enabled)unlock()}},destroy(){dead=true;ac?.close().catch(()=>{})}};
 }
-window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
+window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button><button type="button" data-violet-exit></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
  const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return null;
@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=16.1').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=17.0').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -354,7 +354,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=16.0').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=17.0').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
@@ -369,7 +369,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   }
   if(phase==='loading'&&(pcPreview||age>=finaleAPI.LOADING)&&worldReady){
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -930,8 +930,8 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   if(phase==='hold'&&e.target===screen)screen.classList.toggle('violet-tools-visible')
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
- if(['grove','desktop'].includes(refParams.get('intro'))){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(refParams.get('intro')==='desktop');draw();
+ if(shortcut){
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(shortcut!=='grove');draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{restart();preloadTrack()}
  return {destroy,handleEscape:()=>grove?.handleEscape()};

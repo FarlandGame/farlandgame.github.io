@@ -4,8 +4,12 @@ import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel} from './desktop-peel.mjs?v=16';
-import {makeScore} from './desktop-sound.mjs?v=16';
+import {makePeel} from './desktop-peel.mjs?v=17';
+import {makeScore} from './desktop-sound.mjs?v=17';
+
+import {makeMusic,flowerDuration} from './quest-media.mjs?v=17';
+import {makeQuest} from './quest.mjs?v=17';
+import {makeAudio} from './quest-audio.mjs?v=17';
 
 const WORD = 'FLOWER', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const apps = {
@@ -15,23 +19,25 @@ const titles = {...apps,notes:'Read me.txt - Notepad',photo:'Cabin.jpg - Windows
 const symbol = name => '<span class="pc-symbol">'+icon(name)+'</span>';
 const button = (action,label,content,cls='') =>
   `<button type="button" class="${cls}" data-do="${action}" aria-label="${label}" title="${label}">${content}</button>`;
-const shortcut = (name,cls='')=>button('open-'+name,apps[name],symbol(name)+'<span>'+apps[name]+'</span>',cls);
+const desktopIcon = (name,cls='')=>button('open-'+name,apps[name],symbol(name)+'<span>'+apps[name]+'</span>',cls);
 const frameButtons = button('min','Minimize','<i></i>')+button('max','Maximize','<i></i>')+button('close','Close','×');
 const folderButton = ch => button('dir-'+ch,ch,symbol('folder')+'<span>'+ch+'</span>','pc-file');
 const pin = name=>button('pin-'+name,apps[name],symbol(name),'pc-pin');
 const focus = el => el?.focus({preventScroll:true});
 
-export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memory,cabin,lang}) {
+export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,shortcut,mute,memory,cabin,lang}) {
   const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
-  const score=makeScore(context,sound,reduced);
+  const score=makeScore(context,sound,reduced),music=makeMusic(context,sound),fx=makeAudio(context,sound,reduced);
+  let quest=null;
+  if(shortcut!=='ride'&&shortcut!=='meadow')music.warm('flower');
   const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
   root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
   root.innerHTML=`
     <div class="pc-desk">
       <canvas class="pc-sky" aria-hidden="true"></canvas>
-      <div class="pc-icons">${['computer','bin','notes','photo','game'].map(n=>shortcut(n,'pc-icon')).join('')}</div>
-      ${shortcut('folder','pc-icon pc-archive')}
+      <div class="pc-icons">${['computer','bin','notes','photo','game'].map(n=>desktopIcon(n,'pc-icon')).join('')}</div>
+      ${desktopIcon('folder','pc-icon pc-archive')}
       <div class="pc-work">
         <div class="pc-window pc-glass" hidden role="dialog" aria-labelledby="pc-caption">
           <div class="pc-title"><span id="pc-caption"></span><div class="pc-controls">${frameButtons}</div></div>
@@ -39,7 +45,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
         </div>
       </div>
       <div class="pc-menu pc-glass" hidden>
-       <div>${['folder','notes','photo','game','computer','bin'].map(n=>shortcut(n)).join('')}</div>
+       <div>${['folder','notes','photo','game','computer','bin'].map(n=>desktopIcon(n)).join('')}</div>
        <div>${symbol('game')}<strong>Farland_game</strong>
         ${button('cabin',goBack,goBack)}${button('exit',goHome,goHome)}
        </div>
@@ -72,7 +78,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
   let maximized=false;
   const change=name=>{phase=name;root.dataset.scene=name;age=0;prevFrame=-1};
   function volume(on) {
-    sound=on;score.setSound(on);
+    sound=on;score.setSound(on);music.setSound(on);fx.setSound(on);quest?.setSound(on);
     for(const item of root.querySelectorAll('[data-do="mute"]')) {
       item.title=on?'Mute':'Unmute';item.setAttribute('aria-label',item.title);
       item.innerHTML=symbol(on?'sound':'mute');
@@ -138,8 +144,8 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
      </div>
      <div class="pc-body">
        <div class="pc-tree"><strong><i>★</i> Favorites</strong>
-        ${button('show','Desktop',symbol('computer')+'Desktop')}${shortcut('folder')}${shortcut('photo')}
-        <strong>${symbol('computer')} Computer</strong>${shortcut('bin')}
+        ${button('show','Desktop',symbol('computer')+'Desktop')}${desktopIcon('folder')}${desktopIcon('photo')}
+        <strong>${symbol('computer')} Computer</strong>${desktopIcon('bin')}
        </div>
        <div class="pc-files">
          <div class="pc-grid">${[...ABC].map(folderButton).join('')}</div>
@@ -246,7 +252,11 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
     close();alert.hidden=true;change(which);desk.inert=true;
     film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':'Something moves behind the wallpaper');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
-    focus(root);setupFilm();score.play(which);
+    const leave=escapeBar.querySelector('[data-do=exit]');
+    leave.title=leave.textContent=lang==='fa'?'تم‌ها':'Themes';leave.setAttribute('aria-label',leave.title);
+    focus(root);setupFilm();
+    if(which==='bloom'){root.style.background='#000';desk.hidden=true;music.play('flower');music.warm('meadow')}
+    else score.play(which);
   }
   function fault(warning=false){
     if(age-alertTime<.23&&!warning)return;
@@ -256,16 +266,22 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
     alert.hidden=false;score.play('error');focus($('.pc-confirm button'));
     if(!reduced) alert.animate?.([{transform:'translate(-48%,-52%)'},{transform:'translate(-51%,-49%)'},{transform:'translate(-50%,-50%)'}],{duration:156});
   }
+  function enterQuest(initial='fire'){
+    change('quest');frame=null;film.hidden=true;film.width=film.height=1;
+    desk.inert=true;desk.hidden=true;escapeBar.hidden=true;alert.hidden=true;
+    quest=makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes});
+  }
   function escape(){
+    if(quest){quest.escape();return}
     if(!alert.hidden){alert.hidden=true;focus(root)}
-    else if(phase!=='desktop')onExit();
+    else if(phase!=='desktop')onThemes();
     else if(!menu.hidden){launcher(false);focus(cmd('start'))}
     else if(!win.hidden)close();
     else back();
   }
   function command(action) {
     if(action==='mute'){mute();return}
-    if(action==='exit'){onExit();return}
+    if(action==='exit'){if(phase==='desktop')onExit();else onThemes();return}
     if(action==='ok'){alert.hidden=true;focus(root);return}
     if(phase==='fault'){fault(age>2.55);return}
     if(phase!=='desktop')return;
@@ -328,8 +344,9 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
 
   function step(dt,w,h){
     if(dead)return;
+    if(quest){quest.step(dt,w,h);return}
     if(width!==w||height!==h)resize(w,h);
-    const last=age;age+=dt;
+    const last=age;age=phase==='bloom'?music.tick(dt):age+dt;
     if(phase==='desktop'){
       if(age>=nextTime){nextTime=age+1;clock()}
       if(game&&!win.hidden&&menu.hidden)game.step(dt);
@@ -343,22 +360,41 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memor
     }
     if(age-lastInput>1.3)escapeBar.classList.remove('pc-visible');
     const n=Math.floor(age*30);
-    if(n!==prevFrame){frame(age,reduced);prevFrame=n}
+    if(n!==prevFrame){
+      if(phase==='bloom'){
+        frame(Math.min(8.49,age*8.5/flowerDuration),reduced);
+        if(age>flowerDuration-.72)film.style.opacity=String(Math.max(0,(flowerDuration-age)/.72));
+      }else{
+        frame(age,reduced);
+        if(!reduced&&age>5.34){
+          const t=Math.min(1,(age-5.34)/1.79),u=t*t*(3-2*t);
+          desk.style.transformOrigin='93% 9%';
+          desk.style.transform='rotate('+u*11+'deg) skewY('+u*7+'deg) scale('+(1-.97*u)+')';
+        }
+      }
+      prevFrame=n;
+    }
     if(phase==='bloom'){
-      if(age>=8.5){
+      if(age>=flowerDuration){
+        music.play('');film.style.opacity='';desk.hidden=false;
         change('fault');film.hidden=true;escapeBar.hidden=true;frame=null;
         desk.inert=false;focus(root);clock();score.play('fault');
         if (!reduced) desk.animate?.([{filter:'brightness(.3)',transform:'scaleY(.01)'},{transform:'scaleY(1.02)',filter:'brightness(1.3)'},{transform:'none',filter:'none'}],{duration:240});
       }
     }else if(phase==='peel'){
       if(last<3.5&&age>=3.5)score.play('eyes');
-      if(last<5.7&&age>=5.7)score.play('break');
-      if(age>=7.5)onExit();
+      if(last<5.34&&age>=5.34)fx.play('tear');
+      if(age>=7.5)enterQuest();
     }
   }
   change('desktop');resize(screen.clientWidth,screen.clientHeight);
-  screen.append(root);volume(sound);clock();focus(root);score.play('start');
+  screen.append(root);volume(sound);clock();focus(root);
+  if(shortcut==='ride'||shortcut==='meadow')enterQuest(shortcut==='ride'?'mount':'meadow');
+  else{
+    score.play('start');
+    if(shortcut==='flower'){memory.path=WORD;open('folder')}
+  }
   return {step,escape,setSound:volume,destroy(){
-    dead=true;scope.abort();game?.destroy();score.destroy();frame=null;root.remove();
+    dead=true;scope.abort();game?.destroy();quest?.destroy();music.destroy();fx.destroy();score.destroy();frame=null;root.remove();
   }};
 }
