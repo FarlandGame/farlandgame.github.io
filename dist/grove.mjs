@@ -1,0 +1,359 @@
+// Violet, Chapter II · The Glasswood
+import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs';
+import {makeHero} from './grove-hero.mjs';
+import {makeCabin} from './grove-cabin.mjs';
+import {makeWater} from './grove-water.mjs';
+import {makeSound} from './grove-sound.mjs';
+import {makeNavigation} from './grove-path.mjs';
+const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
+const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,u)=>a+(b-a)*u;
+const ease=x=>(x=clamp(x),x*x*(3-2*x));
+const lines={
+ fa:['فانوس‌ها رو تا کلبه دنبال کن','کامپیوتر رو پیدا کن','ورود به کلبه','روشن کردن کامپیوتر','خروج از کلبه','حرکت','دویدن','یا روی زمین بزن','برای حرکت لمس کن یا بکش','دنبال کردن نور','اتصال برقرار شد','ورود به سایت','بازگشت به کلبه','توقف','کامپیوتر رو باز کن'],
+ en:['Follow the lanterns to the cabin','Find the computer','Enter the cabin','Power on','Leave the cabin','Move','Run','or click to walk','Tap or drag to move','Follow the light','Connection established','Enter site','Back to cabin','Stop','Use computer'],
+ ru:['Иди за огнями к домику','Найди компьютер','Войти в домик','Включить компьютер','Выйти из домика','Идти','Бежать','или щёлкни на земле','Коснись или проведи для движения','Идти за огнями','Связь установлена','На сайт','В домик','Стоп','К компьютеру'],
+ ja:['ランタンの光をたどって小屋へ','パソコンを探そう','小屋に入る','電源を入れる','外に出る','移動','走る','クリックで移動','タップまたはドラッグで移動','光をたどる','接続完了','サイトへ','小屋に戻る','止まる','パソコンを使う'],
+ es:['Sigue las luces hasta la cabaña','Encuentra el ordenador','Entrar','Encender','Salir','Mover','Correr','o haz clic para andar','Toca o arrastra para andar','Seguir la luz','Conectado','Ir al sitio','Volver','Parar','Usar el ordenador'],
+ ko:['등불을 따라 오두막으로 가세요','컴퓨터 찾기','들어가기','전원 켜기','나가기','이동','달리기','또는 클릭','탭하거나 드래그해 이동','빛 따라가기','연결됨','사이트로','돌아가기','정지','컴퓨터 사용'],
+ zh:['沿着灯光找到小屋','找到电脑','进入小屋','开机','离开小屋','移动','奔跑','或点击地面','轻触或拖动移动','跟随灯光','连接成功','进入网站','返回小屋','停止','使用电脑']
+};
+export function* prepare(){
+ const hero=makeHero(),cabin=makeCabin();yield;
+ const water=makeWater();yield;
+ const woods=makeForest(water),nav=makeNavigation(woods);yield;
+ while(!woods.prepare())yield;
+ cabin.warmOutside();yield;
+ cabin.warmInside();yield;
+ return {mount:options=>play(options,{hero,cabin,water,woods,nav})}
+}
+function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods,nav}){
+ const ui=document.createElement('div'),labels=lines[lang]||lines.en;
+ ui.className='grove-ui';ui.dataset.room='woods';
+ ui.innerHTML=`<div class="grove-mission"><button type="button" data-grove-guide>
+ <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 33 20 20 37 7 20Z M2 20h6m24 0h6M20 0v6m0 28v6"/><path fill="currentColor" d="m20 11 5 9-5 9-5-9Z"/></svg>
+ <span data-grove-goal></span></button></div>
+ <div class="grove-help"><span class="grove-keys"><kbd dir="ltr">W A S D</kbd> ${labels[5]} <i>·</i> <kbd dir="ltr">Shift</kbd> ${labels[6]} <i>·</i> ${labels[7]}</span><span class="grove-touch">${labels[8]}</span></div>
+ <button type="button" data-grove-action hidden><kbd>E</kbd><span data-grove-verb></span></button>
+ <div class="grove-stick" hidden><i></i></div>
+ <div class="grove-terminal" hidden>
+  <div class="grove-crt">
+   <div class="grove-glass"><div class="grove-boot" dir="ltr"><small>FARLAND OS &nbsp; / &nbsp; 03</small><span>MEMORY CHECK &nbsp; · &nbsp; OK</span><span>VIOLET &gt; CONNECT<span class="grove-caret">_</span></span></div>
+   <div class="grove-connected"><svg viewBox="0 0 90 78" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M45 3 77 21V57L45 75 13 57V21ZM13 21 45 39 77 21M45 39V75M24 27 56 9M35 33 67 15M24 27V63M35 33V69M45 51 77 33M45 63 77 45"/></svg>
+   <b dir="ltr">FARLAND_GAME</b><span role="status">${labels[10]}</span>
+   <div class="grove-actions"><button type="button" data-grove-resume>${labels[11]}</button><button type="button" data-grove-return>${labels[12]}</button></div></div></div>
+   <div class="grove-base" dir="ltr">V I O L E T &nbsp; // &nbsp; 03 <i></i></div>
+  </div></div>`;
+ screen.append(ui);
+ const $=s=>ui.querySelector(s),verb=$('[data-grove-verb]'),action=$('[data-grove-action]'),guide=$('[data-grove-guide]'),goal=$('[data-grove-goal]'),terminal=$('.grove-terminal'),stick=$('.grove-stick'),thumb=$('.grove-stick i'),resume=$('[data-grove-resume]');
+ const audio=makeSound(context),scope=new AbortController(),opts={signal:scope.signal};
+ const p={x:0,y:0,angle:1.1,stride:0,speed:0},cam={x:-10,y:-21,k:1},keys=new Set();
+ let age=0,t=0,wake=0,inside=false,computer=false,boot=0,used=false,intent='',busy=null,zoom=1;
+ let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
+ let width=screen.clientWidth,height=screen.clientHeight;
+ const distance=(x,y)=>hypot(p.x-x,p.y-y);
+ function nearby(){
+  if(!inside)return abs(p.x-440)<103&&p.y< -1640?2:0;
+  if(distance(125,-73)<137)return used?14:3;
+  if(abs(p.x)<95&&p.y>135)return 4;
+  return 0
+ }
+ function cancel(){
+  walking=[];intent='';follow=false;pointer=null;stick.hidden=true
+ }
+ function reset(){cancel();keys.clear()}
+ function warp(where){
+  inside=where==='cabin';ui.dataset.room=where;zoom=1;
+  p.x=inside?0:440;p.y=inside?103:-1622;p.angle=inside?PI:0;p.speed=0;
+  door=inside?0:1;camera(1,width,height,true)
+ }
+ function interact(){
+  if(busy||computer||wake<1)return;
+  const n=nearby();if(!n)return;
+  reset();p.speed=0;
+  if(n===2||n===4){
+   busy={age:0,to:n===2?'cabin':'woods',swapped:false};audio.cue(n===2?'door':'leave');
+   p.angle=n===2?PI:0
+  }else{
+   p.angle=PI;computer=true;boot=0;audio.cue('boot');ui.dataset.room='terminal';
+   terminal.hidden=false;terminal.classList.remove('online');resume.disabled=true;
+  }
+  display()
+ }
+ function back(){
+  if(!computer)return;
+  reset();terminal.hidden=true;computer=false;ui.dataset.room='cabin';display();action.focus({preventScroll:true})
+ }
+ function guideWalk(){
+  if(busy||computer||wake<1)return;
+  if(follow){cancel();display();return}
+  if(nearby()&&nearby()!==4){interact();return}
+  reset();follow=true;
+  if(inside)walking=nav.walk(p.x,p.y,125,-65,true);
+  else{
+   const [d,n]=nearest(p.x,p.y),next=min(trail.length-1,Math.ceil(n+(d<60?.24:0)));
+   walking=nav.walk(p.x,p.y,...trail[next],false);
+   walking.push(...trail.slice(next+1))
+  }
+  display()
+ }
+ function display(){
+  const n=busy||computer||wake<1?0:nearby();
+  if(verbIndex!==n){
+   verbIndex=n;action.hidden=!n;if(n)verb.textContent=labels[n]
+  }
+  const label=labels[follow?13:inside?1:0];
+  if(goal.textContent!==label){
+   goal.textContent=label;guide.title=labels[follow?13:9];guide.setAttribute('aria-label',label)
+  }
+  const focus=n?'action':moveTime>2?'moving':'help',visible=wake>=1&&!computer&&!busy?'yes':'no';
+  if(ui.dataset.focus!==focus)ui.dataset.focus=focus;
+  if(ui.dataset.visible!==visible)ui.dataset.visible=visible
+ }
+ function destination(a,b){
+  cancel();
+  if(!inside&&abs(a-hut[0])<260&&b>hut[1]-389&&b<hut[1]+36){a=440;b=-1747;intent='enter'}
+  if(inside&&a>0&&a<246&&b< -98&&b> -287){a=125;b=-65;intent='pc'}
+  if(inside&&abs(a)<103&&b>150){a=0;b=171;intent='exit'}
+  if(!inside&&woods.depth(a,b)>=0&&!reduced)water.ripple(a-lake[0],b-lake[1],false);
+  walking=nav.walk(p.x,p.y,clamp(a,-1100,1290),clamp(b,-1980,440),inside)
+ }
+ const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+ window.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const k=e.code;
+  if(k==='KeyE'||((k==='Enter'||k==='Space')&&!e.target?.closest?.('button'))){
+   e.preventDefault();if(!e.repeat){if(computer){if(!resume.disabled)back()}else interact()}return
+  }
+  if(computer||busy)return;
+  if(moves.includes(k)||k==='ShiftLeft'||k==='ShiftRight'){
+   e.preventDefault();if(moves.includes(k))cancel();keys.add(k)
+  }
+ },opts);
+ window.addEventListener('keyup',e=>keys.delete(e.code),opts);
+ window.addEventListener('blur',reset,opts);document.addEventListener('visibilitychange',reset,opts);
+ ui.addEventListener('pointerdown',e=>{
+  if(e.target.closest?.('button')||e.button>0||busy||computer||wake<1||pointer)return;
+  e.preventDefault();cancel();ui.setPointerCapture(e.pointerId);
+  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
+  stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px'
+ },opts);
+ ui.addEventListener('pointermove',e=>{
+  if(pointer?.id!==e.pointerId)return;
+  const q=pointer,x=e.clientX-q.x,y=e.clientY-q.y,m=hypot(x,y);
+  if(!q.drag&&m<9)return;
+  q.drag=true;stick.hidden=false;q.dx=x/max(39,m);q.dy=y/max(39,m);
+  thumb.style.transform='translate('+q.dx*29+'px,'+q.dy*29+'px)'
+ },opts);
+ ui.addEventListener('pointerup',e=>{
+  if(pointer?.id!==e.pointerId)return;
+  const tap=!pointer.drag;stick.hidden=true;pointer=null;
+  if(tap)destination(cam.x+(e.clientX-width/2)/cam.k,cam.y+(e.clientY-height/2)/cam.k)
+ },opts);
+ for(const event of ['pointercancel','lostpointercapture'])ui.addEventListener(event,e=>{if(pointer?.id===e.pointerId)cancel()},opts);
+ ui.addEventListener('wheel',e=>{
+  if(computer||busy||wake<1)return;e.preventDefault();
+  zoom=clamp(zoom*exp(-clamp(e.deltaY,-220,220)*.001),.77,2.2)
+ },{...opts,passive:false});
+ action.addEventListener('click',interact,opts);guide.addEventListener('click',guideWalk,opts);
+ resume.addEventListener('click',onExit,opts);$('[data-grove-return]').addEventListener('click',back,opts);
+ const down=(a,b)=>Number(keys.has(a)||keys.has(b));
+ function move(dt){
+  let dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),dy=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
+  const wet=!inside&&woods.depth(p.x,p.y)>=0;
+  let run=down('ShiftLeft','ShiftRight')?1.62:1,amount=1,limit=1e5;
+  if(pointer?.drag){dx=pointer.dx;dy=pointer.dy;amount=min(1,hypot(dx,dy)*1.65);if(hypot(dx,dy)>.95)run=1.35}
+  if(walking.length){
+   const [a,b]=walking[0];dx=a-p.x;dy=(b-p.y)/.85;limit=hypot(dx,dy)
+  }
+  const len=hypot(dx,dy),s=min(limit,196*dt*run*amount*(inside?.78:wet?.7:1));
+  let moved=0;
+  if(len>.025&&s>0){
+   p.angle+=atan2(sin(atan2(dx,dy)-p.angle),cos(atan2(dx,dy)-p.angle))*min(1,dt*17);
+   const n=Math.ceil(s/5),mx=dx/len*s/n,my=dy/len*s*.85/n;
+   for(let j=0;j<n;j++){
+    const x=p.x,y=p.y;
+    if(nav.pass(x+mx,y+my,inside)){p.x+=mx;p.y+=my}
+    else if(nav.pass(x+mx,y,inside))p.x+=mx;
+    else if(nav.pass(x,y+my,inside))p.y+=my;
+    moved+=hypot(p.x-x,(p.y-y)/.85)
+   }
+  }
+  if(walking.length){
+   if(distance(...walking[0])<2.5)walking.shift();
+   else if(moved<.02&&dt>.001)cancel();
+   if(!walking.length){
+    follow=false;
+    if(intent){const target=intent;intent='';if(nearby()&&(target!=='exit'||nearby()===4))interact()}
+   }
+  }
+  if(moved>.01){
+   p.stride+=moved*.084;moveTime+=dt;
+   if(p.stride-lastStep>PI){
+    lastStep=p.stride;audio.cue(inside?'wood':wet?'splash':'step');
+    if(wet&&!reduced)water.ripple(p.x-lake[0],p.y-lake[1],true)
+   }
+  }
+  p.speed=lerp(p.speed,moved>.01?min(1,.76*run*amount):0,min(1,dt*15));if(p.speed<.001)p.speed=0
+ }
+ function camera(dt,w,h,snap=false){
+  width=w;height=h;const start=ease((age-1.22)/3.35),portrait=w<h;
+  // The first wide shot contains the entire moon and the shore, even in portrait.
+  const shore=ease(1-distance(0,0)/430),normal=max(w/1800,h/940,min(w/1120,h/750));
+  const base=clamp(lerp(normal,h/965,shore),max(w/2200,.42),2.6);
+  let k=base*zoom,x=p.x+clamp(295-w/(2*k),0,w/(4*k))*shore,y=p.y-min(215,h/k*.218);
+  if(inside){
+   k=(portrait?min(h/780,w/355):min(h/752,w/943))*clamp(zoom,.9,1.55);
+   x=clamp(p.x*.75+(portrait?42:0),-max(0,440-w/(2*k)),max(0,440-w/(2*k)));
+   y=-80+clamp((p.y+70)*.43,-max(0,328-h/(2*k)),max(0,328-h/(2*k)))
+  }else if(!reduced){
+   k=lerp(min(w/228,h/165),k,start);x=lerp(-10,x,start);y=lerp(-19-wake*26,p.y-min(215,h/k*.218),start)
+  }
+  if(!inside&&p.y< -1480)y=min(y,p.y-min(135,h/k*.21));
+  const follow=snap||reduced?1:1-exp(-dt*7.6);
+  cam.k=lerp(cam.k,k,follow);cam.x=lerp(cam.x,x,follow);cam.y=lerp(cam.y,y,follow);
+  if(!inside)cam.y=max(cam.y,p.y-.316*h/cam.k)
+ }
+ function step(dt,w,h){
+  dt=min(dt,.1);age+=dt;t+=dt;const was=wake;
+  wake=reduced?1:ease((age-.76)/2.73);
+  if(was<1){p.angle=1.1*(1-ease((wake-.54)/.46));if(wake===1)display()}
+  if(!played&&age>.51){played=true;audio.cue('wake')}
+  if(busy){
+   busy.age+=dt;
+   if(!busy.swapped&&busy.age>.47){busy.swapped=true;warp(busy.to)}
+   if(busy.age>.95)busy=null
+  }else if(computer){
+   const previous=boot;boot+=dt;
+   if(previous<1.32&&boot>=1.32){
+    audio.cue('ready');used=true;terminal.classList.add('online');resume.disabled=false;resume.focus({preventScroll:true})
+   }
+  }else if(wake===1)move(dt);
+  camera(dt,w,h);
+  const near=inside?distance(125,-60):distance(440,-1750);
+  door=lerp(door,busy&&!inside?1:0,min(1,dt*9));
+  audio.update(t,inside,inside?0:clamp(1.28-hypot((p.x-lake[0])/710,(p.y-lake[1])/365)*.93),clamp(1-near/440));
+  display()
+ }
+ function drawPlayer(c,clock){
+  const d=inside?-1:woods.depth(p.x,p.y),wet=d>=0,sink=wet?6+min(28,d*54):0;
+  c.save();c.translate(p.x,p.y);
+  if(wet){
+   c.save();c.scale(1,-.59);c.globalAlpha=.27;
+   hero(c,clock,p.angle,p.stride,p.speed,wake);c.restore()
+  }else{
+   light(c,0,-2,lerp(98,55,wake),'#020316f5',.34);
+   c.fillStyle='#07041ace';c.beginPath();c.ellipse(-7*(1-wake),-1,lerp(59,22,wake),8,0,0,TAU);c.fill()
+  }
+  const glow=93+5*sin(clock*2.7);
+  light(c,0,-42*wake,glow,inside?'#ad50fc57':'#9b48ff71');
+  c.save();if(wet){c.beginPath();c.rect(-110,-161,220,162);c.clip()}
+  c.translate(0,sink);hero(c,clock,p.angle,p.stride,p.speed,wake);c.restore();
+  if(wet){
+   c.strokeStyle='#d6dcff99';c.lineWidth=1.1;c.beginPath();c.ellipse(0,-1,24+sin(clock*4),6,0,0,PI);c.stroke()
+  }
+  if(!reduced){
+   c.font='bold 9px monospace';c.fillStyle='#e7c3ff';
+   for(let i=0;i<24;i++){
+    const u=(i*.137+clock*.46)%1,r=i*13.42+u,a=24+15*sin(i),x=cos(r)*a,y=sin(r)*8;
+    c.globalAlpha=.95*sin(PI*u);
+    c.fillText(i%2?'1':'0',x-p.speed*48*sin(p.angle)*u,y-u*55-p.speed*31*cos(p.angle)*u)
+   }
+  }
+  c.restore()
+ }
+ function target(c,x,y,phase,color){
+  c.save();c.translate(x,y+sin(phase*3)*4);light(c,0,0,32,color+'75');
+  c.scale(.75,1);c.rotate(PI/4);c.lineWidth=1.65;c.strokeStyle=color;c.strokeRect(-10,-10,20,20);
+  c.fillStyle=color;c.fillRect(-5,-5,10,10);c.restore()
+ }
+ function trace(c,clock){
+  if(inside){
+   if(!computer){target(c,125,-297,clock,'#bcfff2');if(p.y>40)target(c,0,186,clock,'#dbbdff')}
+   return
+  }
+  const [d,pos]=nearest(p.x,p.y);
+  if(distance(440,-1750)<min(435,height/(2*cam.k))){target(c,440,-1929,clock,'#ffda99');return}
+  const end=point(pos+min(1.5,.85+d/230));
+  c.save();c.fillStyle='#fff8be';c.font='bold 10px monospace';
+  for(let i=0;i<26;i++){
+   const u=(i/26+clock*.29)%1,k=u*PI;
+   const [x,y]=d>148?[lerp(p.x,end[0],u),lerp(p.y,end[1],u)]:point(pos+1.55*u);
+   const xx=x+sin(18*u+clock*2+i)*13,yy=y-24+9*sin(i*23+clock*3)-17*sin(k);
+   c.globalAlpha=sin(k)*.88;
+   light(c,xx,yy,13,'#ffb551bf');c.fillText(i%3?'·':'*',xx-2.9,yy+3)
+  }
+  const u=.45+.32*(.5+.5*sin(clock*1.6)),[a,b]=d>148?[lerp(p.x,end[0],u),lerp(p.y,end[1],u)]:point(pos+u);
+  c.globalAlpha=.9;const y=b-47+8*cos(clock*3.4);
+  light(c,a,y,42,'#ff9f354e');light(c,a,y,16,'#ffcf6ae8');
+  c.fillStyle='#fff9c2';c.beginPath();c.arc(a,y,3.25,0,TAU);c.fill();
+  c.restore()
+ }
+ function weather(c,w,h,clock){
+  // Layered rain follows the camera at different depths. Tiny rings strike the ground.
+  if(!inside&&!reduced){
+   const drops=min(340,84+floor(w*h/4800));
+   c.save();
+   const mod=(n,v)=>(n%v+v)%v;
+   for(let j=0;j<3;j++){
+    c.strokeStyle=['#a1c6ff33','#b1cfff46','#d4e3fa4b'][j];c.lineWidth=.65+j*.21;c.beginPath();
+    const speed=500+225*j;
+    for(let i=j;i<drops;i+=3){
+     const x=mod(i*997.021-cam.x*cam.k-clock*speed*.21,w+40)-20;
+     const y=mod(i*i*10.91-cam.y*cam.k+clock*speed,h+40)-20;
+     c.moveTo(x,y);c.lineTo(x-1.7-j*1.5,y+7+j*6)
+    }
+    c.stroke()
+   }
+   c.restore()
+  }
+  // Lift the shadows in the distance; keep the traveller in the eye of the vignette.
+  const vignette=c.createRadialGradient(w*.5,h*.54,min(w,h)*.26,w*.5,h*.55,hypot(w,h)*.59);
+  vignette.addColorStop(0,'#02021200');vignette.addColorStop(.7,'#04041630');vignette.addColorStop(1,'#020415ba');
+  c.fillStyle=vignette;c.fillRect(0,0,w,h);
+  const top=c.createLinearGradient(0,0,0,min(h*.26,190));
+  top.addColorStop(0,'#070719c5');top.addColorStop(1,'#0a0a2500');c.fillStyle=top;c.fillRect(0,0,w,h*.26)
+ }
+ let staticFrame=false;
+ function draw(c,w,h){
+  if(width!==w||height!==h){camera(0,w,h,true);staticFrame=false}
+  if(computer&&staticFrame)return;
+  staticFrame=computer&&used;
+  const clock=reduced?0:t;
+  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.direction='ltr';
+  c.fillStyle='#080911';c.fillRect(0,0,w,h);
+  c.save();c.translate(w/2,h/2);c.scale(cam.k,cam.k);c.translate(-cam.x,-cam.y);
+  const X=w/(2*cam.k),Y=h/(2*cam.k);
+  const view={left:cam.x-X,right:cam.x+X,top:cam.y-Y,bottom:cam.y+Y};
+  if(inside){
+   light(c,0,-86,730,'#42284191',.76);cabin.inside(c,clock,used||computer);drawPlayer(c,clock)
+  }else{
+   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door);
+   if(!reduced&&age<4.25){
+    const diss=ease((age-1)/3.25);c.save();c.font='bold 8px monospace';c.fillStyle='#edc7ff';
+    for(let i=0;i<89;i++){
+     const a=i*.933,r=75+36*cos(i*2.43),k=(age*.54+i*.782)%1;
+     c.globalAlpha=sin(k*PI)*(.66-diss*.66)*(abs(cos(a+age*.18))<.5?.48:1);
+     c.fillText(i%2?'1':'0',cos(a+age*.18)*r,sin(a+age*.18)*r*.47-13-k*47)
+    }
+    c.restore()
+   }
+  }
+  if(wake===1)trace(c,clock);
+  if(walking.length&&!follow&&!intent){
+   const [x,y]=walking[walking.length-1];
+   c.lineWidth=1.35;c.strokeStyle='#f1d8ff';c.beginPath();c.ellipse(x,y,18+3*sin(clock*6),7,0,0,TAU);c.stroke();
+   light(c,x,y,25,'#bc8bff9c',.52)
+  }
+  c.restore();weather(c,w,h,clock);
+  const shade=busy?ease(min(busy.age,.95-busy.age)/.43):reduced?0:1-ease(age/.84);
+  if(shade>0){c.globalAlpha=shade;c.fillStyle='#02020a';c.fillRect(0,0,w,h)}
+  c.restore()
+ }
+ audio.enable(sound);
+ const unlock=()=>{if(sound){context();audio.enable(true)}};
+ window.addEventListener('pointerdown',unlock,{...opts,once:true});
+ window.addEventListener('pointerup',unlock,{...opts,once:true});
+ window.addEventListener('keydown',unlock,{...opts,once:true});
+ camera(0,width,height,true);display();
+ return {draw,step,setSound(value){sound=value;audio.enable(value)},destroy(){scope.abort();audio.destroy();ui.remove()}}
+}

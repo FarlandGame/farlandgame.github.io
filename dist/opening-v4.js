@@ -776,8 +776,9 @@ function key(e){if(e.key==='Escape'){e.preventDefault();if(overlayFlow){returnTo
 function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!finished&&started&&!paused){paused=performance.now();cancelAnimationFrame(raf);raf=0;}if(ac?.state==='running')ac.suspend().catch(()=>{});}else{if(enabled&&ac)ac.resume().catch(()=>{});else if(wanted)trySound();if(themeStarted&&chosenTheme<0)scheduleThemeTick();if(paused){origin+=performance.now()-paused;paused=0;lastFrame=0;animateHover();}}}
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
-const themesOnly=new URLSearchParams(location.search).get('intro')==='themes';
-if(themesOnly)settle();
+const introRoute=new URLSearchParams(location.search).get('intro');
+const themesOnly=introRoute==='themes'||introRoute==='grove';
+if(themesOnly){settle();if(introRoute==='grove')chooseTheme(2)}
 else play();
 root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.

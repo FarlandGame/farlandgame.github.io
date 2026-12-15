@@ -332,6 +332,45 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  back.setAttribute('aria-label',words[0]);exit.textContent=words[5];$('[data-violet-label]').textContent=words[1];go.setAttribute('aria-label',words[1]);
  let w=1,h=1,raf=0,last=0,age=0,clock=0,phase='',dead=false,hover=-1,g,centers=[],handCue=false;
  const START=.78,ART=7.1;
+ // Download the world only on a Violet playthrough. Generate its textures
+ // during the black Loading sequence, keeping the music clock independent.
+ let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
+ function fetchWorld(){
+  if(!worldModule)worldModule=import('./grove.mjs?v=15').catch(error=>{
+   console.warn('Violet forest unavailable',error);worldModule=null;return null
+  });
+  return worldModule
+ }
+ function unloadWorld(){
+  attempt++;grove?.destroy();grove=null;worldJobs=null;worldReady=false;
+  screen.querySelector('.grove-error')?.remove()
+ }
+ function unavailable(){
+  unloadWorld();setStage('hold');
+  const retry=document.createElement('button');retry.type='button';retry.className='violet-continue grove-error';
+  retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
+  retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro','grove');location.replace(url.href)},opts);screen.append(retry)
+ }
+ function loadWorld(){
+  setStage('loading');const ticket=++attempt;
+  fetchWorld().then(module=>{
+   if(dead||ticket!==attempt)return;
+   if(!module){unavailable();return}
+   worldJobs=module.prepare()
+  }).catch(unavailable)
+ }
+ function updateWorld(dt){
+  if(phase==='loading'&&worldJobs&&!worldReady){
+   const start=performance.now();
+   do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<6)
+  }
+  if(phase==='loading'&&age>=finaleAPI.LOADING&&worldReady){
+   setStage('grove');root.focus({preventScroll:true});
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit});worldReady=false;
+   last=0;return
+  }
+  if(phase==='grove')grove.step(dt,w,h)
+ }
  function setStage(next){
   if(next==='art'){clearBackdrop();relay=null}
   if(next==='sequence'){dropPlate();photoFrame=-1}
@@ -421,7 +460,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  let stills=null,ground=null,plate=null,preparing=0;
  let nextCut=1.06,slot=0,photoFrame=-1;
  function loadStills(){
-  if(reduced||typeof Image!=='function')return;
+  if(stills||reduced||typeof Image!=='function')return;
   const img=new Image();img.decoding='async';
   img.onload=()=>{
    if(dead)return;
@@ -847,7 +886,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   const energy=smooth((t-5.1)/1.3)*fade;if(energy>.01){const x=w*.5,y=cy+h*.014,r=min(w,h)*.085;c.save();c.globalAlpha=energy*.55;const v=c.createRadialGradient(x,y,0,x,y,r);v.addColorStop(0,'#e5caff80');v.addColorStop(.15,'#9a5cff33');v.addColorStop(1,'#8751cf00');c.fillStyle=v;c.fillRect(x-r,y-r,r*2,r*2);c.font='600 '+max(7,min(w,h)*.012)+'px monospace';c.fillStyle='#d8bbff';c.textAlign='center';for(let i=0;i<52;i++){const k=hash(i,3),a=i*2.4+t*.6,rad=r*(.09+.70*k);c.globalAlpha=energy*(.18+.48*k);c.fillText(i%2?'1':'0',x+cos(a)*rad,y+sin(a)*rad*.59)}c.restore()}
  }
  function artScene(t){if(!reference?.draw(c,w,h))cinema.draw(c,w,h,t,reduced)}
- function finishArt(){if(phase!=='art'||finalStarted||!finale)return;finalStarted=true;playhead=filmDuration;progressStatus.setAttribute('aria-valuenow','100');progressStatus.hidden=true;finale.captureContact(canvas,w,h);stopTrack(false);reference?.stop();setStage(reduced?'loading':'contact');hitPlayed=false;if(!reduced)finalSound?.play('approach');if(reduced&&!raf)raf=requestAnimationFrame(loop)}
+ function finishArt(){if(phase!=='art'||finalStarted||!finale)return;finalStarted=true;playhead=filmDuration;progressStatus.setAttribute('aria-valuenow','100');progressStatus.hidden=true;finale.captureContact(canvas,w,h);stopTrack(false);reference?.stop();reduced?loadWorld():setStage('contact');hitPlayed=false;if(!reduced)finalSound?.play('approach');if(reduced&&!raf)raf=requestAnimationFrame(loop)}
  function draw(){
   if(dead||!g)return;const t=reduced?0:clock;
   if(phase==='intro'||phase==='ready'){background(t);tidalField(t,.66);cubes(t);if(!reduced&&t<START)etchGlass(t);
@@ -860,31 +899,38 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
     finale.progress(c,w,h,p,t,reduced,1,music);const value=String(Math.floor(p*100));if(progressStatus.getAttribute('aria-valuenow')!==value)progressStatus.setAttribute('aria-valuenow',value)}else artScene(reduced?0:t)}
   else if(phase==='contact')finale?.contact(c,w,h,Math.min(age,finaleAPI.CONTACT));
   else if(phase==='dust')finale?.dust(c,w,h,age);
-  else if(phase==='loading')finale?.loading(c,w,h,age,reduced);
+  else if(phase==='loading')finale?.loading(c,w,h,age%finaleAPI.LOADING,reduced);
+  else if(phase==='grove')grove?.draw(c,w,h);
   else if(phase==='hold')finale?.black(c,w,h);
  }
  function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
- function start(){if(phase!=='ready'||go.hidden||dead)return;preloadTrack();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
+ function start(){if(phase!=='ready'||go.hidden||dead)return;fetchWorld();preloadTrack();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
  function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
  if(phase==='contact'){if(age>=finaleAPI.HIT&&!hitPlayed){hitPlayed=true;finalSound?.play('hit')}if(age>=finaleAPI.CONTACT){finale.contact(c,w,h,finaleAPI.CONTACT);finale.captureDust(canvas,w,h);setStage('dust');finalSound?.play('dust')}}
- else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();setStage('loading');audio.cue('crystal')}
- else if(phase==='loading'&&age>=finaleAPI.LOADING){setStage('hold');status.textContent=lang==='fa'?'آماده برای مرحله بعد':'Ready for the next scene'}
- draw();if(phase!=='hold'&&!dead)raf=requestAnimationFrame(loop)}
- function restart(){finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
- function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust'].includes(phase)))raf=requestAnimationFrame(loop)}
- function destroy(){if(dead)return;dead=true;stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
+ else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();loadWorld();audio.cue('crystal')}
+ if(phase==='loading'||phase==='grove'){
+  try { updateWorld(dt);draw() } catch(err){console.error('Violet forest',err);unavailable()}
+ }else draw();
+ if(phase!=='hold'&&!dead&&!raf)raf=requestAnimationFrame(loop)}
+ function restart(){unloadWorld();loadStills();finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
+ function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust','grove'].includes(phase)))raf=requestAnimationFrame(loop)}
+ function destroy(){if(dead)return;dead=true;unloadWorld();stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
  back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
   if(gain)gain.gain.setTargetAtTime(sound ? .74 : 0,musicContext.currentTime,.012);
   if(!sound)retryTrack.hidden=true;
-  else{preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
-  syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);finalSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}bufferStalled=false;preloadTrack();playTrack()},opts);
+  else{if(phase!=='grove')preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
+  grove?.setSound(sound);syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);finalSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}bufferStalled=false;preloadTrack();playTrack()},opts);
  track.addEventListener('error',()=>{if(track.error)mediaFailure(track.error)},opts);
  track.addEventListener('loadedmetadata',seekTrack,opts);
  track.addEventListener('ended',()=>{if(driver==='media'&&track.ended)finishArt()},opts);
  screen.addEventListener('pointerdown',e=>{
   if(phase==='hold'&&e.target===screen)screen.classList.toggle('violet-tools-visible')
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
- syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();loadStills();restart();preloadTrack();
+ syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
+ if(refParams.get('intro')==='grove'){
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld();draw();
+  if(!document.hidden)raf=requestAnimationFrame(loop)
+ }else{restart();preloadTrack()}
  return {destroy};
 };
 })();
