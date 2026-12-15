@@ -13,7 +13,7 @@ function sheet(w,h){
   const c=typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas');
   if(c.width!==w)c.width=w;
   if(c.height!==h)c.height=h;
-  const g=c.getContext('2d');
+  const g=c.getContext('2d',{willReadFrequently:true});
   g.translate(w/2,h/2);
   g.textAlign='center';g.textBaseline='middle';g.direction='ltr';
   return g;

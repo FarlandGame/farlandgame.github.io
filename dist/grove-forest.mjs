@@ -48,7 +48,7 @@ const colors=['#192336','#27344a','#364963','#627590','#8799ab','#d1e9f8',
  '#11212b','#193638','#255052','#357065','#649e82','#a5c9a9',
  '#241f3d','#413659','#645587','#9384b5','#c4a8fc','#ffe9c6'];
 function typecase(){
- const a=canvas(symbols.length*10,colors.length*13),c=a.getContext('2d');
+ const a=canvas(symbols.length*10,colors.length*13),c=a.getContext('2d',{willReadFrequently:true});
  c.font='bold 10px monospace';c.textAlign='center';
  colors.forEach((col,j)=>{c.fillStyle=col;for(let i=0;i<symbols.length;i++)c.fillText(symbols[i],i*10+5,j*13+10)});
  const bitmap=c.getImageData(0,0,a.width,a.height).data;
@@ -58,7 +58,7 @@ function typecase(){
 }
 const tileSize=344, border=44;
 function ground(ix,iy,stamp){
- const b=tileSize+2*border,cell=canvas(b,b),c=cell.getContext('2d'),sx=ix*tileSize,sy=iy*tileSize;
+ const b=tileSize+2*border,cell=canvas(b,b),c=cell.getContext('2d',{willReadFrequently:true}),sx=ix*tileSize,sy=iy*tileSize;
  const frame=c.createImageData(b,b),pixels=frame.data,words=new Uint32Array(pixels.buffer);
  words.fill(0xff190d08);
  const mask=stamp.mask,sw=stamp.width,palette=stamp.palette;
@@ -120,7 +120,7 @@ function ground(ix,iy,stamp){
 }
 // Build the silhouettes branch by branch, with four planes of needles facing the moon.
 function fir(seed,slim){
- const r=random(seed),img=canvas(312,464),c=img.getContext('2d');c.translate(156,438);
+ const r=random(seed),img=canvas(312,464),c=img.getContext('2d',{willReadFrequently:true});c.translate(156,438);
  const width=slim?65:122,top=398+r()*24,bend=r()*16-8;
  poly(c,[-21,4,-11,-34,-6,-250,2,-top,8,-246,12,-38,22,1,9,-4,0,1,-8,-6],'#080c17');
  c.font='bold 9px monospace';
@@ -158,7 +158,7 @@ function fir(seed,slim){
  return img
 }
 function boulder(seed){
- const r=random(seed),img=canvas(144,104),c=img.getContext('2d');c.translate(72,82);
+ const r=random(seed),img=canvas(144,104),c=img.getContext('2d',{willReadFrequently:true});c.translate(72,82);
  const polyline=[-63,-7,-50,-33,-22,-63,18,-67,53,-49,62,-19,54,-3,14,8,-28,7];
  poly(c,polyline,'#0b1020');c.clip();
  for(let y=-66;y<9;y+=6){
@@ -173,7 +173,7 @@ function boulder(seed){
  return img
 }
 function beacon(){
- const img=canvas(124,162),c=img.getContext('2d');c.translate(62,139);
+ const img=canvas(124,162),c=img.getContext('2d',{willReadFrequently:true});c.translate(62,139);
  const r=random(97);
  poly(c,[-15,1,-13,-17,-6,-24,-4,-85,5,-85,7,-26,14,-18,17,1,4,4],'#070d18');
  for(let i=0;i<11;i++){
@@ -188,7 +188,7 @@ function beacon(){
  light(c,-1,-92,17,'#ffe096b0');return img
 }
 function ring(){
- const a=canvas(640,330),c=a.getContext('2d');c.translate(320,165);c.scale(2,1);
+ const a=canvas(640,330),c=a.getContext('2d',{willReadFrequently:true});c.translate(320,165);c.scale(2,1);
  for(const r of [82,87,112,115,127]){
   c.lineWidth=r===112?1.2:.65;c.strokeStyle=r===82?'#ebdcffb3':'#cca4f880';c.beginPath();c.arc(0,0,r,0,tau);c.stroke()
  }
@@ -288,7 +288,9 @@ export function makeForest(water){
   const visible=[];
   for(const o of objects){
    const {x,y,s,kind}=o;
-   if(x<left-332||x>right+332||y<top-75||y>bottom+505)continue;
+   const dx=kind==='rock'?74*s:kind==='tree'?158*s:kind==='lamp'?130:400;
+   const dy=kind==='rock'?87*s:kind==='tree'?444*s:kind==='lamp'?155:524;
+   if(x<left-dx||x>right+dx||y<top-78||y>bottom+dy)continue;
    visible.push(o);
    if(kind==='lamp'){light(c,x,y,128,'#ffa03864',.59);light(c,x,y,51,'#ff774855',.46)}
    else if(kind==='tree'){light(c,x+10,y-4,143*s,'#02040ef8',.53);oval(c,x,y,25*s,9*s,'#041018e0')}

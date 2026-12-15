@@ -1,8 +1,8 @@
 // Violet, Chapter II · The Glasswood
-import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs';
-import {makeHero} from './grove-hero.mjs';
-import {makeCabin} from './grove-cabin.mjs';
-import {makeWater} from './grove-water.mjs';
+import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=15.1';
+import {makeHero} from './grove-hero.mjs?v=15.1';
+import {makeCabin} from './grove-cabin.mjs?v=15.1';
+import {makeWater} from './grove-water.mjs?v=15.1';
 import {makeSound} from './grove-sound.mjs';
 import {makeNavigation} from './grove-path.mjs';
 const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
@@ -213,8 +213,30 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
   cam.k=lerp(cam.k,k,follow);cam.x=lerp(cam.x,x,follow);cam.y=lerp(cam.y,y,follow);
   if(!inside)cam.y=max(cam.y,p.y-.316*h/cam.k)
  }
+ // If the browser emulates accelerated canvas, compositing many textures
+ // can be much more expensive than a single software surface. Keep the
+ // high-resolution path on fast devices, render the same art at a fixed
+ // pixel budget on slower ones. All UI remains at native resolution.
+ let fastCanvas,fastContext,slow=0,scale=1,pixelLimit=770000;
  function step(dt,w,h){
-  dt=min(dt,.1);age+=dt;t+=dt;const was=wake;
+  if(!computer&&dt>0){
+   slow=dt>.058?slow+1:max(0,slow-1);
+   if(slow>=4&&!fastCanvas){
+    fastCanvas=document.createElement('canvas');
+    fastContext=fastCanvas.getContext('2d',{alpha:false,willReadFrequently:true});
+    if(fastContext){
+     fastCanvas.className='violet-canvas';fastCanvas.setAttribute('aria-hidden','true');
+     screen.append(fastCanvas);slow=0
+    }
+   }
+   if(fastContext&&slow>=12)pixelLimit=480000
+  }
+  // Preserve the elapsed walk and wake time while keeping collision substeps small.
+  const count=max(1,Math.ceil(dt/.10001));
+  for(let i=0;i<count;i++)advance(dt/count,w,h)
+ }
+ function advance(dt,w,h){
+  age+=dt;t+=dt;const was=wake;
   wake=reduced?1:ease((age-.76)/2.73);
   if(was<1){p.angle=1.1*(1-ease((wake-.54)/.46));if(wake===1)display()}
   if(!played&&age>.51){played=true;audio.cue('wake')}
@@ -291,7 +313,7 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  function weather(c,w,h,clock){
   // Layered rain follows the camera at different depths. Tiny rings strike the ground.
   if(!inside&&!reduced){
-   const drops=min(340,84+floor(w*h/4800));
+   const drops=min(fastContext?130:340,84+floor(w*h/4800));
    c.save();
    const mod=(n,v)=>(n%v+v)%v;
    for(let j=0;j<3;j++){
@@ -316,6 +338,14 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  let staticFrame=false;
  function draw(c,w,h){
   if(width!==w||height!==h){camera(0,w,h,true);staticFrame=false}
+  if(fastContext){
+   scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
+   const cols=Math.ceil(w*scale),rows=Math.ceil(h*scale);
+   if(fastCanvas.width!==cols||fastCanvas.height!==rows){
+    fastCanvas.width=cols;fastCanvas.height=rows;staticFrame=false
+   }
+   c=fastContext;c.setTransform(cols/w,0,0,rows/h,0,0)
+  }
   if(computer&&staticFrame)return;
   staticFrame=computer&&used;
   const clock=reduced?0:t;
@@ -355,5 +385,5 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  window.addEventListener('pointerup',unlock,{...opts,once:true});
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
- return {draw,step,setSound(value){sound=value;audio.enable(value)},destroy(){scope.abort();audio.destroy();ui.remove()}}
+ return {draw,step,setSound(value){sound=value;audio.enable(value)},destroy(){scope.abort();audio.destroy();fastCanvas?.remove();ui.remove()}}
 }

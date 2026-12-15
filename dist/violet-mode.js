@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=15').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=15.1').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -905,7 +905,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  }
  function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
  function start(){if(phase!=='ready'||go.hidden||dead)return;fetchWorld();preloadTrack();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
- function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
+ function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(phase==='grove'?.56:.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
  if(phase==='contact'){if(age>=finaleAPI.HIT&&!hitPlayed){hitPlayed=true;finalSound?.play('hit')}if(age>=finaleAPI.CONTACT){finale.contact(c,w,h,finaleAPI.CONTACT);finale.captureDust(canvas,w,h);setStage('dust');finalSound?.play('dust')}}
  else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();loadWorld();audio.cue('crystal')}
  if(phase==='loading'||phase==='grove'){

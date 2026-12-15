@@ -47,7 +47,7 @@ export function makeCabin(){
  function bake(x,y,w,h,art){
   const src=make(w,h);c=src.getContext('2d',{willReadFrequently:true});c.translate(-x,-y);art()
   const data=c.getImageData(0,0,w,h).data, img=make(2*w,2*h)
-  c=img.getContext('2d')
+  c=img.getContext('2d',{willReadFrequently:true})
   const surface=c.createImageData(w*2,h*2),dst=surface.data
   for(let row=0;row<h;row++){
    let j=row*w*16

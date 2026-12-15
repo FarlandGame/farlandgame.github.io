@@ -5,7 +5,7 @@ export function makeHero() {
  const {cos,sin,max,min,sqrt,PI,abs,hypot,round}=Math, tau=2*PI;
  const mix=(a,b,f)=>a+(b-a)*f;
  const ease=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
- const canvas=(w,h)=>{let v=document.createElement('canvas');v.width=w;v.height=h;return v.getContext('2d')};
+ const canvas=(w,h)=>{let v=document.createElement('canvas');v.width=w;v.height=h;return v.getContext('2d',{willReadFrequently:true})};
  const K=3,W=K*178,H=K*156,O=K*89,P=K*113;
  const frame=canvas(306,366),image=frame.createImageData(W,H),pixels=new Uint32Array(image.data.buffer);
  const depth=new Float32Array(W*H),points=new Float32Array(2500*4);
