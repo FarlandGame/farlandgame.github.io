@@ -278,34 +278,33 @@ function create({left,right}){
    c.fillRect(x,y,scale,scale*(.95+2*k**8))
   }
  }
- // Each circuit traces the space between the actual, animated fingertip anchors.
- // Its rotating normal carries two opposed streams of digits on a braided path.
+ // Each fingertip emits a separate stream. The empty channel between the
+ // streams stays visible until impact, even as the two charges strengthen.
  function circuit(c,gap,rise,s,t,power){
-  const d=hypot(gap,rise);if(d<1||power<.003)return;
+  const d=hypot(gap,rise);if(d<2||power<.003)return;
   c.save();c.rotate(Math.atan2(rise,gap));c.lineCap='round';
-  const span=min(s*.116,d*.81),amp=span*(.89+.15*cos(t*5)),count=45;
-  for(let j=0;j<12;j++){
-   const phase=t*5.7+(j%2)*PI+(j>>1)*.18,arc=j>=8;
-   c.beginPath();c.moveTo(-d,0);
-   for(let i=1;i<=count;i++){
-    const u=i/count,k=u*TAU,xx=(u*2-1)*d;
-    const strand=sin(phase+k*1.35)*(.44+.15*cos(k+phase*2))+.18*sin(phase*1.9-k*1.6);
-    const spark=.48*sin(6.7*k-t*14+j)+.48*(hash(i,j,floor(t*23))-.5);
-    c.lineTo(xx,amp*sin(PI*u)*(arc?.31*spark:strand))
+  const length=min(s*.115,d*.68),amp=min(s*.039,length*.45);
+  for(let side=0;side<2;side++){
+   c.save();const k=side?1:-1;c.translate(k*d,0);c.scale(-k,1);
+   for(let j=0;j<6;j++){
+    const phase=t*5.7+j*1.8+PI*side,reach=length*(.78+.17*sin(phase));
+    c.beginPath();c.moveTo(0,0);
+    for(let i=1;i<=22;i++){
+     const u=i/22,v=sin(u*PI),wave=sin(u*TAU+phase)+.28*sin(u*TAU*2.7+phase);
+     const spark=.30*(hash(i,j,floor(t*21))-.5);
+     c.lineTo(reach*u,amp*v*(.54*wave+spark))
+    }
+    c.globalAlpha=power*(.32+.15*sin(t*12+j));
+    c.lineWidth=(j===2?1.18:.72)*max(.78,s/880);c.strokeStyle=j===2?'#ece1ff':j%2?'#766fff':'#c667ff';c.stroke()
    }
-   c.globalAlpha=power*(arc?.41+.15*sin(t*16+j):.49);
-   c.lineWidth=(arc?1.12:.72)*max(.78,s/880);c.strokeStyle=arc?j===9?'#f7faff':'#ae84ff':j%2?'#766fff':'#c667ff';c.stroke()
-  }
-  shine(c,star,0,0,d*1.4,amp*.42,.47*power);
-  for(let n=0;n<2;n++){
-   const k=(t*1.53+n*.26)%1,xx=(n?1:-1)*d*(1-2*k);
-   const yy=.29*amp*sin(k*PI)*sin(t*5.7+(xx/d+1)*PI*1.35+n*PI);
-   shine(c,star,xx,yy,.65*amp,.15*amp,power*sin(k*PI))
-  }
-  for(let i=0;i<78;i++){
-   const q=hash(i,3),v=(q+t*(.74+.23*hash(i,4)))%1,u=i%2?v:1-v,phase=t*5.7+(i%2)*PI;
-   const y=amp*sin(u*PI)*(.51*sin(phase+u*TAU*1.35)+.92*(hash(i,30)-.5));
-   bit(c,i%2,d*(2*u-1),y,min(14,max(6,s*.015),d*.30),i%4?6:7,power*(.3+.66*q))
+   const v=(t*1.9+side*.42)%1;
+   shine(c,star,length*v,0,length*.28,amp*.34,power*sin(v*PI));
+   c.restore();
+   for(let i=0;i<32;i++){
+    const q=hash(i,3,side),u=(q+t*(.74+.23*hash(i,4)))%1;
+    const y=amp*sin(u*PI)*(.67*sin(t*5.7+u*TAU*1.35)+1.38*(hash(i,30)-.5));
+    bit(c,i%2,k*(d-length*u),y,min(14,max(6,s*.015),d*.26),i%4?6:7,power*(1-u*u)*(.3+.66*q))
+   }
   }
   c.restore()
  }
@@ -345,16 +344,19 @@ function create({left,right}){
  function impactY(h){return h*(.46-.042*ease((615-h)/200))}
  function choreography(c,w,h,t,enter,a){
   if(a<=.001)return;
-  if(!tips)tips=[fingertip(left,.56),fingertip(right,.37)];
-  const s=min(w,h),portrait=ease((1.29-w/h)/.77),cx=w*.5,cy=enter?h*.46:impactY(h);
-  // The last gap closes quickly after a fractional pause under tension.
-  const strike=clamp((t-HIT+.18)/.18),after=enter?-1:t-HIT;
-  const q=enter?ease((t-1.85)/4.59):.829*ease(t/.83)+.171*strike**2;
-  const pre=enter?ease((q-.38)/.58):ease((q-.1)/.60);
-  const gap=enter?mix(.55*w,.039*s,q):.32*w*(1-q),rise=min(gap*(.22+.58*portrait)+.024*s*sin(q*PI),h*(.048+.34*portrait));
-  const span=min(w*(.626+.214*portrait),h*1.31)*(1-.055*(1-q)),height=span*250/520;
-  const angle=.024+.45*portrait+.04*(1-q)+.012*sin(t*3.1)*(enter?1:1-q);
-  const charge=a*(.32+.68*pre),pulse=1+.1*sin(t*8.6);
+  const s=min(w,h),cx=w*.5;
+  // The last film shot leaves a short, visible gap. Keep its framing while
+  // the soundtrack ends, then accelerate the final few pixels on the hit.
+  const strike=enter?0:clamp((t-HIT+.18)/.18),after=enter?-1:t-HIT;
+  const q=enter?ease((t-1.85)/4.59):.52*ease(t/(HIT-.18))+.48*strike**2;
+  const pre=enter?ease((q-.38)/.58):.5+.5*ease(t/(HIT-.18));
+  const pose=window.FarlandVioletCinema?.handPose?.(w,h,enter?0:1,enter?q:1,enter?0:q);
+  if(!tips)tips=pose?.tips??[fingertip(left,.56),fingertip(right,.37)];
+  const gap=pose?.gap??(enter?mix(.55*w,.109*w,q):.043*w*(1-q));
+  const rise=pose?.rise??gap*.18,cy=pose?.cy??(enter?h*.46:impactY(h));
+  const span=pose?.span??min(w*.62,h*1.31),height=span*250/520,angle=pose?.angle??.024;
+  const charge=a*(.24+.76*pre),pulse=1+.1*sin(t*8.6);
+  const core=after>=0?s*.054:min(s*.045,gap*.57);
   c.save();c.translate(cx,cy);c.globalCompositeOperation='lighter';
   shine(c,aura,0,0,s*.71,s*.32,charge*.18);
   for(let side=0;side<2;side++){
@@ -382,9 +384,9 @@ function create({left,right}){
     c.globalAlpha=brightness*(5-j)*.10;
     c.drawImage(image,u*image.width,0,(v-u)*image.width,image.height,x+u*span,y,(v-u)*span,height)
    }
-   shine(c,aura,0,0,s*.17,s*.15,charge*.66*pulse);
-   shine(c,star,0,0,s*.054,s*.054,charge*.94*pulse);
-   shine(c,star,0,0,s*.10,s*.0032,charge);
+   shine(c,aura,0,0,core*3.1,core*2.8,charge*.54*pulse);
+   shine(c,star,0,0,core,core,charge*.77*pulse);
+   shine(c,star,0,0,core*1.65,s*.0032,charge*.8);
    c.restore()
   }
   if(after>=0)release(c,s,after,a);
@@ -405,88 +407,169 @@ function create({left,right}){
   c.restore();choreography(c,w,h,t,false,a);
   progress(c,w,h,1,22.833333+t,false,1)
  }
- // Store a full-frame plate and one luminance sample per debris cell. Cells
- // are grouped by release time to avoid scanning dormant debris.
+ // A folded wave radiates from the exact contact point. Use the same
+ // pressure field to release fragments and to draw the moving boundary.
+ function swell(a,u){
+  return .035*sin(7*a-6*u)+.023*cos(13*a+12*u)+.013*sin(29*a-17*u)+.008*cos(61*a+24*u)
+ }
  function captureDust(canvas,w,h){
   sw=w;sh=h;lastImage=null;
-  const scale=min(1,Math.sqrt(2048000/(w*h)));
+  const scale=min(1,canvas.width/w,canvas.height/h,Math.sqrt(1560000/(w*h)));
   source=copy(canvas,w*scale,h*scale);
-  const step=max(8,Math.sqrt(w*h/(min(w,h)<600?3600:6050))),cols=ceil(w/step),rows=ceil(h/step);
+  const s=min(w,h),compact=s<600||canvas.width*canvas.height<850000||(window.navigator?.deviceMemory||8)<=4;
+  const step=max(7,Math.sqrt(w*h/(compact?3000:5300))),cols=ceil(w/step),rows=ceil(h/step);
+  // Read only a thumbnail. Sorting by release time keeps dormant dust
+  // out of the animation loop, even on wide screens.
   const sample=surface(cols,rows),sc=sample.getContext('2d',{willReadFrequently:true});
-  sc.imageSmoothingQuality='medium';sc.drawImage(source,0,0,cols,rows);
-  const d=sc.getImageData(0,0,cols,rows).data,cx=w*.5,cy=impactY(h),R=hypot(cx,h-cy),s=min(w,h);
-  const bins=Array.from({length:112},()=>[]);
+  sc.drawImage(source,0,0,cols,rows);
+  const d=sc.getImageData(0,0,cols,rows).data,cx=w*.5,cy=impactY(h),R=hypot(cx,h-cy);
+  const bins=Array.from({length:128},()=>[]);
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
    const k=(j*cols+i)*4,v=(d[k]*.22+d[k+1]*.65+d[k+2]*.13)/255;
    const n=hash(i,j,17),n2=hash(i,j,31),n3=hash(i,j,43);
-   if(v<.074&&n<.978)continue;
+   if(v<.061&&n<.972)continue;
    const px=w*(i+.22+.56*n)/cols,py=h*(j+.22+.56*n2)/rows;
    const dx=px-cx,dy=py-cy,rad=hypot(dx,dy)/R,angle=Math.atan2(dy,dx);
-   const eddy=sin(9*angle+rad*12)+.48*cos(23*angle-rad*14)+.25*sin(47*angle+rad*30);
-   const delay=max(0,floor((.81*rad+.04*eddy*rad+.139*n3+.02*sin(j*.7))*100));
-   const b=angle+.48*eddy+1.01*(n2-.5),speed=s*(.011+.17*n3*n3+.069*v)*(.12+.88*n);
-   const bright=clamp((v-.025)*2.8);
-   bins[min(delay,bins.length-1)].push({px,py,n,n2,n3,delay:delay*.01,bright,life:1.09+.66*n+.13*bright,
-    vx:cos(b)*speed,vy:sin(b)*speed,lift:s*(.061+.21*n),digit:hash(i,j,5)>.5?1:0,
-    size:max(7,min(20,step*(.71+.93*n))),tone:bright>.72?4:n>.83?7:n2>.82?3:6})
+   const front=rad/(1+swell(angle,rad));
+   const delay=max(0,floor((.99*front+.057*n3-.026)*100));
+   const eddy=sin(9*angle+rad*12)+.48*cos(23*angle-rad*14);
+   const b=angle+.43*eddy+.92*(n2-.5),speed=s*(.026+.15*n3*n3+.083*v)*(.16+.84*n);
+   const bright=clamp((v-.016)*2.6),vx=cos(b)*speed,vy=sin(b)*speed;
+   bins[min(delay,bins.length-1)].push({
+    px,py,n,n2,n3,delay:delay*.01,bright,life:1.06+.77*n+.15*bright,
+    vx,vy,lift:s*(.065+.23*n),digit:hash(i,j,5)>.5?1:0,
+    size:max(7,min(19,step*(.66+.69*n)))
+   })
   }
   parts=bins.flat();remaining=parts.length;return remaining
  }
+ // Trace the edge once per wave. The leading front consumes the plate,
+ // two smaller crests follow it through the detached grains.
+ function pressure(c,R,u,s,order){
+  if(u<=0||u>=1.14)return;
+  const r=R*u,unit=max(.8,s/845),N=s<600?138:230;
+  const gain=ease(u*14)*(1-ease((u-.57)/.57))*(order===0?1:order===1?.52:.27);
+  c.beginPath();
+  for(let i=0;i<=N;i++){
+   const a=i*TAU/N,d=r*(1+swell(a,u));
+   const x=cos(a)*d,y=sin(a)*d;
+   if(i)c.lineTo(x,y);else c.moveTo(x,y)
+  }
+  c.closePath();
+  if(!order){
+   c.globalAlpha=.42+.58*ease(u*5);c.fillStyle='#000';c.fill();
+   c.globalAlpha=gain*.14;c.strokeStyle='#6022bc';c.lineWidth=unit*30;c.stroke()
+  }
+  c.lineJoin='round';
+  c.globalAlpha=gain*.32;c.strokeStyle='#823df7';c.lineWidth=unit*(order?3:8);c.stroke();
+  c.globalAlpha=gain*.72;c.strokeStyle=order?'#bc91ff':'#ecd6ff';c.lineWidth=unit*(order?.86:1.4);c.stroke();
+  // Uneven, drifting trails behind the pressure ridge. Each filament
+  // follows the same slow folds with its own higher-frequency ripples.
+  c.beginPath();
+  for(let j=1;j<=(order?2:5);j++){
+   for(let i=0;i<=N;i++){
+    const a=i*TAU/N,offset=(.012+.004*sin(a*13+u*22+j))*(j-3);
+    const d=r*(1+swell(a,u-j*.018)+offset+.004*sin(43*a+j+u*29));
+    const x=cos(a)*d,y=sin(a)*d;
+    if(i&&sin(a*11+j+u*21)>.18-j*.12)c.lineTo(x,y);else c.moveTo(x,y)
+   }
+  }
+  c.globalAlpha=.43*gain;c.lineWidth=.81*unit;c.strokeStyle='#a27cff';c.stroke()
+ }
  function dust(c,w,h,t){
-  if((!source&&t<1.17)||t>=DISSOLVE){remaining=0;black(c,w,h);return}
+  if((!source&&t<1.1)||t>=DISSOLVE){remaining=0;black(c,w,h);return}
   let count=parts.length-remaining;
   while(count<parts.length&&parts[count].delay<=t)count++;
   remaining=parts.length-count;
   c.save();c.globalAlpha=1;c.fillStyle='#000';c.fillRect(0,0,w,h);
   c.scale(w/sw,h/sh);
   const s=min(sw,sh),fade=1-ease((t-(DISSOLVE-.61))/.61),unit=max(.78,s/850);
-  const cx=sw*.5,cy=impactY(sh);
-  if(t<1.17){
-   c.drawImage(source,0,0,sw,sh);
-   const R=hypot(cx,sh-cy),r=max(.1,R*t/.81),width=R*.23;
-   const shade=c.createRadialGradient(cx,cy,max(0,r-width),cx,cy,r);
-   shade.addColorStop(0,'#000');shade.addColorStop(.33,'#000000f2');shade.addColorStop(.64,'#090212b0');shade.addColorStop(.83,'#2d09563d');shade.addColorStop(1,'#290d5900');
-   c.globalAlpha=ease(t/.18);c.fillStyle=shade;c.fillRect(0,0,sw,sh);c.globalAlpha=1
-  }else if(source)source=null;
-  if(t<.61){
-   const tail=(1-t/.61)**2;
-   shine(c,star,cx,cy,s*.49,s*.005,tail*.44);
-   shine(c,aura,cx,cy,s*.44,s*.28,tail*.34)
+  const cx=sw*.5,cy=impactY(sh),R=hypot(cx,sh-cy);
+  if(t<1.1)c.drawImage(source,0,0,sw,sh);
+  else if(source)source=null;
+  if(t===0){c.restore();return}
+  c.save();c.translate(cx,cy);
+  pressure(c,R,t/.99,s,0);
+  pressure(c,R,(t-.154)/1.06,s,1);
+  pressure(c,R,(t-.304)/1.17,s,2);
+  c.restore();
+  // A moving rim light reflects off each wrist as it breaks up.
+  if(t<.94){
+   const a=window.FarlandVioletCinema?.handPose?.(sw,sh,1,1,1)?.angle??.024,r=t*R/.99;
+   const amp=ease(t/.06)*(1-ease((t-.62)/.32));
+   c.save();c.globalCompositeOperation='lighter';
+   for(let k=0;k<2;k++){
+    const theta=a+k*PI+(k?.155:.173)+.038*sin(11*t+2*k),d=r*(1+swell(theta,t/.99));
+    const x=cx+d*cos(theta),y=cy+d*sin(theta);
+    shine(c,aura,x,y,s*.26,s*.21,amp*.79);
+    shine(c,star,x,y,s*.105,s*.045,amp*.68);
+    shine(c,star,x,y,s*.19,s*.006,amp*.59)
+   }
+   c.restore()
   }
-  // Diffuse bloom follows the luminous ash with a much shorter life.
-  if(t<1.86){
-   const f=ease(t/.31)*(1-ease((t-.52)/1.34));
-   for(let j=0;j<12;j++){
-    const u=j/11-.5,rx=sw*(.12+.053*sin(j+2*t)),ry=s*(.10+.072*t);
+  if(t<.61){
+   const tail=(1-t/.61)**2*ease(t/.08);
+   shine(c,star,cx,cy,s*.49,s*.005,tail*.61);
+   shine(c,aura,cx,cy,s*.44,s*.28,tail*.74)
+  }
+  if(t<1.95){
+   const f=ease(t/.22)*(1-ease((t-.65)/1.3));
+   for(let j=0;j<8;j++){
+    const u=j/7-.5,rx=sw*(.17+.053*sin(j+2*t)),ry=s*(.10+.072*t);
     const x=cx+sw*u*(.68+.46*t),y=cy+.12*s*sin(j*2.39+t*2)+u*s*.13-t*t*s*.078;
-    shine(c,aura,x,y,rx,ry,f*(.06+.088*hash(j,65)))
+    shine(c,aura,x,y,rx,ry,f*(.14+.24*hash(j,65)))
    }
   }
-  c.fillStyle='#d9b3ff';
+  // Individual hot fragments cool into small, turbulent clusters.
+  // Two passes of pressure accelerate the ash before buoyancy takes over.
+  c.fillStyle='#e3cfff';c.beginPath();
   for(let i=0;i<count;i++){
    const p=parts[i],z=t-p.delay,u=z/p.life;
    if(u>=1)continue;
-   // Outward impulse gives way to buoyancy. Slow billows carry fine dust
-   // farther than the larger digits, and no point is pulled to the origin.
-   const travel=1-exp(-z*3.65),lift=z*(.28+.57*u),wind=sin(5*z+11*p.py/sh+p.n2)*u;
+   const echo=clamp(1-abs(z-.226)*9),wake=clamp(1-abs(z-.45)*7);
+   const travel=.71*(1-exp(-z*4.1))+.19*ease((z-.17)/.13)+.10*ease((z-.37)/.18);
+   const lift=z*(.25+.63*u),wind=sin(5*z+11*p.py/sh+p.n2)*u;
    const x=p.px+p.vx*travel+s*.073*wind,y=p.py+p.vy*travel-p.lift*lift+s*.024*u*sin(8*z+17*p.px/sw);
    if(x<-28||x>sw+28||y<-28||y>sh+28)continue;
-   const flash=clamp(1-z*5)**2,level=.22+.94*p.bright+.21*p.n3;
-   const alpha=level*(1-u*u)*fade+.38*flash,sz=p.size*(1-.39*u);
-   if(p.n3>.958){
-    const glow=s*(.006+.011*p.n+.006*flash);
-    shine(c,star,x,y,glow,glow,alpha*(.62+.23*flash))
+   const flash=clamp(1-z*5)**2+.44*echo+.22*wake,level=.23+.87*p.bright+.17*p.n3;
+   const alpha=clamp(level*(1-u*u)+.36*flash)*fade*ease((z+.009)/.03),sz=p.size*(1-.45*u);
+   if(p.n3>.991&&u<.84){
+    const glow=s*(.006+.009*p.n+.006*flash);
+    shine(c,star,x,y,glow,glow,alpha*(.56+.30*flash))
    }
-   if(p.n2>.53||p.bright>.92)bit(c,p.digit,x,y,sz,flash>.45?4:p.tone,alpha);
-   else{
-    c.globalAlpha=clamp(alpha);c.fillRect(x,y,unit*(1.3+p.n3),unit*(.85+p.n))
+   // Fragments of binary type break down into single pixels.
+   if(p.n2>.73&&u<.81){
+    const thick=max(.76,sz*.088),hh=sz*.60,ww=sz*.34,top=y-hh*.5;
+    c.globalAlpha=alpha*(1-ease((u-.48)/.33));
+    if(p.digit){
+     c.fillRect(x,top,thick,hh);
+     c.fillRect(x-ww*.29,top+thick,ww*.3,thick);
+     c.fillRect(x-ww*.36,top+hh,ww*.83,thick)
+    }else{
+     c.fillRect(x-ww*.5,top+thick,thick,hh-thick);
+     c.fillRect(x+ww*.5,top+thick,thick,hh-thick);
+     c.fillRect(x-ww*.5+thick,top,ww-thick,thick);
+     c.fillRect(x-ww*.5+thick,top+hh,ww-thick,thick)
+    }
+   }else{
+    c.globalAlpha=alpha*(p.n2>.73?ease((u-.81)/.12):1);c.fillRect(x,y,unit*(1.35+p.n3),unit*(1.06+p.n))
    }
-   if(p.n2>.89){
-    const spread=1+u*5.4,drift=p.n*4.9+z*2.7;
-    c.globalAlpha=clamp(alpha*(.72+.28*sin(z*18+p.n*TAU)));
-    c.fillRect(x+sz*spread*sin(drift),y-sz*spread*(.94+.72*cos(drift)),unit,unit)
+   // Lift and rotate progressively finer motes away from their parent.
+   const spread=unit*(1.9+z*(8+21*p.n3)),drift=p.n*TAU+z*(2.7+3.1*p.n2);
+   const a=spread*sin(drift),b=spread*cos(drift);
+   c.globalAlpha=alpha*(.74+.23*sin(z*17+p.n*TAU));
+   c.fillRect(x+a,y-b,unit*1.34,unit*1.66);
+   c.fillRect(x-.47*b,y-.61*a,unit*1.47,unit*1.21);
+   if(p.bright>.33){
+    c.fillRect(x-a*.8,y+b*.7,unit,unit);
+    c.fillRect(x+b*1.5,y+a*.96-z*13,unit,unit*1.46)
+   }
+   if(z<.18&&p.n>.46){
+    const streak=.19*(1-z/.18);
+    c.moveTo(x-p.vx*streak,y-p.vy*streak);c.lineTo(x,y)
    }
   }
+  c.lineWidth=unit*.9;c.strokeStyle='#ebd9ff';c.globalAlpha=.54*fade;c.stroke();
   c.restore()
  }
  // Perspective projection of nested, independently turning crystal cubes.

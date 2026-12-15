@@ -154,7 +154,7 @@ function cinemaRenderer(leftHand,rightHand){
   c.save();c.fillStyle='#050408';c.fillRect(0,0,w,h);c.translate(x,y);w=aw;h=ah;
   const edge=min(w,h)*.027;
   if(S.k===13){
-   const hh=w*.23,span=w*.55,shift=w*(.014+.012*cos(S.t*6));
+   const hh=w*.23,span=w*.55,shift=w*mix(.109,.043,clamp(time/total));
    c.save();c.globalAlpha=.95;c.drawImage(leftHand,-span+w*.5-shift,h*.46-hh*.46,span,hh);c.translate(w,0);c.scale(-1,1);c.drawImage(rightHand,-span+w*.5-shift,h*.48-hh*.46,span,hh);c.restore();
    const g=c.createRadialGradient(w*.5,h*.46,0,w*.5,h*.46,w*.07);g.addColorStop(0,'#b58cf328');g.addColorStop(1,'#b58cf300');c.fillStyle=g;c.fillRect(w*.43,h*.31,w*.14,h*.30);
   }else if(S.k!==20){
@@ -334,6 +334,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  const START=.78,ART=7.1;
  function setStage(next){
   if(next==='art'){clearBackdrop();relay=null}
+  if(next==='sequence'){dropPlate();photoFrame=-1}
   phase=next;age=0;screen.classList.remove('violet-tools-visible');screen.dataset.stage=next;if(next!=='art')delete mute.dataset.music;channel.textContent=next==='art'?'CHANNEL_03 / DECODED':next==='sequence'?'CHANNEL_03 / TRANSFER':'CHANNEL_03 / SIGNAL';status.textContent=next==='ready'?words[6]:next==='sequence'?words[7]:next==='art'?words[8]:''}
  function syncSound(){
   const speaker='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/>';
@@ -404,140 +405,126 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   }
   c.restore()
  }
- // One texture atlas, decoded only on entry to Violet. Grade each shot once
- // at the backdrop's resolution. The glass, lettering and HUD stay sharp.
- let stills=null,exposure=0,ground=null,plate=null,queued=null,preparing=0;
- const cuts=[0,1,2,3],period=3.65;
+ // Unsplash License (unsplash.com/license), original stills packed for offline display.
+ // Ish Consul     https://unsplash.com/photos/r4TgUbVlGqQ
+ // Danique Dohmen https://unsplash.com/photos/vkNAZDh50cc
+ // Mathias Reding https://unsplash.com/photos/xkBB-yRXwZg
+ // Palak Trivedi  https://unsplash.com/photos/hAgwFwSRr1w
+ // The first three crops are landscape. The fourth is a portrait in a padded tile.
+ const shots=[
+  {x:0,y:0,w:1200,h:800,fx:.610,fy:.579,zoom:1.72,strength:.83},
+  {x:1200,y:0,w:1200,h:800,fx:.526,fy:.472,zoom:1.10,strength:.68},
+  {x:0,y:800,w:1200,h:800,fx:.516,fy:.685,zoom:1.08,strength:.78},
+  {x:1516,y:800,w:568,h:800,fx:.50,fy:.562,zoom:.67,strength:.53}
+ ];
+ const cuts=[0,1,3,2],pause=3.65;
+ let stills=null,ground=null,plate=null,preparing=0;
+ let nextCut=1.06,slot=0,photoFrame=-1;
  function loadStills(){
-  if(typeof Image!=='function')return;
+  if(reduced||typeof Image!=='function')return;
   const img=new Image();img.decoding='async';
   img.onload=()=>{
    if(dead)return;
-   stills=img;exposure=clock;
-   if(reduced&&phase==='ready')draw()
+   stills=img;
+   nextCut=max(nextCut,clock+.18)
   };
-  img.src='assets/violet/echoes.webp?v=1'
+  img.src='assets/violet/echoes.webp?v=2'
  }
- function clearBackdrop(){
+ function dropPlate(){
   if(preparing)window.cancelIdleCallback?.(preparing);
-  preparing=0;ground=plate=queued=null
+  preparing=0;plate=null
  }
- function prepareNext(slot){
-  const current=plate;
-  const prepare=()=>{
-   preparing=0;
-   if(!dead&&!document.hidden&&phase==='ready'&&current===plate&&stills)
-    queued=makePlate(cuts[(slot+1)%cuts.length])
-  };
-  if(window.requestIdleCallback)preparing=window.requestIdleCallback(prepare,{timeout:850});
-  else prepare()
+ function clearBackdrop(){dropPlate();ground=null}
+ function preparePhoto(){
+  preparing=0;
+  if(dead||!stills||document.hidden||phase!=='ready'&&phase!=='intro')return;
+  const idx=cuts[slot],s=shots[idx],W=canvas.width,H=canvas.height;
+  const surfacePhoto=surface(W,H),q=surfacePhoto.getContext('2d',{alpha:false});
+  const portrait=W/H<.94,focusY=portrait&&g.rows>1?.29:.337;
+  const width=idx===3?min(H*.74,max(W*s.zoom,H*.54)):max(W*s.zoom,H*(idx===0?1.54:1.07));
+  const height=width*s.h/s.w;
+  const x=W*.50-width*s.fx,y=H*focusY-height*s.fy;
+  q.fillStyle='#000';q.fillRect(0,0,W,H);
+  q.drawImage(stills,s.x+3,s.y+3,s.w-6,s.h-6,x,y,width,height);
+  // A cold two-tone print. Keep the original texture and the point of focus
+  // above the cubes. Do the blend and feather only once before the cut.
+  q.globalCompositeOperation='saturation';q.fillRect(0,0,W,H);
+  q.globalCompositeOperation='multiply';q.fillStyle='#bfa0ff';q.fillRect(0,0,W,H);
+  function feather(gradient,edge){
+   gradient.addColorStop(0,'#000');gradient.addColorStop(edge,'#fff');
+   gradient.addColorStop(1-edge,'#fff');gradient.addColorStop(1,'#000');
+   q.fillStyle=gradient;q.fillRect(0,0,W,H)
+  }
+  feather(q.createLinearGradient(x,0,x+width,0),idx===3?.21:.13);
+  feather(q.createLinearGradient(0,y,0,y+height),idx===2?.063:.12);
+  const shade=q.createRadialGradient(W*.5,H*focusY,0,W*.5,H*focusY,max(W,H)*.60);
+  shade.addColorStop(0,'white');shade.addColorStop(.36,'#e3e3e3');shade.addColorStop(1,'black');
+  q.fillStyle=shade;q.fillRect(0,0,W,H);
+  const grad=q.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,'#333');grad.addColorStop(focusY,'#fff');
+  grad.addColorStop(.52,'#888');grad.addColorStop(.75,'#111');
+  q.fillStyle=grad;q.fillRect(0,0,W,H);
+  plate={sheet:surfacePhoto,strength:s.strength}
  }
- function makePlate(index){
-  // Match the physical buffer for a single unscaled copy per frame.
+ function makeGround(){
   const W=canvas.width,H=canvas.height,res=W/w;
   const sheet=surface(W,H),q=sheet.getContext('2d',{alpha:false});
-  let focus;
-  if(index>=0&&ground)q.drawImage(ground.sheet,0,0);
-  else{
-   const base=q.createRadialGradient(W*.5,H*.45,0,W*.5,H*.46,max(W,H)*.67);
-   base.addColorStop(0,'#25123d');base.addColorStop(.52,'#10071d');base.addColorStop(1,'#030209');
-   q.fillStyle=base;q.fillRect(0,0,W,H)
+  const base=q.createRadialGradient(W*.5,H*.45,0,W*.5,H*.46,max(W,H)*.67);
+  base.addColorStop(0,'#25123d');base.addColorStop(.52,'#10071d');base.addColorStop(1,'#030209');
+  q.fillStyle=base;q.fillRect(0,0,W,H);
+  q.globalAlpha=.20;
+  const tw=texture.width*(w<650?.55:.82)*res,th=texture.height*(w<650?.55:.82)*res;
+  for(let y=0;y<H;y+=th)for(let x=0;x<W;x+=tw)q.drawImage(texture,x,y,tw,th);
+  q.globalAlpha=1;
+  const vignette=q.createRadialGradient(W*.5,H*.375,min(W,H)*.14,W*.5,H*.405,max(W,H)*.63);
+  vignette.addColorStop(0,'#09021900');vignette.addColorStop(.6,'#0b071739');vignette.addColorStop(1,'#020207ef');
+  q.fillStyle=vignette;q.fillRect(0,0,W,H);
+  return sheet
+ }
+ // Only the RAF loop advances the exposure. Repaints on resize or focus do
+ // not count as animation frames. No queued timer can fire over the film.
+ function advancePhoto(){
+  if(!stills||reduced||phase!=='ready'&&phase!=='intro')return;
+  if(photoFrame===2){
+   dropPlate();photoFrame=-1;slot=(slot+1)%cuts.length;return
   }
-  if(index>=0){
-   // Match the door reflected in the iris to the lit upstairs window,
-   // then to a staring pupil. Compute the framing in portrait as well.
-   const tile=stills.width/2,th=stills.height/2,sx=(index%2)*tile+4,sy=Math.floor(index/2)*th+4;
-   const portrait=W/H<.94;
-   const width=max(W*[1.115,1.17,1.052,1.145][index],H*[.99,.915,.87,.94][index]),height=width*th/tile;
-   const focalX=[.543,.57,.568,.589][index],focalY=[.531,.345,.409,.19][index];
-   const x=min(0,max(W-width,W*.50-width*focalX));
-   const y=H*(portrait&&g.rows>1?.304:.333)-height*focalY;
-   focus=[(x+width*focalX)/W,(y+height*focalY)/H,width/W,height/H];
-   q.save();q.globalCompositeOperation='screen';
-   q.globalAlpha=[.54,.50,.59,.52][index];
-   q.drawImage(stills,sx,sy,tile-8,th-8,x,y,width,height);q.restore();
-   q.globalCompositeOperation='multiply';q.fillStyle='#af92ff';q.fillRect(0,0,W,H);
-   q.globalCompositeOperation='source-over';
-   const shadow=q.createLinearGradient(0,0,0,H);
-   const upper=max(0,y/H),bottom=min(1,(y+height)/H);
-   shadow.addColorStop(upper,'#090511');
-   shadow.addColorStop(mix(upper,bottom,.11),'#08031254');
-   shadow.addColorStop(mix(upper,bottom,.29),'#09031100');
-   shadow.addColorStop(mix(upper,bottom,.57),'#0b041887');
-   shadow.addColorStop(mix(upper,bottom,.81),'#070412a6');
-   shadow.addColorStop(bottom,'#090511');
-   q.fillStyle=shadow;q.fillRect(0,0,W,H)
+  if(photoFrame<0&&clock<nextCut-.88)return;
+  if(!plate&&!preparing){
+   if(window.requestIdleCallback)preparing=window.requestIdleCallback(preparePhoto,{timeout:480});
+   else preparePhoto()
   }
-  if(index<0){
-   q.globalAlpha=.20;
-   const tw=texture.width*(w<650?.55:.82)*res,th=texture.height*(w<650?.55:.82)*res;
-   for(let y=0;y<H;y+=th)for(let x=0;x<W;x+=tw)q.drawImage(texture,x,y,tw,th);
-   q.globalAlpha=1;
-   const vignette=q.createRadialGradient(W*.5,H*.375,min(W,H)*.14,W*.5,H*.405,max(W,H)*.63);
-   vignette.addColorStop(0,'#09021900');vignette.addColorStop(.6,'#0b071739');vignette.addColorStop(1,'#020207ef');
-   q.fillStyle=vignette;q.fillRect(0,0,W,H);
+  if(phase!=='ready'||!plate)return;
+  if(photoFrame>=0)photoFrame++;
+  else if(clock>=nextCut){photoFrame=0;nextCut=clock+pause}
+ }
+ function paintPhoto(frame){
+  // Three frames: a broken scan, one clean exposure, and a displaced tail.
+  const map=plate.sheet,alpha=plate.strength*[.76,1,.52][frame];
+  const key=slot*5+frame,tear=[1,.15,1.18][frame];
+  c.save();c.globalCompositeOperation='screen';c.globalAlpha=alpha;
+  c.drawImage(map,0,0,w,h);
+  c.globalCompositeOperation='source-over';
+  for(let i=0;i<12;i++){
+   const r=hash(i,key,8),v=hash(i,key,15);
+   const y=h*(.065+.54*r),hh=max(1,h*(.002+.04*v*v*tear));
+   const slip=w*tear*.19*(hash(key,i,7)-.5);
+   const l=max(0,slip),width=w-abs(slip);
+   c.globalAlpha=alpha*(.32+.47*tear);
+   c.drawImage(map,(l-slip)*map.width/w,y*map.height/h,width*map.width/w,hh*map.height/h,l,y,width,hh);
+   c.globalAlpha=alpha*.22*tear;
+   c.fillStyle=i%2?'#c27aff':'#74bcff';c.fillRect(w*r*.51,y,w*(.06+.41*v),i%2?1:hh*.31)
   }
-  return {sheet,index,focus}
+  c.restore()
  }
  function background(t){
-  const left=phase==='sequence',out=left?smooth(age/.48):0;
-  const time=reduced?1:max(0,t-exposure-(left?age:0));
-  const slot=Math.floor(time/period),u=time-slot*period;
-  const where=cuts[slot%cuts.length];
-  const a=stills?(1-out)*smooth(u/.24)*(1-smooth((u-period+.24)/.24)):0;
-  if(!ground)ground=makePlate(-1);
-  if(a<1)c.drawImage(ground.sheet,0,0,w,h);
-  if(a>0){
-   if(plate?.index!==where){plate=queued?.index===where?queued:makePlate(where);queued=null}
-   if(!queued&&!preparing&&!reduced&&!left&&u>period-1.72&&u<period-.53)prepareNext(slot);
-   const map=plate.sheet;
-   c.save();c.globalAlpha=a;c.drawImage(map,0,0,w,h);
-   if(!reduced){
-    // A broken tracking head shears a handful of thin horizontal bands.
-    // Only the affected strips are copied. No full-frame pixel readback.
-    const damage=max(1-smooth(u/.63),smooth((u-period+.44)/.44),.69*bell((u-1.89)*9),out);
-    const tick=Math.floor(t*13),key=17*slot+tick;
-    const strips=damage>.04?13:2;
-    for(let i=0;i<strips;i++){
-     const r=hash(i,key,8),v=hash(i,key,15);
-     const y=h*(.05+.82*r),hh=max(1,h*(.001+.043*v*v*damage));
-     const slip=w*(.003+damage*.14)*(hash(key,i,7)-.5);
-     const l=max(0,slip),width=w-abs(slip);
-     c.globalAlpha=a*(.65+.35*damage);
-     c.drawImage(map,(l-slip)*map.width/w,y*map.height/h,width*map.width/w,hh*map.height/h,l,y,width,hh);
-     c.globalAlpha=a*(.033+.13*damage);
-     c.fillStyle=i%3?'#c27aff':'#74bcff';c.fillRect(w*r*.51,y,w*(.06+.41*v),i%2?1:hh*.56)
-    }
-    c.globalCompositeOperation='lighter';
-    // Hold a small pool of violet light on a different etched detail in
-    // each print. The glow stays local, with no full-screen flashes.
-    const [ax,ay,bw,bh]=plate.focus;
-    const k=min(bw*w,bh*h*1.5),light=.52+.27*sin(u*3.72)+.18*sin(u*6.5);
-    if(where===2){
-     const offsets=[[-.061,0],[.078,.007],[-.251,-.277],[-.158,-.268],[.171,-.267],[.258,-.301]];
-     for(let j=0;j<offsets.length;j++){
-      const [dx,dy]=offsets[j],opacity=.07+.33*bell((u-.44-Math.floor(j/2)*.71)*3.65);
-      gleam(w*(ax+dx*bw),h*(ay+dy*bh),k*.014,k*.014,a*opacity)
-     }
-    }else{
-     gleam(ax*w,ay*h,k*.061,k*.057,.32*a*light);
-     gleam(ax*w,ay*h,k*.008,k*(where===3?.007:.025),.53*a*light)
-    }
-    const y=((time*.27+.15)%1)*h;
-    c.globalAlpha=.16*a;c.fillStyle='#9c63db';c.fillRect(0,y,w,.65);
-    if(damage>.13){
-     c.globalAlpha=.058*a*damage;
-     c.drawImage(map,0,map.height*.24,map.width,map.height*.15,damage*w*.024,h*.24,w,h*.15)
-    }
-   }
-   c.restore()
-  }else if(out===1&&plate){plate=queued=null}
+  if(!ground)ground=makeGround();
+  c.drawImage(ground,0,0,w,h);
+  if(phase==='ready'&&photoFrame>=0&&plate)paintPhoto(photoFrame);
   if(!reduced){
    const sy=(t*47)%(h+120)-60,scan=c.createLinearGradient(0,sy-38,0,sy+38);
    scan.addColorStop(0,'#b778ff00');scan.addColorStop(.5,'#b778ff12');scan.addColorStop(1,'#b778ff00');c.fillStyle=scan;c.fillRect(0,sy-38,w,76)
   }
  }
-
  const glass=['#ff365a','#53d9ff','#b45bff','#4cf4a0','#ffdf44','#ff8630','#958fa9','#ff65be'];
  const emit=surface(128,128),ec=emit.getContext('2d'),spread=ec.createRadialGradient(64,64,0,64,64,64);
  [[0,'#fafaff'],[.11,'#cca4ffda'],[.25,'#914ef686'],[.6,'#883dff2e'],[1,'#6d24f000']].forEach(([p,col])=>spread.addColorStop(p,col));
@@ -771,8 +758,9 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   const {w:W,h:H,s,lanes,type}=relay,S=min(W,H),X=W*.5,Y=H*.46;
   // Land the data on the moving fingertips. The turn through the centre
   // shares a tangent between both halves of each cubic.
-  const portrait=smooth((1.29-W/H)/.77),q=smooth((t-1.85)/4.59);
-  const gap=mix(.55*W,.039*S,q),rise=min(gap*(.22+.58*portrait)+.024*S*sin(q*PI),H*(.048+.34*portrait));
+  const q=smooth((t-1.85)/4.59);
+  const pose=cinemaV5?.handPose?.(W,H,0,q);
+  const gap=pose?.gap??mix(.55*W,.109*W,q),rise=pose?.rise??gap*.18;
   c.save();c.scale(w/W,h/H);c.globalCompositeOperation='lighter';
   for(const lane of lanes){
    const {i,start,plate,wire,dir,x,y,l,b,width,height,bits}=lane;
@@ -851,7 +839,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  function hands(t,fade=1){
   if(finale?.approach){finale.approach(c,w,h,t,fade);return}
   const q=smooth((t-2.05)/4.55),alpha=smooth((t-1.85)/.9)*fade;if(alpha<=0)return;
-  const span=w*.525,hh=min(span*250/520,h*.54),reach=mix(-span*.92,w*.5-span*.961-w*.012,q),cy=h*.48,breathe=sin(t*1.3)*h*.005,approach=sin(q*PI)*h*.04;
+  const span=w*.525,hh=min(span*250/520,h*.54),reach=mix(-span*.92,w*.5-span*.961-w*.109,q),cy=h*.48,breathe=sin(t*1.3)*h*.005,approach=sin(q*PI)*h*.04;
   c.save();c.globalAlpha=alpha;c.translate(reach,cy-hh*.56-approach+breathe);c.rotate(.018);c.drawImage(hand,0,0,span,hh);c.restore();
   c.save();c.globalAlpha=alpha;c.translate(w-reach,cy-hh*.37+approach-breathe);c.scale(-1,1);c.rotate(-.033);c.drawImage(rightHand,0,0,span,hh);c.restore();
   if(!reduced){const tick=Math.floor(t*12),power=max(0,sin(t*3.3)-.83)*3.5;if(power>.02)for(let i=0;i<3;i++){const y=cy-hh*.25+hash(i,tick,38)*hh*.58,dy=hash(i,tick,39)*hh*.023+1;c.save();c.beginPath();c.rect(0,y,w,dy);c.clip();c.globalAlpha=alpha*power*.65;c.drawImage(hand,reach+span*.012,cy-hh*.40,span,hh);c.translate(w-reach-span*.008,cy+h*.025-hh*.40);c.scale(-1,1);c.drawImage(rightHand,0,0,span,hh);c.restore()}}
@@ -877,13 +865,13 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  }
  function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
  function start(){if(phase!=='ready'||go.hidden||dead)return;preloadTrack();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
- function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
+ function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
  if(phase==='contact'){if(age>=finaleAPI.HIT&&!hitPlayed){hitPlayed=true;finalSound?.play('hit')}if(age>=finaleAPI.CONTACT){finale.contact(c,w,h,finaleAPI.CONTACT);finale.captureDust(canvas,w,h);setStage('dust');finalSound?.play('dust')}}
  else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();setStage('loading');audio.cue('crystal')}
  else if(phase==='loading'&&age>=finaleAPI.LOADING){setStage('hold');status.textContent=lang==='fa'?'آماده برای مرحله بعد':'Ready for the next scene'}
  draw();if(phase!=='hold'&&!dead)raf=requestAnimationFrame(loop)}
- function restart(){finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();exposure=0;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
- function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust'].includes(phase)))raf=requestAnimationFrame(loop)}
+ function restart(){finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
+ function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust'].includes(phase)))raf=requestAnimationFrame(loop)}
  function destroy(){if(dead)return;dead=true;stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
  back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
   if(gain)gain.gain.setTargetAtTime(sound ? .74 : 0,musicContext.currentTime,.012);

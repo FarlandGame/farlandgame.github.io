@@ -231,7 +231,10 @@ function uiSound(i,select=false){if(!enabled||!bus||!ac||ac.state!=='running'||!
 function readPeak(){if(!analyser||!enabled)return;const a=peakSamples||(peakSamples=new Float32Array(analyser.fftSize));analyser.getFloatTimeDomainData(a);for(const n of a)peak=Math.max(peak,Math.abs(n));}
 // Procedural plates share one coordinate system. Noise is generated once per
 // play, outside the paint loop. The fallback runs in short strips without workers.
-function plasmaMap(kind,n){
+// The cube palette wraps around the star in spectral order. A cool black
+// seam between violet and rose travels with the luminous surface.
+const spectrum=[0,5,4,3,1,2,6,7].map(i=>colors[i]);
+function plasmaMap(kind,n,hues){
  const {abs,sqrt,exp,min,max,floor}=Math;
  const unit=x=>min(1,max(0,x)),ease=x=>(x=unit(x),x*x*(3-2*x));
  const field=new Float32Array(65536),data=new Uint8ClampedArray(n*n*4);
@@ -254,11 +257,12 @@ function plasmaMap(kind,n){
   }return sum;
  }
  // Black-body ramp, with cooler soot around the edge.
- const ramp=[[7,3,9],[45,10,12],[113,21,6],[193,40,4],[252,79,6],[255,144,16],[255,200,58],[255,239,153],[255,254,236]];
+ const ramp=kind===0?hues.map(hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))):
+  [[7,3,9],[45,10,12],[113,21,6],[193,40,4],[252,79,6],[255,144,16],[255,200,58],[255,239,153],[255,254,236]];
  const color=new Uint8ClampedArray(1024);
  for(let i=0;i<256;i++){
-  const z=i/32,k=floor(z);
-  for(let j=0;j<3;j++)color[4*i+j]=ramp[k][j]+(ramp[k+1][j]-ramp[k][j])*(z-k);
+  const z=i/32,k=floor(z),v=kind===0?ease((z-k-.14)*1.39):z-k;
+  for(let j=0;j<3;j++)color[4*i+j]=ramp[k][j]+(ramp[(k+1)%ramp.length][j]-ramp[k][j])*v;
  }
  function rows(first,end){
   for(let j=first;j<end;j++){
@@ -277,16 +281,23 @@ function plasmaMap(kind,n){
      const stream=turbulence(3*u+1.8*q,3*v+1.65*w,5);
      const ridge=1/(1+abs(stream+.13*q)*29);
      const edge=d-1+.011*stream;
+     // Twist the hues into the folds. The same current crosses the limb
+     // into the corona without a hard change of hue.
+     const angle=Math.atan2(y,x)+1.62*z+.57*w+.41*q+.21*stream;
+     const ix=(floor(angle*(128/Math.PI))&255)*4;
+     let light,white;
      if(edge<=0){
-      const white=1-ease((d-.17+stream*.29+w*.13)*1.16);
-      const light=unit(white+.24*w+.19*q+.68*ridge+.92*exp(edge*45));
-      red=54+light*209;green=125+light*139;blue=225+light*43;
+      const core=1-ease((d-.06+stream*.19+w*.10)*2.08);
+      light=1.00+.65*w+.55*stream+.42*ridge;
+      white=unit(core+.52*ridge*ridge+.92*exp(edge*57));
       a=1;
      }else{
       const jets=turbulence(dx*11+q,dy*11+w+edge*1.2,4);
-      red=83+156*ridge;green=148+96*ridge;blue=255;
+      light=1.18;white=.7*ridge;
       a=(.67+jets+ridge)*exp(-edge*10)*ease((1-r)*8);
      }
+     light*=1-white;
+     red=(color[ix]-16)*light+255*white;green=(color[ix+1]-16)*light+255*white;blue=(color[ix+2]-16)*light+255*white;
     }else{
      // Advect radial ridges through two independent folds. The outer
      // shell is hollow so its motion reveals the hotter, faster layer below.
@@ -340,7 +351,7 @@ function queueVolumes(){
   volumeTimer=0;
   if(closed||phase!=='energy'||volumeReady>=mapSizes.length)return;
   const k=volumeReady;
-  if(!layer){n=k===0?256:mapSizes[k]/2;layer=plasmaMap(k,n);row=0;}
+  if(!layer){n=k===0?256:mapSizes[k]/2;layer=plasmaMap(k,n,spectrum);row=0;}
   const at=performance.now();
   do{layer.rows(row,Math.min(row+4,n));row+=4;}while(row<n&&performance.now()-at<3);
   if(row>=n){try{if(!installVolume(k,n,layer.data))return;}catch{return;}layer=null;}
@@ -351,7 +362,7 @@ function queueVolumes(){
 function prepareVolumes(){
  if(closed||volumeReady===mapSizes.length||volumeWorker||volumeTimer)return;
  try{
-  const code=plasmaMap.toString()+'\nself.onmessage=({data:sizes})=>{sizes.forEach((n,k)=>{const a=plasmaMap(k,n);a.rows(0,n);self.postMessage({k,n,data:a.data},[a.data.buffer])})}';
+  const code=plasmaMap.toString()+'\nself.onmessage=({data:{sizes,spectrum}})=>{sizes.forEach((n,k)=>{const a=plasmaMap(k,n,spectrum);a.rows(0,n);self.postMessage({k,n,data:a.data},[a.data.buffer])})}';
   volumeURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   const worker=volumeWorker=new Worker(volumeURL);
   worker.onmessage=e=>{
@@ -360,7 +371,7 @@ function prepareVolumes(){
    catch{releaseVolumeWorker();queueVolumes();}
   };
   worker.onerror=e=>{e.preventDefault?.();if(volumeWorker===worker){releaseVolumeWorker();queueVolumes();}};
-  worker.postMessage(mapSizes.map(n=>M<500?Math.round(n*.75):n));
+  worker.postMessage({spectrum,sizes:mapSizes.map(n=>M<500?Math.round(n*.75):n)});
  }catch{releaseVolumeWorker();queueVolumes();}
 }
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,TAU);ctx.fillStyle=color;ctx.fill();}
@@ -384,6 +395,7 @@ const solarRamp=[[0,'#fffef9'],[.16,'#fff9b8'],[.36,'#ffb329c9'],[.63,'#f6401140
 const solar=flare(solarRamp),ember=flare(solarRamp,18);
 const flash=flare([[0,'#fff'],[.43,'#fff'],[.56,'#fffadbfb'],[.69,'#ffde84e0'],[.83,'#ff813883'],[1,'#ff652100']],384);
 const pin=flare([[0,'#fff'],[.22,'#fff'],[.41,'#c7eaffcb'],[.66,'#5797ff38'],[1,'#6dadff00']],32);
+const halos=spectrum.map(hue=>flare([[0,hue],[.34,hue+'72'],[1,hue+'00']],48));
 function plate(img,x,y,rx,ry,alpha,turn=0){
  if(!img||alpha<.004||rx<.1||ry<.1)return;
  ctx.globalAlpha=clamp(alpha);
@@ -469,7 +481,7 @@ function gather(time,rad){
  ctx.globalAlpha=1;
 }
 // Magnetically tethered arcs bloom and sweep along the spinning limb.
-function prominences(time,x,y,r,power){
+function prominences(time,x,y,r,power,spin){
  ctx.save();ctx.translate(x,y);ctx.scale(r,r);
  for(let i=0;i<7;i++){
   const phase=i*17+time*(1.45+.26*(i%3)),step=.5+.5*sin(phase);
@@ -484,7 +496,7 @@ function prominences(time,x,y,r,power){
      1+height*(1.23+j*.12),span*(1+.4*cos(phase*2)),.92,span);
   }
   ctx.globalAlpha=power*step*.31;ctx.lineWidth=.032;
-  ctx.strokeStyle='#418ffe';ctx.stroke();
+  ctx.strokeStyle=spectrum[Math.round((arc-spin)*8/TAU)&7];ctx.stroke();
   ctx.lineWidth=Math.max(.006,.58/r);ctx.strokeStyle='#e7faff';ctx.stroke();
   plate(pin,.99,-span,.16,.15,power*step*.84);
   ctx.restore();
@@ -510,21 +522,28 @@ function convergence(time){
    const x=cx+cos(a)*rr,y=cy+sin(a)*rr*(.65+.25*p.z);
    glow(x,y,p.s*3.9,progress*(.19+.42*(.5+.5*sin(time*9+p.p))));
   }
-  glow(cx,cy,rad*(5.1+beat*.8),.36*progress+.16*beat);
-  glow(cx,cy,rad*2.5,.85*progress);
-  const size=rad*1.6;
+  glow(cx,cy,rad*(5.1+beat*.8),.24*progress+.07*beat);
+  glow(cx,cy,rad*2.5,.35*progress);
+  const size=rad*1.6,spin=1.79*time+.17*sin(time*3.85)+compression*.27;
+  // Each limb throws a little of its colour onto the surrounding dust.
+  // Vary the emission independently of the two pulses in the white core.
+  for(let i=0;i<halos.length;i++){
+   const angle=spin+i*TAU/8,charge=.52+.44*cos(i*2.4-time*6.3);
+   const width=rad*(.91+charge*.22+beat*.12);
+   plate(halos[i],cx+cos(angle)*rad,cy+sin(angle)*rad,width,width,(.12+.34*charge+.20*beat)*progress);
+  }
   if(maps[0]){
    ctx.globalCompositeOperation='source-over';
-   plate(maps[0],cx,cy,size,size,1,.7*time);
-   plate(maps[0],cx,cy,size,size,.28,-.73*time);
+   plate(maps[0],cx,cy,size,size,1,spin);
+   plate(maps[0],cx,cy,size,size,.13,-.73*time);
    ctx.globalCompositeOperation='lighter';
   }else{
    ctx.globalAlpha=1;ellipse(cx,cy,rad,rad,'#f7fbff');
   }
   if(progress>.1){
-   prominences(time,cx,cy,rad,progress);
-   streak(pin,cx,cy,rad*(2.4+beat*2),progress*(.26+beat*.5));
-   glow(cx,cy,rad*1.73,.19+.30*beat);
+   prominences(time,cx,cy,rad,progress,spin);
+   streak(pin,cx,cy,rad*(2.4+beat*2),progress*(.20+beat*.45));
+   glow(cx,cy,rad*1.40,.16+.27*beat);
   }
   if(beat>.05)for(let k=0;k<3;k++){
    ctx.globalAlpha=beat*(.28-k*.07);ctx.strokeStyle='#d2ebff';
