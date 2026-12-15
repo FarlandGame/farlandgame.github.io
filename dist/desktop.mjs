@@ -4,12 +4,12 @@ import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel} from './desktop-peel.mjs?v=17';
+import {makePeel} from './desktop-peel.mjs?v=18';
 import {makeScore} from './desktop-sound.mjs?v=17';
 
-import {makeMusic,flowerDuration} from './quest-media.mjs?v=17';
-import {makeQuest} from './quest.mjs?v=17';
-import {makeAudio} from './quest-audio.mjs?v=17';
+import {makeMusic,flowerDuration} from './quest-media.mjs?v=18';
+import {makeQuest} from './quest.mjs?v=18';
+import {makeAudio} from './quest-audio.mjs?v=18';
 
 const WORD = 'FLOWER', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const apps = {
@@ -29,7 +29,8 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
   const score=makeScore(context,sound,reduced),music=makeMusic(context,sound),fx=makeAudio(context,sound,reduced);
   let quest=null;
-  if(shortcut!=='ride'&&shortcut!=='meadow')music.warm('flower');
+  const preview=({escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow'})[shortcut];
+  if(!preview)music.warm('flower');
   const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
   root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
@@ -243,7 +244,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
      ${button('open-folder','Local Disk (C:)',symbol('folder')+'<span>Local Disk (C:)<i></i><small>7.12 GB free of 64 GB</small></span>')}</div>`;
   }
   function setupFilm(){
-    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1240000/(width*height)));
+    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt((phase==='peel'?740000:1240000)/(width*height)));
     film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));
     frame=phase==='bloom'?makeBloom(film):makePeel(film);
     prevFrame=-1;
@@ -267,9 +268,9 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(!reduced) alert.animate?.([{transform:'translate(-48%,-52%)'},{transform:'translate(-51%,-49%)'},{transform:'translate(-50%,-50%)'}],{duration:156});
   }
   function enterQuest(initial='fire'){
-    change('quest');frame=null;film.hidden=true;film.width=film.height=1;
+    change('quest');$('.sr').textContent='';root.setAttribute('aria-label','Farland_game');frame=null;film.hidden=true;film.width=film.height=1;
     desk.inert=true;desk.hidden=true;escapeBar.hidden=true;alert.hidden=true;
-    quest=makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes});
+    quest=makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,goldenKey:memory.goldenKey});
   }
   function escape(){
     if(quest){quest.escape();return}
@@ -366,11 +367,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
         if(age>flowerDuration-.72)film.style.opacity=String(Math.max(0,(flowerDuration-age)/.72));
       }else{
         frame(age,reduced);
-        if(!reduced&&age>5.34){
-          const t=Math.min(1,(age-5.34)/1.79),u=t*t*(3-2*t);
-          desk.style.transformOrigin='93% 9%';
-          desk.style.transform='rotate('+u*11+'deg) skewY('+u*7+'deg) scale('+(1-.97*u)+')';
-        }
+
       }
       prevFrame=n;
     }
@@ -384,12 +381,13 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     }else if(phase==='peel'){
       if(last<3.5&&age>=3.5)score.play('eyes');
       if(last<5.34&&age>=5.34)fx.play('tear');
-      if(age>=7.5)enterQuest();
+      if(last<7.72&&age>=7.72)fx.play('kraken');
+      if(age>=9.5)enterQuest();
     }
   }
   change('desktop');resize(screen.clientWidth,screen.clientHeight);
   screen.append(root);volume(sound);clock();focus(root);
-  if(shortcut==='ride'||shortcut==='meadow')enterQuest(shortcut==='ride'?'mount':'meadow');
+  if(preview)enterQuest(preview);
   else{
     score.play('start');
     if(shortcut==='flower'){memory.path=WORD;open('folder')}

@@ -3,6 +3,8 @@ import {readFile, writeFile} from 'node:fs/promises';
 import {createContext,runInContext} from 'node:vm';
 import {buildBlackMedia} from './build-black-media.mjs';
 
+import {buildVioletMedia} from './build-violet-media.mjs';
+await buildVioletMedia();
 await buildBlackMedia();
 
 const base=new URL('../dist/',import.meta.url);

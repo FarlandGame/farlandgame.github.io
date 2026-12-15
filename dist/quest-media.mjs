@@ -1,13 +1,40 @@
-// Original AAC streams from the two supplied clips, with a separate fallback
-// for browsers lacking an AAC decoder. Only the active cue has an output.
 export const flowerDuration=17.553991;
 export function makeMusic(context,enabled){
   const cache=new Map(),abort=new AbortController(),opts={signal:abort.signal};
   let wanted='',source=null,volume=null,player=null,dead=false,elapsed=0,started=0,wait=0,epoch=0;
-  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=17',document.baseURI).href;
+  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=18',document.baseURI).href;
+  // Stream three minutes of stereo without decoding the entire track to RAM.
+  let garden=null,generation=0;
+  function warmSong(){
+    if(garden||!enabled||dead)return;
+    const a=garden=new Audio();
+    a.preload='auto';a.loop=true;a.volume=.52;
+    const preferAAC=!!a.canPlayType?.('audio/mp4; codecs="mp4a.40.2"');
+    const formats=preferAAC?['m4a','ogg']:['ogg','m4a'];
+    a.addEventListener('error',()=>{
+      if(dead||garden!==a||!formats.length)return;
+      a.src=url('keyhole-moon',formats.shift());playSong();
+    },opts);
+    a.src=url('keyhole-moon',formats.shift());
+  }
+  function playSong(){
+    if(dead||wanted!=='meadow'||!enabled||document.hidden)return;
+    warmSong();
+    if(garden.paused)garden.play().catch(()=>{});
+  }
+  function prime(){
+    if(dead||wanted==='meadow'||!enabled||document.hidden)return;
+    warmSong();const a=garden,token=++generation;
+    a.muted=true;
+    a.play().then(()=>{
+      if(dead||generation!==token||garden!==a)return;
+      a.pause();a.currentTime=0;a.muted=false
+    }).catch(()=>{if(generation===token)a.muted=false})
+  }
   const loop=()=>wanted==='meadow';
-  const amount=()=>loop()?.48:.57;
+  const amount=()=>.57;
   function warm(key){
+    if(key==='meadow')return warmSong();
     if(dead||!enabled||cache.has(key))return;
     const ac=context?.();
     const entry={pending:true,buffer:null};cache.set(key,entry);
@@ -32,9 +59,9 @@ export function makeMusic(context,enabled){
     const token=epoch,media=player=new Audio();
     let ext=media.canPlayType?.('audio/mp4; codecs="mp4a.40.2"')?'m4a':'mp3';
     const valid=()=>!dead&&token===epoch&&player===media;
-    media.loop=loop();media.preload='auto';media.volume=amount();
+    media.loop=false;media.preload='auto';media.volume=amount();
     media.addEventListener('loadedmetadata',()=>{
-      if(valid()&&media.duration>0)media.currentTime=loop()?elapsed%media.duration:Math.min(media.duration,elapsed);
+      if(valid()&&media.duration>0)media.currentTime=Math.min(media.duration,elapsed);
     },opts);
     media.addEventListener('error',()=>{
       if(!valid()||ext==='mp3')return;
@@ -45,19 +72,21 @@ export function makeMusic(context,enabled){
     if(!document.hidden)media.play().catch(()=>{});
   }
   function start(){
+    if(loop())return playSong();
     if(!wanted||!enabled||source||player||dead||document.hidden)return;
     const entry=cache.get(wanted);
     if(entry?.pending&&wait<1.2)return;
     const a=context?.(),buffer=entry?.buffer;
     if(!buffer||!a||a.state==='closed'){fallback();return}
     const src=a.createBufferSource(),g=a.createGain();
-    src.buffer=buffer;src.loop=loop();g.gain.value=amount();src.connect(g);g.connect(a.destination);
+    src.buffer=buffer;src.loop=false;g.gain.value=amount();src.connect(g);g.connect(a.destination);
     started=a.currentTime-elapsed;volume=g;source=src;
     src.onended=()=>{src.disconnect();g.disconnect()};
-    src.start(a.currentTime,loop()?elapsed%buffer.duration:Math.min(elapsed,buffer.duration));
+    src.start(a.currentTime,Math.min(elapsed,buffer.duration));
   }
   function stopOutput(){
-    epoch++;
+    epoch++;generation++;
+    if(garden){garden.pause();garden.muted=false}
     if(player){const el=player;player=null;el.pause();el.removeAttribute('src');el.load()}
     if(source){
       const at=source.context.currentTime;
@@ -72,22 +101,24 @@ export function makeMusic(context,enabled){
     if(player&&player.paused&&!player.ended)player.play().catch(()=>{});
     else start();
   }
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)player?.pause();else resume()},opts);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){player?.pause();garden?.pause()}else resume()},opts);
   for(const k of ['pointerdown','keydown'])window.addEventListener(k,resume,opts);
   function play(name){
     stopOutput();elapsed=wait=0;wanted=name;
+    if(loop()&&garden)garden.currentTime=0;
     if(name&&enabled){warm(name);start()}
   }
   return {
-    warm,play,
+    warm,play,prime,
     tick(dt){
       if(!wanted||dead)return elapsed;
+      if(loop())return garden?.currentTime||0;
       wait+=dt;
       if(enabled&&!source&&!player)start();
       // Give a cold connection a short head start. Never block a silent playthrough.
       if(enabled&&!source&&!player&&wait<1.2)return elapsed;
       let next=elapsed+dt;
-      if(!loop()&&enabled){
+      if(enabled){
         const pos=source&&source.context.state==='running'?source.context.currentTime-started:
           player&&!player.paused&&player.readyState>=2?player.currentTime:null;
         if(pos!==null&&pos>elapsed+.00005)next=pos;
@@ -101,6 +132,7 @@ export function makeMusic(context,enabled){
       if(!on)stopOutput();
       else if(wanted){warm(wanted);resume()}
     },
-    destroy(){dead=true;abort.abort();stopOutput();cache.clear()}
+    destroy(){dead=true;abort.abort();stopOutput();cache.clear();
+      if(garden){garden.removeAttribute('src');garden.load();garden=null}}
   };
 }

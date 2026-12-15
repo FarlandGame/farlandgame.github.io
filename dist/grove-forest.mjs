@@ -1,4 +1,5 @@
 // The hollows · a hand-plotted walk through a field of type.
+import {west} from './grove-maze.mjs?v=18';
 // Coordinates are in the projected ground plane, +y points towards the viewer.
 export const lake=[315,-416], hut=[440,-1790];
 export const trail=[[0,0],[-115,-49],[-318,-156],[-455,-355],[-393,-575],[-250,-735],[-43,-867],[196,-932],[370,-1060],[331,-1260],[219,-1400],[248,-1550],[400,-1655],[440,-1758]];
@@ -87,7 +88,8 @@ function ground(ix,iy,stamp){
    const fold=sin(.014*x+.8*sin(.023*y))+sin(.021*y-.01*x)+.47*cos(.034*x+.033*y);
    const field=.48+.175*fold+.085*sin(.09*x-.04*y)+.13*cos(.081*y);
    const d=distance(x,v), rough=d+8*sin(x*.038+y*.02)+6*cos(y*.061)+8*fold;
-   const path=clamp((86-rough)*.036),ring=hypot(x,(v+10)*1.55),start=clamp((153-ring)*.024);
+   const secret=x< -140&&x>west[0]-119?clamp((55-abs(v+9*sin(x*.021))+fold*8)*.04):0;
+   const path=max(secret*.79,clamp((86-rough)*.036)),ring=hypot(x,(v+10)*1.55),start=clamp((153-ring)*.024);
    const grass=1-max(path,start,.88*clamp((322-hypot(x-440,(v+1830)*1.24))*.01));
    const stone=1-grass,glow=clamp(field*.66+stone*.32+.06+.32*(r()-.5));
    const bg=(grass>.5?leaf:earth)[min(4,floor(glow*5))];
@@ -201,12 +203,57 @@ function ring(){
  }
  return a
 }
+// A low causeway, marked by constellations rather than the cabin lanterns.
+function stones(c,t,lit,left,right){
+ const [x,y]=west;
+ c.save();
+ for(let i=0;i<49;i++){
+  const a=x+65+i*30,b=13*sin(i*.37)-11;
+  if(a<left-32||a>right+32)continue;
+  const f=.5+.5*cos(i*.48+t*1.9);
+  c.globalAlpha=.36+.58*f;
+  const col=lit?'#a869ff':'#61e3e9';
+  light(c,a,b,25,col+'78',.56);
+  if(i%8===1||i===47){
+   for(let j=0;j<2;j++){
+    line(c,a+7*j,b-6,a+7*j-7,b,col,1.8);line(c,a+7*j-7,b,a+7*j,b+6,col,1.8)
+   }
+  }else{
+   const h=3+5*f;
+   poly(c,[a-4,b+2,a,b-h,a+3,b-1,a-1,b],col);
+  }
+ }
+ if(x<left-211||x>right+211){c.restore();return}
+ c.globalAlpha=1;
+ light(c,x,y,211,lit?'#9b43ff82':'#58e6fd9d',.68);
+ c.save();c.translate(x,y);c.scale(1,.56);
+ for(const radius of [67,73,104,110]){
+  c.beginPath();c.arc(0,0,radius,0,tau);
+  c.lineWidth=1.7;c.strokeStyle=lit?'#d3afff':'#9ffdf0';c.stroke()
+ }
+ c.rotate(t*.21);c.font='bold 14px monospace';
+ for(let k=0;k<36;k++){
+  c.rotate(tau/36);
+  if(k%6===0)poly(c,[-5,83,0,110,5,83,0,65],'#fff5d8');
+  else {c.fillStyle='#a0f9ff';c.fillText('010101'.charAt(k%6),-5,94)}
+ }
+ c.restore();
+ // Fragments drift up in the narrow seam above the marker.
+ for(let j=0;j<27;j++){
+  const v=(j*.619+t*.32)%1;
+  const u=x+52*cos(j*.94+2*v)*(1-v),b=y-168*v;
+  c.globalAlpha=sin(v*PI);
+  light(c,u,b,13,'#a2efff93');line(c,u,b,u,b-5,'#ffffff',1.3)
+ }
+ c.restore()
+}
 export function makeForest(water){
  const r=random(17),stamp=typecase(),tiles=new Map(),objects=[],obstacles=[],pics=[],lantern=beacon(),rune=ring();
  const depth=(x,y)=>water.depth(x-lake[0],y-lake[1]);
  // A safe corridor through the trees, edged with lamps.
- const lamps=[[-210,-23],[-503,-233],[-552,-521],[-285,-832],[78,-989],[460,-1090],[244,-1221],[108,-1430],[399,-1572],[568,-1748]];
+ const lamps=[[-210,57],[-503,-233],[-552,-521],[-285,-832],[78,-989],[460,-1090],[244,-1221],[108,-1430],[399,-1572],[568,-1748]];
  function add(x,y,kind,s,index,radius){
+  if((kind==='tree'||kind==='rock')&&x< -160&&x>west[0]-175&&y> -113&&y<(kind==='tree'?420*s+52:133))return;
   const obj={x,y,kind,s,index,alpha:1};objects.push(obj);
   if(radius)obstacles.push({x,y,r:radius})
  }
@@ -237,6 +284,23 @@ export function makeForest(water){
   else {x=r()*2450-1100;y=r()*2440-2100}
   if(depth(x,y)<0)flowers.push({x,y,a:r()*tau,b:r()})
  }
+ // The path to the observatory remains under cover of the existing forest.
+ // The extra border keeps the west edge wooded even at maximum camera zoom.
+ const extension=random(217);
+ for(let j=0;j<33;j++)for(let i=-9;i<31;i++){
+  if(j<28&&i>=0&&i<26)continue;
+  const x=i*151-1860+extension()*119,y=j*137-2810+extension()*115;
+  if(extension()<.36)continue;
+  const s=.7+extension()*.59;
+  add(x,y,'tree',s,floor(extension()*6),12+s*12)
+ }
+ for(let k=0;k<90;k++){
+  const x=extension()*920-2100,y=extension()*2650-2010,s=.33+extension()*.56;
+  add(x,y,'rock',s,6+floor(extension()*3),11+43*s)
+ }
+ for(const [x,y,s] of [[-1270,-126,1.56],[-1373,-145,.94],[-1199,-113,.86],[-1279,181,1.52],[-1385,151,.86],[-1192,165,1],[-1739,-27,1.2],[-1745,78,.76]]){
+  add(x,y,'gate',s,6+floor(extension()*3),49*s)
+ }
  add(...hut,'cabin',1,0,0);
  objects.sort((a,b)=>a.y-b.y);
  function picture(i){return pics[i]??=(i>=6?boulder(i+6):fir(157+i*59,i%2===0))}
@@ -253,7 +317,7 @@ export function makeForest(water){
  }
  let preload=warm();
  function prepare(){if(preload&&preload.next().done)preload=null;return !preload}
- function draw(c,t,view,hero,drawHero,cabin,door){
+ function draw(c,t,view,hero,drawHero,cabin,door,lit){
   const {left,right,top,bottom}=view;
   for(let j=floor(top/tileSize);j<=floor(bottom/tileSize);j++)for(let i=floor(left/tileSize);i<=floor(right/tileSize);i++){
    c.drawImage(tile(i,j),border,border,tileSize+1,tileSize+1,i*tileSize,j*tileSize,tileSize+1,tileSize+1)
@@ -274,6 +338,7 @@ export function makeForest(water){
    light(c,0,0,205,'#8433fa82',.6);
    c.drawImage(rune,-160,-82.5,320,165);c.restore()
   }
+  if(left< -55&&top<110&&bottom> -167)stones(c,t,lit,left,right);
   // Flecks of blossoming code move in the same wind as the rain.
   for(const f of flowers){
    const {x,y,a,b}=f;if(x<left-24||x>right+24||y<top-15||y>bottom+30)continue;
@@ -294,7 +359,7 @@ export function makeForest(water){
    visible.push(o);
    if(kind==='lamp'){light(c,x,y,128,'#ffa03864',.59);light(c,x,y,51,'#ff774855',.46)}
    else if(kind==='tree'){light(c,x+10,y-4,143*s,'#02040ef8',.53);oval(c,x,y,25*s,9*s,'#041018e0')}
-   else if(kind==='rock')oval(c,x,y,64*s,14*s,'#050816b0')
+   else if(kind==='rock'||kind==='gate')oval(c,x,y,64*s,14*s,'#050816b0')
   }
   let drawn=false;
   for(const o of visible){
@@ -312,6 +377,14 @@ export function makeForest(water){
     const target=through?.17:1;
     o.alpha+=.19*(target-o.alpha);if(abs(o.alpha-target)<.01)o.alpha=target;
     c.globalAlpha=o.alpha;c.drawImage(picture(index),x-width/2,y-dy,width,(tree?464:104)*s);c.globalAlpha=1
+    if(kind==='gate'&&s>1.4){
+     c.save();c.translate(x,y-41*s);c.scale(s,s);c.globalAlpha=o.alpha;
+     light(c,0,0,61,'#4cedf09f');const v=lit?'#cb91ff':'#c2fff8';
+     for(const d of [-1,1]){
+      line(c,0,d*21,d*13,0,v,2);line(c,0,d*21,-d*13,0,v,2)
+     }
+     line(c,-9,0,9,0,v,1.5);line(c,0,-14,0,14,v,1.5);c.restore()
+    }
    }
   }
   if(!drawn)drawHero()

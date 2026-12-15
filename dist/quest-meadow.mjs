@@ -1,6 +1,6 @@
 // The far side of the well. Distances in the garden are in metres, not screen
 // space. Stems and their smaller, distant impostors share the same seed.
-const {abs,sin,exp,min,max,round,floor,ceil,PI}=Math
+const {abs,sin,cos,atan2,sqrt,exp,min,max,round,floor,ceil,PI}=Math
 const sat=x=>min(1,max(0,x)),mix=(x,y,k)=>x+(y-x)*k
 const smooth=x=>(x=sat(x),x*x*(3-2*x))
 const random=n=>()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
@@ -26,27 +26,28 @@ function noiseMap(){
 }
 // The horizon is painted at a fixed texel density. A different parallax
 // factor for each plane keeps the distant cliffs stable on a narrow phone.
-function horizon(){
+function* horizon(){
  const w=1536,h=264,noise=noiseMap(),r=random(909)
- const sky=layer(w,h),stone=layer(w,h),hills=layer(w,h)
- const blue=sky.createImageData(w,h),rock=stone.createImageData(w,h),wood=hills.createImageData(w,h)
+ const hills=layer(w,h)
+ const blue=hills.createImageData(w,h),rock=hills.createImageData(w,h),wood=hills.createImageData(w,h)
  const rgb=(out,i,a,b,c)=>{out[i]=a;out[i+1]=b;out[i+2]=c;out[i+3]=255}
  const ridge=[[-700,45],[-562,102],[-504,138],[-439,78],[-364,63],[-301,38],[-257,59],[-184,47],[-140,59],[-124,50],[-101,86],[-72,98],[-56,135],[-32,137],[-21,116],[-2,112],[18,128],[45,125],[53,113],[66,141],[87,130],[97,110],[114,124],[130,126],[145,77],[158,84],[171,62],[185,86],[209,72],[226,85],[267,54],[298,37],[342,56],[397,121],[439,138],[507,77],[578,112],[665,68],[842,38]]
  let anchor=0
  const lower=new Float32Array(w)
  for(let i=0;i<w;i++){
+  if(i&&!(i%48))yield
   const x=i-w*.5,u=x/512
   for(let j=0;j<h;++j){
-   const t=j/h,v=t*(1.52-t*.63)
+   const t=j/h,v=(.66-t*1.35)**2*.65+t*1.48-.68
    const a=noise(x*.009+3,v*10),b=noise(x*.024+a*.56,v*38),d=noise(x*.053+b*.58,v*69)
    const f=a*.54+b*.255+d*.125+noise(x*.123,v*156)*.08
-   const white=smooth((f-.436)*4.4)*.59
+   const white=smooth((f-.436)*4.4)*.58
    const light=exp(-10*(u+.46)**2-12*(v-.32)**2)
    const shine=light*32+5*(r()-.5)
    rgb(blue.data,(j*w+i)*4,
-    mix(143+70*t,242+9*v,white)+shine,
-    mix(164+58*t,235+13*v,white)+shine*.91,
-    mix(218+19*t,250,white)+shine*.53)
+    mix(106+101*t,242+9*v,white)+shine,
+    mix(130+88*t,235+13*v,white)+shine*.91,
+    mix(195+42*t,250,white)+shine*.53)
   }
   while(anchor<ridge.length-2&&x>ridge[anchor+1][0])anchor++
   const [x0,y0]=ridge[anchor],[x1,y1]=ridge[anchor+1]
@@ -89,17 +90,58 @@ function horizon(){
    rgb(wood.data,k,mix(grey,199,mist),mix(grey+(soil?-19:58),192,mist),mix(grey+(soil?-23:2),160,mist))
   }
  }
- sky.putImageData(blue,0,0);stone.putImageData(rock,0,0);hills.putImageData(wood,0,0)
+ hills.putImageData(wood,0,0)
  for(let i=0;i<970;i++){
   const x=floor(r()*w),y=h-(r()**2)*44
   if(y<lower[x]+2)continue
   const size=1+7*r()
   poly(hills,r()<.57?'#334c4973':'#4e66455d',x-size*.31,y,x,y-size,x+size*.37,y)
  }
- const veil=hills.createLinearGradient(0,200,0,h)
- veil.addColorStop(0,'#e5e6ff00');veil.addColorStop(1,'#ffe5ec88')
- box(hills,veil,0,185,w,h-185)
- return [sky.canvas,stone.canvas,hills.canvas]
+ const trees=hills.getImageData(0,0,w,h).data
+ // Paint mist into the foothills without covering the cliffs behind them.
+ for(let y=200;y<h;y++)for(let i=y*w*4,end=i+w*4;i<end;i+=4){
+  if(!trees[i+3])continue
+  const a=(y-200)*.53/64
+  trees[i]=mix(trees[i],255,a);trees[i+1]=mix(trees[i+1],229,a);trees[i+2]=mix(trees[i+2],236,a)
+ }
+ // Slightly different azimuth and perspective on the reverse side of
+ // each range. Crossfade only where both samples carry terrain. The
+ // silhouette is continuous across the join even with a steep ridge.
+ function* wrap(src,bias,shape){
+  const span=1280,pixels=new Uint32Array(span*h*2)
+  const source=new Uint32Array(src.buffer)
+  for(let x=0;x<span*2;x++){
+   if(x&&!(x%384))yield
+   const phase=x*PI/span
+   const i=x%span+128+round(bias*(.5+.44*cos(phase)+.4*sin(phase)))
+   const edge=min(x%span,span-x%span)
+   const ref=i+(x%span<span/2?span:-span)
+   const blend=.5*smooth((66-edge)/66)
+   let ay=0,by=0
+   if(blend){
+    while(ay<h-1&&!source[ay*w+i])ay++
+    while(by<h-1&&!source[by*w+ref])by++
+   }
+   // A lower, broken ridge faces the way back. Its silhouette differs
+   // from the vertical limestone cliff surrounding the citadel.
+   const change=!shape||x>=span?0:sin(phase)**2
+   const stretch=1+change*(shape===1?.72+.41*sin(phase*11)+.22*cos(phase*5):.05+.29*cos(phase*7))
+   const dy=round((by-ay)*blend)
+   for(let y=ay+dy;y<h;y++){
+    const sy=h-1-round((h-1-y)*stretch)-dy
+    if(sy<0)continue
+    const a=source[min(sy,h-1)*w+i]
+    if(!blend||!a){
+     pixels[y*span*2+x]=a
+    }else{
+     const b=source[min(sy+by-ay,h-1)*w+ref]
+     pixels[y*span*2+x]=b?0xff000000|mix(a&255,b&255,blend)|mix(a>>8&255,b>>8&255,blend)<<8|mix(a>>16&255,b>>16&255,blend)<<16:a
+    }
+   }
+  }
+  return pixels
+ }
+ return [yield* wrap(blue.data,-42,0),yield* wrap(rock.data,45,1),yield* wrap(trees,-40,2)]
 }
 function citadel(){
  const c=layer(235,139),r=random(121)
@@ -181,7 +223,7 @@ function stamp(dest,W,H,card,x,y,w,h,wind,crop){
 }
 
 const aw=88,ah=240,count=16,tile=1.8,stride=.365,sw=168,sh=114
-function garden(){
+function* garden(){
  const r=random(551),stalk=layer(aw*count,ah)
  const palette=[
   ['#932860','#d34893','#ff8aca','#ffd6ec'],
@@ -195,6 +237,7 @@ function garden(){
  ]
  const grass=['#14331f','#1e4722','#366622','#5e8c2d','#95bf4a','#c8dd66']
  for(let i=0;i<count;i++){
+  yield
   const c=stalk,p=palette[i===7?4:i%8]
   const lean=r()*24-12,arc=r()*6
   const axis=y=>aw*(i+.5)+lean*(1-y/ah)+sin(y*.027+arc)*2
@@ -233,6 +276,7 @@ function garden(){
  }
  const groups=[],flower=sprites(stalk),clump=[]
  for(let k=0;k<36;k++){
+  if(k%4===0)yield
   const specs=[],a=new Uint32Array(sw*sh)
   for(let i=0;i<6;i++){
    const x=tile*((i+r()*.87+.06)/6-.5)
@@ -250,122 +294,243 @@ function garden(){
  return {flower,clump,groups}
 }
 
-export function makeMeadow(canvas){
- const c=canvas.getContext('2d'),[clouds,cliffs,hills]=horizon(),castle=citadel()
- const {flower,clump,groups}=garden(),r=random(796)
+// The panoramic environment consists of concentric cylinders. Each eye ray
+// intersects a different point on the cloud, limestone and wooded rings.
+// Interpolating the intersections over short scanline runs saves doing three
+// inverse trigonometric operations for every fragment.
+function mountains(pixels,W,H,f,ox,oy,sx,sz,origin,yaw,x,z,pan,motion){
+ const [sky,rock,hill]=pan,span=2560,perRad=span/(PI*2)
+ const chunk=16,wind=span+(motion*1.56)%span,base=span*2.75+(yaw%(2*PI))*perRad
+ let cloud=0,cliff=0,wood=0,alt=0,hc=0,hw=0
+ for(let j=0;j<min(H,ceil(origin));j++){
+  const dv=(j+.5-oy)/f,d=sz+dv*sx,dy=sx-dv*sz
+  for(let i=0;i<W+chunk;i+=chunk){
+   const lateral=(i+.5-ox)/f,len=sqrt(lateral*lateral+d*d),u=atan2(lateral,d)
+   const angle=yaw+u,sa=sin(angle),ca=cos(angle),bearing=base+perRad*u
+   const along=x*sa+z*ca,side=perRad*(x*ca-z*sa),height=496*dy/len
+   const a=bearing+wind,b=bearing+side/870,m=bearing+side/380
+   const v=263-atan2(dy,len)*166,jc=263-height*(1-along/870),jm=263-height*(1-along/380)
+   if(i){
+    const da=(a-cloud)/chunk,db=(b-cliff)/chunk,dm=(m-wood)/chunk
+    const dv=(v-alt)/chunk,dc=(jc-hc)/chunk,dw=(jm-hw)/chunk
+    let index=j*W+i-chunk,end=j*W+min(i,W)
+    for(;index<end;index++){
+     const pixel=(hw>144&&hill[(hw|0)*span+(wood|0)%span])||
+      (hc>98&&rock[(hc|0)*span+(cliff|0)%span])||sky[(alt|0)*span+(cloud|0)%span]
+     pixels[index]=pixel
+     cloud+=da;alt+=dv;cliff+=db;hc+=dc;wood+=dm;hw+=dw
+    }
+   }
+   cloud=a;cliff=b;wood=m;alt=v;hc=jc;hw=jm
+  }
+ }
+}
+// Draw a view-facing tuft with the top and bottom separately projected,
+// including their shift to the side as the player looks down or up.
+function stem(dest,W,H,card,x0,x1,y0,y1,width,wind,crop){
+ const lo=max(0,round(y0)),hi=min(H,round(y1-(y1-y0)*crop))
+ if(hi<=lo||width<.75)return
+ const {w:sw,h:sh,pixels,left,right}=card
+ const size=max(1,round(width)),du=sw/size,dv=sh/(y1-y0),dd=(x1-x0-wind)/(y1-y0)
+ const start=x0+wind-size*.5
+ for(let j=lo;j<hi;j++){
+  const y=j+.5-y0,v=min(sh-1,max(0,y*dv|0))
+  const x=round(start+dd*y),a=max(0,x+round(left[v]/du)),b=min(W,x+round(right[v]/du))
+  let k=j*W+a,u=(a-x+.5)*du,offset=v*sw
+  for(let i=a;i<b;i++,k++,u+=du){
+   const p=pixels[offset+(u|0)]
+   if(p)dest[k]=p
+  }
+ }
+}
+const eye=1.5,step=.055,limit=32
+// Quickly order the handful of visible hillsides of flowers. Grouping by
+// depth lets the stranger stand between the rear and foreground rows.
+function queue(){
+ const head=new Int32Array(ceil((limit+3)/step)),next=new Int32Array(9500),cards=[]
+ const buffer=new Float32Array(next.length*7)
+ let size=0
+ function push(depth,card,a,b,y0,y1,w,wind,crop){
+  const slot=floor(depth/step)
+  if(size>=next.length)return
+  const index=size*7
+  buffer[index]=a;buffer[index+1]=b;buffer[index+2]=y0;buffer[index+3]=y1
+  buffer[index+4]=w;buffer[index+5]=wind;buffer[index+6]=crop;cards[size]=card
+  next[size]=head[slot];head[slot]=size++
+ }
+ function render(pixels,W,H,d,guest){
+  const slot=max(-1,floor(d/step))
+  for(let i=head.length-1;i>=0;i--){
+   if(guest&&slot===i)guest()
+   for(let j=head[i];j>=0;j=next[j]){
+    const n=j*7
+    stem(pixels,W,H,cards[j],buffer[n],buffer[n+1],buffer[n+2],buffer[n+3],buffer[n+4],buffer[n+5],buffer[n+6])
+   }
+  }
+ }
+ return {push,render,reset(){size=0;head.fill(-1)}}
+}
+function* bake(){
+ const pan=yield* horizon()
+ const castle=citadel()
+ const {flower,clump,groups}=yield* garden()
+ const r=random(796)
+ // Stable world coordinates for every root. There are no animated rows
+ // following the camera as it turns past the starting point.
  const rows=[]
- // Thin stalks on the deer trail. The path bends toward the castle,
- // around a small clearing, and down the other side.
- for(let j=0;j<224;j++){
-  const z=(j+r()*.65)*stride,left=-8*tile-r()*tile
+ for(let j=0;j<338;j++){
+  if(!(j%72))yield
+  const z=-57+(j+r()*.65)*stride,left=-58-r()*tile
   const path=z*.174+1.32*sin(z*.4),cells=[]
-  for(let i=-34;i<52;i++){
-   const x=left+(i+8)*tile,u=abs(x-path),v=(x-4)**2+(z-24)**2
+  for(let i=0;i<68;i++){
+   const x=left+i*tile,u=abs(x-path),v=(x-4)**2+(z-24)**2
    const free=max(1-smooth((u-.25)/.94),1-smooth((v-2.1)/4.3))
    const size=1-free*(.32+r()*.22)
-   cells.push({kind:floor(r()*36),x,size})
+   cells.push({kind:floor(r()*36),x,size,jitter:(r()-.5)*stride})
   }
-  rows.push({z,left:left-26*tile,cells})
+  rows.push({z,left,cells})
  }
- // A seamless ground plane fills negative space between the stems.
  const rng=random(230),noise=noiseMap(),grass=new Uint32Array(256*256)
  for(let j=0;j<256;j++)for(let i=0;i<256;i++){
   const n=noise(i*.12,j*.26)*.54+noise(i*.37,j*.51)*.32+rng()*.14
   const v=n*n*49|0
   grass[j*256+i]=0xff132910+v*0x010201
  }
- const pollen=Array.from({length:50},()=>[r(),r(),r(),r()])
- let field,drift,cw=0,ch=0,stage,patch,buffer
- return function draw(t,x,z,reduced=false,figure){
-  const w=canvas.width,h=canvas.height,f=min(h*.94,w*1.4),cx=w*.5,top=.48*h
-  // Bound fill cost independently from the resolution of the man and sky.
-  const qx=min(1,Math.sqrt(257000/(w*h))),W=max(1,round(w*qx)),H=max(1,round((h-floor(top))*qx))
-  const motion=reduced?0:t
-  if(cw!==w||ch!==h){
-   cw=w;ch=h
-   stage=layer(W,H);patch=stage.createImageData(W,H);buffer=new Uint32Array(patch.data.buffer)
-   drift=c.createLinearGradient(0,top,0,.78*h)
-   drift.addColorStop(0,'#ae7e8a65');drift.addColorStop(.22,'#d18cac44')
-   drift.addColorStop(.57,'#cf95aa28');drift.addColorStop(1,'#ee9fb500')
-   field=c.createLinearGradient(0,top,0,h)
-   for(const [a,b] of [[0,'#aa8a7c'],[.03,'#cc8ba0'],[.10,'#b6718c'],[.17,'#698442'],[.42,'#274721'],[1,'#142e16']])field.addColorStop(a,b)
+ const pollen=Array.from({length:54},()=>[r(),r(),r(),r()])
+ const field=new Uint32Array(256)
+ const tones=[[0,177,131,128],[.04,209,140,161],[.09,176,112,137],[.17,105,132,66],[.42,39,71,33],[1,20,46,22]]
+ for(let i=0,j=0;i<256;i++){
+  if(tones[j+1][0]<i/255)j++
+  const a=tones[j],b=tones[j+1],p=(i/255-a[0])/(b[0]-a[0])
+  field[i]=0xff000000|mix(a[1],b[1],p)|mix(a[2],b[2],p)<<8|mix(a[3],b[3],p)<<16
+ }
+ return {pan,castle,flower,clump,groups,rows,grass,pollen,field}
+}
+// Incremental baking can run under the ride, without any off-screen
+// animation loops or pending tasks after the user leaves the chapter.
+export function prepareMeadow(){
+ const builder=bake()
+ let cache
+ function step(){
+  if(!cache)cache=builder.next().value
+  return !!cache
+ }
+ return {step,finish(){while(!step()){}return cache}}
+}
+export function makeMeadow(canvas,prepared=prepareMeadow()){
+ const c=canvas.getContext('2d'),q=queue()
+ const {pan,castle,flower,clump,groups,rows,grass,pollen,field}=prepared.finish()
+ let cw=0,ch=0,stage,patch,pixels
+ return function draw(t,x,z,reduced=false,figure,yaw=0,pitch=0){
+  const w=canvas.width,h=canvas.height,motion=reduced?0:t
+  const density=min(1,sqrt(227000/(w*h))),W=max(1,round(w*density)),H=max(1,round(h*density))
+  const f=max(W*.39,min(H*.94,W*1.4)),ox=.5*W,oy=.48*H
+  const sa=sin(yaw),ca=cos(yaw),si=sin(pitch),co=cos(pitch)
+  const origin=oy+f*si/co,border=max(0,min(H,ceil(origin)))
+  if(cw!==W||ch!==H){
+   cw=W;ch=H
+   stage=layer(W,H);patch=stage.createImageData(W,H);pixels=new Uint32Array(patch.data.buffer)
   }
   c.save();c.imageSmoothingEnabled=true
-  const width=max(w/2.43,h),skyX=cx-1.5*width
-  c.drawImage(clouds,skyX-(x*.0004+sin(motion*.061)*.018)*width,0,3*width,top+2)
-  c.imageSmoothingEnabled=false
-  function backdrop(img,range){
-   const scale=range/(range-z)
-   c.drawImage(img,cx-width*1.5*scale-x*f/(range-z),top*(1-scale),3*width*scale,top*scale+2)
+  mountains(pixels,W,H,f,ox,oy,si,co,origin,yaw,x,z,pan,motion)
+  // Horizontal ray intersections with the grass. Far blades merge into
+  // a band of pink before the first few rows of individually drawn bells.
+  for(let j=border;j<H;j++){
+   const slope=(j+.5-origin)*co/f,d=eye*(co+(j+.5-oy)*si/f)/slope
+   if(slope<.206){pixels.fill(field[min(255,slope*460|0)],j*W,(j+1)*W);continue}
+   const k=48*eye/(f*slope),dx=ca*k,dz=-sa*k
+   let u=48*(x+d*sa)-dx*ox,v=48*(z+d*ca)-dz*ox
+   for(let i=0;i<W;i++,u+=dx,v+=dz)pixels[j*W+i]=grass[((floor(v)&255)<<8)+(floor(u)&255)]
   }
-  backdrop(cliffs,870);backdrop(hills,380)
-  const scale=172/(172-z)
-  const cs=h*.214*scale
-  c.globalAlpha=.88
-  c.drawImage(castle,cx-(12.3+x)*f/(172-z)-cs*.5,top-cs*.59,cs,cs*.61)
-  c.globalAlpha=1;box(c,field,0,top,w,h-floor(top))
-  // Real depth ordering. The visitor is drawn into the field, not pasted
-  // over the flowers. Depth shortens gently on the last steps of the walk.
-  const d=24-z,s=min(f/max(.01,d),h*.58/1.87),px=cx+(4-x)*s,ph=d>0?1.87*s:0
-  const mark={x:px,y:top+1.5*s,h:ph,visible:d>0&&px>-.16*ph&&px<w+.16*ph}
-  const focus=f*qx,center=W*.5
-  buffer.fill(0)
-  for(let j=ceil(H*.39);j<H;j++){
-   const dz=focus*1.5/j,du=48*dz/focus,v=(floor(48*(z+dz))&255)*256
-   let u=48*x-du*center
-   for(let i=0;i<W;i++,u+=du)buffer[j*W+i]=grass[v+(floor(u)&255)]
+  // Project the towers from their single permanent location.
+  const tx=-12.3-x,tz=172-z,depth=tx*sa+tz*ca,side=tx*ca-tz*sa
+  function palace(){
+   if(depth<=1||abs(side)>ox*depth*co/f+25)return
+   const width=39*f*w/(depth*co*W),cx=(ox+f*side/(depth*co))*w/W
+   const y=origin*h/H
+   c.globalAlpha=.9;c.drawImage(castle,cx-width*.5,y-width*.59,width,width*.61);c.globalAlpha=1
   }
-  function show(){
-   stage.putImageData(patch,0,0)
-   c.drawImage(stage.canvas,0,floor(top),w,h-floor(top))
-  }
-  let pending=figure&&mark.visible
-  function guest(){
-   show();buffer.fill(0)
-   box(c,drift,0,top,w,.30*h)
-   dot(c,'#1208274c',px,mark.y,.159*ph,.027*ph)
-   pending=false;c.save();figure(c,px,mark.y,ph);c.restore()
-  }
-  const tan=cx/f
-  let j=min(rows.length-1,ceil((z+32)/stride))
-  const cut=floor((z+.22)/stride)
-  for(;j>=cut;j--){
-   const row=rows[j],depth=row.z-z
-   if(pending&&depth<d)guest()
-   if(depth<=.23)break
-   const k=focus/depth,y=1.5*k
+  // Position is returned in canvas pixels for the label and dialogue.
+  const dx=4-x,dz=24-z,d=dx*sa+dz*ca,u=dx*ca-dz*sa
+  const depthFit=max(d,f*1.87/(.58*H))
+  const k=f/max(.1,d*co),base=max(.1,depthFit*co-eye*si),head=max(.1,depthFit*co+.37*si)
+  const px=d<=.08?(u<0?-w:2*w):(ox+k*u)*w/W
+  const ph=d>.08?min(.84*H,f*(eye/base+.37/head)/co)*h/H:0
+  const feet=(origin+eye*f/(base*co))*h/H
+  const mark={x:px,y:feet,h:ph,visible:ph>0&&px>-.22*ph&&px<w+.22*ph&&feet>0&&feet-ph<h}
+  q.reset()
+  const slope=ox/f,row0=max(0,floor((z+57-limit-1)/stride)),row1=min(rows.length-1,ceil((z+57+limit+1)/stride))
+  for(let j=row0;j<=row1;j++){
+   const row=rows[j],dz=row.z-z
    const wind=.033*sin(motion*1.46+row.z*.64)+.013*sin(motion*3.2+row.z*.68)
-   const side=depth*tan+1.24
-   const dist=min(7,floor(max(0,depth-7)*.38))
-   const from=max(0,ceil((x-side-row.left)/tile))
-   const end=min(row.cells.length-1,floor((x+side-row.left)/tile))
-   for(let q=from;q<=end;q++){
-    const {x:base,kind,size}=row.cells[q],u=base-x
-    const breeze=wind+.042*sin(motion*2.03+base*.8+row.z*.34)
-    if(depth>8.6){
-     const a=tile+.66,shh=sh*a/sw
-     stamp(buffer,W,H,clump[kind][dist],
-      center+(u-.5*a+breeze)*k,y-(shh-.074)*k*size,a*k,shh*k*size,0,.33+dist*.047)
+   const from=max(0,ceil((x-limit-1-row.left)/tile)),end=min(row.cells.length-1,floor((x+limit+1-row.left)/tile))
+   for(let i=from;i<=end;i++){
+    const cell=row.cells[i],dx=cell.x-x,vz=dz+cell.jitter
+    const d=dx*sa+vz*ca,u=dx*ca-vz*sa
+    if(d<-.8||abs(u)>d*co*slope+2.4)continue
+    const distance=dx*dx+vz*vz
+    if(distance>limit*limit)continue
+    const {kind,size}=cell
+    const breeze=wind+.042*sin(motion*2.03+cell.x*.8+row.z*.34)
+    if(distance>8.6*8.6){
+     if(d<1||abs(u)>d*co*slope+1.7)continue
+     const dist=min(7,floor(max(0,sqrt(distance)-7)*.38))
+     const broad=tile+.66,high=sh*broad/sw*size
+     const a=eye+.074*size,b=a-high
+     const p=f/(d*co-b*si),m=f/(d*co-a*si)
+     const top=origin+b*p/co
+     if(top>=H)continue
+     q.push(d,clump[kind][dist],ox+(u+breeze)*p,ox+(u+breeze)*m,top,origin+a*m/co,broad*p,0,.33+dist*.047)
     }else{
-     for(const [dx,dy,height,id] of groups[kind]){
-      const wx=u+dx,hh=height*size*min(1,.56+.36*depth)
-      const span=height*aw/ah*(.42+.58*size)
-      if(abs(wx)>depth*tan+span*.5+.18||y-hh*k>H+18)continue
-      const a=(breeze+.019*sin(id+motion*2.1+dx*3))*k
-      const sx=center+wx*k,sy=y+dy*k,high=hh*k
-      stamp(buffer,W,H,flower[id],sx-span*k*.5,sy-high,span*k,high,a,0)
+     const g=groups[kind]
+     for(let n=0;n<g.length;n++){
+      const [root,heightShift,height,id]=g[n]
+      const off=.13*sin(id*35+root*17)
+      const dep=d+root*sa+off*ca,pos=u+root*ca-off*sa
+      if(dep<.22||abs(pos)>dep*slope*co+.81)continue
+      const hh=height*size*min(1,.56+.36*dep),a=eye+heightShift,b=a-hh
+      const p=f/max(.1,dep*co-b*si),top=origin+b*p/co
+      if(top>=H)continue
+      const m=f/max(.1,dep*co-a*si)
+      const span=height*aw/ah*(.42+.58*size),wind=breeze+.019*sin(id+motion*2.1+root*3)
+      q.push(dep,flower[id],ox+pos*p,ox+pos*m,top,origin+a*m/co,span*p,wind*p,0)
      }
     }
    }
   }
+  function show(y){
+   if(y>=H)return
+   stage.putImageData(patch,0,0,0,y,W,H-y)
+   c.drawImage(stage.canvas,0,y,W,H-y,0,y*h/H,w,(H-y)*h/H)
+  }
+  function haze(){
+   const y=origin*h/H,l=f*.33*h/H
+   if(y>h||y+l<0)return
+   const drift=c.createLinearGradient(0,y,0,y+l)
+   drift.addColorStop(0,'#ae7e8a65');drift.addColorStop(.22,'#d18cac44')
+   drift.addColorStop(.57,'#cf95aa28');drift.addColorStop(1,'#ee9fb500')
+   box(c,drift,0,y,w,l)
+  }
+  let pending=!!figure&&mark.visible
+  function guest(){
+   show(0);palace();haze();pixels.fill(0,border*W);pending=false
+   dot(c,'#1208274c',px,feet,.159*ph,.027*ph)
+   c.save();figure(c,px,feet,ph);c.restore()
+  }
+  if(pending&&d>limit)guest()
+  q.render(pixels,W,H,d,pending?guest:null)
   if(pending)guest()
-  show()
-  c.globalAlpha=1
-  if(!figure||!mark.visible)box(c,drift,0,top,w,.30*h)
+  if(figure&&mark.visible)show(border)
+  else{show(0);palace();haze()}
   for(const [u,v,j,m] of pollen){
-   const fx=((1+u-x*.035*j+motion*.012*j)%1)*w,fy=(.23+.76*((1+v+sin(motion*.62+j*41)*.034-z*.011*m)%1))*h
+   const angle=(u-.5)*2*PI-yaw
+   const d=cos(angle),up=.11+.52*sin(2*PI*v+sin(motion*.63+41*j)*.1)
+   const depth=co*d+si*up
+   if(depth<.32)continue
+   const sx=(ox+(sin(angle)+.05*sin(motion*.48+17*j))*f/depth)*w/W
+   const sy=(oy+(si*d-up*co)*f/depth)*h/H
    c.globalAlpha=.28+.45*(.5+.5*sin(motion*3+j*17))
-   box(c,'#fffed6',fx,fy,1.15+m*1.9,1.15+m)
+   box(c,'#fffed6',sx,sy,1.15+m*1.9,1.15+m)
   }
   c.restore()
   return mark

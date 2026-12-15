@@ -81,3 +81,13 @@
  .crossing .q-tools button{width:36px;height:36px}
 }
 @media(prefers-reduced-motion:reduce){.crossing .q-command,.crossing .q-dialog button{transition:none}}
+.crossing[data-stage="escape"] .q-view{cursor:grab}
+.crossing:is([data-stage="stone"],[data-stage="dismount"]) .q-view{cursor:pointer}
+.crossing .q-sight{
+ position:absolute;pointer-events:none;left:50%;top:50%;width:4px;height:4px;
+ transform:translate(-50%,-50%);border-radius:50%;background:#fffa;
+ box-shadow:0 0 0 1px #100f2355,0 1px 5px #0005
+}
+.crossing[data-stage="meadow"] .q-tip{max-width:min(95vw,48em);text-wrap:balance}
+.crossing .q-controls{touch-action:none}
+.crossing .q-dialog .q-line{line-height:1.65}

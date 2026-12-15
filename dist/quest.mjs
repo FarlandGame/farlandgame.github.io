@@ -2,19 +2,27 @@
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {icon} from './desktop-icons.mjs?v=16';
 import {wallpaper} from './desktop-wallpaper.mjs?v=16';
-import {makeFire} from './quest-fire.mjs?v=17';
-import {makeRoad} from './quest-road.mjs?v=17';
+import {makeFire} from './quest-fire.mjs?v=18';
+import {makeRoad} from './quest-road.mjs?v=18';
 import {makeHorse} from './quest-horse.mjs?v=17';
-import {makeMeadow} from './quest-meadow.mjs?v=17';
+import {makeBank} from './quest-bank.mjs?v=18';
+import {makeShaft} from './quest-shaft.mjs?v=18';
+import {makeAvatar} from './quest-avatar.mjs?v=18';
+import {makeRelic,crown} from './quest-relic.mjs?v=18';
+import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
 import {makeSpider} from './quest-spider.mjs?v=17';
-import {stranger,makeEnding,curtain} from './quest-effects.mjs?v=17';
-import {words} from './quest-lines.mjs?v=17';
+import {makeEnding,curtain} from './quest-effects.mjs?v=18';
+import {words} from './quest-lines.mjs?v=18';
 
-const {min,max,hypot,round,PI,exp,floor}=Math;
+const {min,max,hypot,round,PI,exp,floor,sin,cos,atan2,abs}=Math;
 const clip=(x,a=0,b=1)=>min(b,max(a,x));
+const wrap=a=>atan2(sin(a),cos(a));
+const ROAD=['escape','mount','saddle','ride','dismount','alight','stone','toss'];
+const FIELD=['meadow','relic','talk'];
+const PLAY=['escape','mount','ride','dismount','stone','jump','meadow'];
 const forward=['KeyD','KeyW','ArrowUp','ArrowRight'],moves=[...forward,'KeyA','KeyS','ArrowDown','ArrowLeft'];
 const speaker='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="q-on" d="M16 9q3 3 0 6m2-9q6 6 0 12"/><path class="q-off" d="m16 10 5 5m0-5-5 5"/></svg>';
-export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes}){
+export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,goldenKey=false}){
  const L=words(lang),stage=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
  stage.lang=lang;stage.dir=lang==='fa'?'rtl':'ltr';stage.className='crossing';stage.tabIndex=-1;
  stage.innerHTML=`
@@ -31,59 +39,73 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
     <div class="q-choices" hidden><button type="button" data-q="yes">${L.yes}</button><button type="button" data-q="no">${L.no}</button></div>
   </div>
   <button type="button" data-q="bin" hidden>${icon('bin')}<span>${L.bin}</span></button>
-  <div class="q-stick" hidden><i></i></div>`;
+  <div class="q-sight" hidden></div>
+  <div class="q-stick"  hidden><i></i></div>`;
  const $=s=>stage.querySelector(s),b=k=>$('[data-q='+k+']'),canvas=$('.q-view'),controls=$('.q-controls'),dialog=$('.q-dialog'),
   action=b('action'),caption=action.querySelector('span'),mark=b('mark'),tools=$('.q-tools'),tip=$('.q-tip'),stick=$('.q-stick');
- const keys=new Set(),held=(...k)=>Number(k.some(v=>keys.has(v)));
- let scene='',age=0,time=0,skip=0,dirty=true,closed=false,drag=null,auto=false;
- let frame,horse,hero,ending,position,line=0,progress=0,jump=0,stride=0,speed=0,x=0,z=0,near=false;
- let cap=0,cameFromRoad=false;
+ const keys=new Set(),held=(...k)=>Number(k.some(v=>keys.has(v))),sight=$('.q-sight');
+ let scene='',age=0,time=0,skip=0,dirty=true,closed=false,drag=null,look=null,auto=false;
+ let frame,horse,hero,bank,ending,position,avatar,relic,shaft,garden,road;
+ let line=0,progress=0,stride=0,speed=0,face=1,x=0,z=0,near=false;
+ let shaftStart=0,yaw=0,pitch=0,avatarTurn=0,cap=0,cameFromRoad=false,gate=false;
+ const bearing=()=>atan2(4-x,24-z);
+ const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas)};
  stage.insertBefore(sky,canvas);root.append(stage);
  function setSound(on){
-   const a=b('sound');a.setAttribute('aria-label',a.title=on?L.quiet:L.sound);a.setAttribute('aria-pressed',String(on));
+   const a=b('sound');a.setAttribute('aria-label',a.title=on?L.quiet:L.sound);a.setAttribute('aria-pressed',String(on))
  }
  function focus(){stage.focus({preventScroll:true})}
- function release(){drag=null;stick.hidden=true}
- function resetInput(){keys.clear();release()}
+ function resetInput(){keys.clear();drag=look=null;stick.hidden=true}
  function label(){
    const value=auto?L.stop:scene==='meadow'?(near?L.speak:L.seek):L[scene];
    if(value&&caption.textContent!==value)caption.textContent=value;
-   stage.dataset.auto=auto?'1':'0';
+   stage.dataset.auto=auto?'1':'0'
  }
  function say(){
    const last=line===L.dialogue.length-1;
-   $('.q-who').textContent=line%2?L.knight:'Farland_game';
+   $('.q-who').textContent=line===0?L.knight:'Farland_game';
    const phrase=$('.q-line');phrase.textContent=L.dialogue[line];
    b('next').hidden=last;$('.q-choices').hidden=!last;
    if(last)focus();
    if(!reduced)phrase.animate?.([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:260});
-   fx.play('talk');
+   fx.play('talk')
  }
  function enter(name){
    scene=stage.dataset.stage=name;age=skip=0;dirty=true;auto=false;resetInput();focus();
-   const road=['mount','saddle','ride','jump','leap'].includes(name),field=['meadow','talk'].includes(name),windows=name==='bin'||name==='spider';
-   cap=road?840000:field||name==='dissolve'||name==='shock'?510000:windows?1120000:600000;
-   sky.hidden=!windows;tools.hidden=!(road||field||name==='fire');
-   controls.hidden=!['mount','ride','jump','meadow'].includes(name);
-   tip.hidden=name!=='meadow'&&name!=='ride';mark.hidden=true;
+   const field=FIELD.includes(name),windows=name==='bin'||name==='spider';
+   cap=ROAD.includes(name)?820000:field||name==='dissolve'||name==='shock'?510000:windows?1070000:600000;
+   sky.hidden=!windows;tools.hidden=windows||['white','dissolve','shock'].includes(name);
+   controls.hidden=!PLAY.includes(name);
+   tip.hidden=!['meadow','ride','escape'].includes(name);mark.hidden=true;
+   sight.hidden=name!=='meadow';tip.textContent=name==='meadow'?L.look:L.move;
    dialog.hidden=name!=='talk';b('bin').hidden=name!=='bin';
    if(!controls.hidden)label();
+   if(ROAD.includes(name)&&!horse){
+     frame=road||makeRoad(canvas,cabin);road=null;
+     horse=makeHorse();hero=makeHero();bank=makeBank(horse,hero)
+   }
    switch(name){
-     case 'fire':frame=makeFire(canvas,cabin);fx.play('fire');break;
-     case 'mount':frame=makeRoad(canvas,cabin);horse=makeHorse();hero=makeHero();break;
+     case 'fire':frame=makeFire(canvas,cabin);road=makeRoad(canvas,cabin);fx.play('fire');break;
+     case 'escape':progress=-1;break;
+     case 'mount':progress=speed=stride=0;face=1;break;
      case 'saddle':fx.play('mount');break;
-     case 'jump':speed=0;break;
-     case 'leap':fx.play('jump');break;
+     case 'ride':garden=prepareMeadow();music.warm('meadow');break;
+     case 'dismount':speed=0;progress=1;garden??=prepareMeadow();music.warm('meadow');break;
+     case 'alight':fx.play('dismount');break;
+     case 'toss':fx.play('throw');break;
+     case 'depth':shaftStart=time;prepareShaft();frame=shaft;bank=horse=hero=shaft=null;fx.play('depth');break;
+     case 'leap':music.prime();fx.play('jump');break;
      case 'meadow':
-       cameFromRoad=!!horse;frame=horse=hero=null;
-       frame=makeMeadow(canvas);music.play('meadow');break;
-     case 'talk':say();break;
+       cameFromRoad=!!garden;frame=null;avatar=makeAvatar();
+       frame=makeMeadow(canvas,garden);garden=null;music.play('meadow');break;
+     case 'relic':relic=makeRelic();break;
+     case 'talk':relic=null;say();break;
      case 'shock':case 'dissolve':
        music.play('');ending=makeEnding(canvas,position,name==='dissolve',reduced);
-       frame=null;fx.play(name);break;
+       frame=avatar=null;fx.play(name);break;
      case 'bin':ending=null;b('bin').focus({preventScroll:true});break;
      case 'spider':frame=makeSpider(canvas);fx.play('spider');break;
-     case 'white':frame=null;fx.play('white');break;
+     case 'white':frame=null;fx.play('white');break
    }
  }
  function trigger(id){
@@ -96,12 +118,13 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      else if(id==='yes'||id==='no')enter(id==='yes'?'dissolve':'shock');
      return
    }
-   if(id==='mark'&&scene==='meadow'&&!near){auto=true;resetInput();focus();label();return}
    if(id!=='action'&&id!=='mark')return;
    if(scene==='mount')enter('saddle');
+   else if(scene==='dismount')enter('alight');
+   else if(scene==='stone')enter('toss');
    else if(scene==='jump')enter('leap');
-   else if(scene==='meadow'&&near)enter('talk');
-   else if(scene==='ride'||scene==='meadow'){resetInput();focus();auto=!auto;label()}
+   else if(scene==='meadow'&&near)enter(goldenKey?'relic':'talk');
+   else if(['escape','ride','meadow'].includes(scene)){resetInput();focus();auto=id==='mark'||!auto;label()}
  }
  stage.addEventListener('click',e=>{
    const control=e.target.closest?.('[data-q]');
@@ -110,91 +133,151 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  window.addEventListener('keydown',e=>{
    if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey)return;
    const k=e.code;
-   if(moves.includes(k)&&(scene==='ride'||scene==='meadow')){
-     e.preventDefault();if(!e.repeat){auto=false;keys.add(k);label()}return
+   if((moves.includes(k)||k==='ShiftLeft'||k==='ShiftRight')&&['escape','ride','meadow'].includes(scene)){
+     if(moves.includes(k))e.preventDefault();
+     if(!e.repeat){auto=false;keys.add(k);label()}return
    }
    if(k==='KeyE'||((k==='Enter'||k==='Space')&&!e.target?.closest?.('button'))){
-     e.preventDefault();if(!e.repeat)trigger(scene==='bin'?'bin':'action');
+     e.preventDefault();if(!e.repeat)trigger(scene==='bin'?'bin':'action')
    }
  },opts);
  window.addEventListener('keyup',e=>keys.delete(e.code),opts);
  window.addEventListener('blur',resetInput,opts);
  document.addEventListener('visibilitychange',resetInput,opts);
+ // Left thumb controls movement, the other thumb or mouse drags the camera.
+ // Mouse aiming is relative, so multiple sweeps can turn past a full circle.
  canvas.addEventListener('pointerdown',e=>{
-   if(e.button||drag||!['ride','meadow','mount','jump'].includes(scene))return;
+   if(e.button||!PLAY.includes(scene))return;
+   const r=canvas.getBoundingClientRect();
+   const turn=scene==='meadow'&&(e.pointerType!=='touch'||e.clientX-r.left>r.width*.4);
+   if(turn?look:drag)return;
    canvas.setPointerCapture(e.pointerId);
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dz:0,moved:false};
-   if(scene==='meadow'||scene==='ride'){auto=false;label()}
+   const p={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dz:0,moved:false,w:r.width,h:r.height};
+   if(turn)look=p;else drag=p;
+   if(auto){auto=false;label()}
  },opts);
  canvas.addEventListener('pointermove',e=>{
-   if(!drag||drag.id!==e.pointerId||!['ride','meadow'].includes(scene))return;
+   if(look&&look.id===e.pointerId){
+     const u=e.clientX-look.x,v=e.clientY-look.y;
+     if(!look.moved&&hypot(u,v)<3)return;
+     look.moved=true;
+     yaw=wrap(yaw+u*4.8/max(360,look.w));pitch=clip(pitch-v*1.68/max(350,look.h),-.42,.42);
+     look.x=e.clientX;look.y=e.clientY;return
+   }
+   if(!drag||drag.id!==e.pointerId||!['escape','ride','meadow'].includes(scene))return;
    const dx=e.clientX-drag.x,dz=drag.y-e.clientY,r=hypot(dx,dz);
    if(!drag.moved&&r<8)return;
    drag.moved=true;drag.dx=dx/max(44,r);drag.dz=dz/max(44,r);
    stick.hidden=false;stick.style.left=drag.x+'px';stick.style.top=drag.y+'px';
-   stick.querySelector('i').style.transform='translate('+drag.dx*29+'px,'+(-drag.dz*29)+'px)';
+   stick.querySelector('i').style.transform='translate('+drag.dx*29+'px,'+(-drag.dz*29)+'px)'
  },opts);
- canvas.addEventListener('pointerup',e=>{
-   if(!drag||drag.id!==e.pointerId)return;
-   const tap=!drag.moved;release();
-   if(tap)trigger('action')
- },opts);
- for(const k of ['lostpointercapture','pointercancel'])canvas.addEventListener(k,release,opts);
- function actor(c,px,py,k){
-   const m=scene==='mount'?0:scene==='saddle'?max(.001,clip(age/1.4)):1;
-   if(jump<.14){
-     c.save();c.globalAlpha*=.68*(1-jump/.14);c.fillStyle='#080014';c.beginPath();c.ellipse(px,py+4*k,126*k,11*k,0,0,2*PI);c.fill();c.restore()
-   }
-   horse(c,px,py,k,time,stride,speed,m,reduced);
-   if(!m){c.save();c.translate(px-35*k,py+4*k);c.scale(1.3*k,1.3*k);hero(c,time,1.16,0,0,1);c.restore()}
+ function release(e){
+   const p=drag?.id===e.pointerId?drag:look?.id===e.pointerId?look:null;
+   if(!p)return;
+   if(p===drag){drag=null;stick.hidden=true}else look=null;
+   if(e.type==='pointerup'&&!p.moved&&(scene!=='meadow'||near))trigger('action')
  }
- function ride(dt){
-   const run=auto?1:max(held(...forward),drag?.dx||0,drag?.dz||0);
-   speed+=(run-speed)*(1-exp(-dt*7));
-   if(speed<.01)speed=0;
+ for(const k of ['pointerup','lostpointercapture','pointercancel'])canvas.addEventListener(k,release,opts);
+ function shadow(c,u,v,k,r){
+   c.save();c.globalAlpha*=.68;c.fillStyle='#080014';c.beginPath();c.ellipse(u,v+4*k,r*k,(r>50?11:6)*k,0,0,2*PI);c.fill();c.restore()
+ }
+ function waiting(c,u,v,k){shadow(c,u,v,k,126);horse(c,u,v,k,time,0,0,0,reduced)}
+ function walker(c,u,v,k){
+   shadow(c,u,v,k,31);c.save();c.translate(u,v+4*k);c.scale(1.3*k,1.3*k);
+   hero(c,reduced?0:time,face*1.34,reduced?0:stride,reduced?0:abs(speed),1);c.restore()
+ }
+ function actor(c,u,v,k){
+   if(scene==='escape')return walker(c,u,v,k);
+   if(['dismount','alight','stone','toss'].includes(scene))return bank(c,u,v,k,time,scene,age,reduced);
+   const m=scene==='mount'?0:scene==='saddle'?max(.001,clip(age/1.4)):1;
+   shadow(c,u,v,k,126);horse(c,u,v,k,time,stride,speed,m,reduced);
+   if(!m)walker(c,u-35*k,v,k)
+ }
+ function travel(dt){
+   const foot=scene==='escape',back=held('KeyA','KeyS','ArrowDown','ArrowLeft');
+   const stickAxis=drag?(abs(drag.dx)>abs(drag.dz)?drag.dx:drag.dz):0;
+   const wish=auto?1:clip(held(...forward)-back+stickAxis,foot?-1:0,1);
+   speed+=(wish-speed)*(1-exp(-dt*(foot?16:7)));
+   if(abs(speed)<.01)speed=0;
+   if(speed)face=Math.sign(speed);
+   const sprint=held('ShiftLeft','ShiftRight')?1.52:1;
    const last=floor(stride/PI);
-   stride+=dt*speed*11.3;
-   if(floor(stride/PI)!==last)fx.play('hoof');
-   progress=clip(progress+dt*speed/12.6);
-   if(progress>=1)enter('jump')
+   progress=clip(progress+dt*speed*sprint/(foot?10:12.6),foot?-1:0,foot?0:1);
+   if(foot&&progress<=-1&&speed<0)speed=0;
+   stride+=dt*abs(speed)*sprint*(foot?9.8:11.3);
+   if(floor(stride/PI)!==last)fx.play(!foot?'hoof':progress>=-.65&&progress<-.18?'board':'step');
+   if(foot&&progress>=-.905&&!gate){fx.play('gate');gate=true}
+   if(progress<-.94)gate=false;
+   if(foot&&progress>=0)enter('mount');
+   else if(!foot&&progress>=1)enter('dismount')
  }
  function walk(dt){
-   let vx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+(drag?.dx||0);
-   let vz=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+(drag?.dz||0);
-   if(auto){vx=4-x;vz=21.5-z}
-   const dist=hypot(vx,vz),rate=min(1,dt*3.45/max(1,dist));
-   x=clip(x+vx*rate,-9,9);z=clip(z+vz*rate,0,21.5);
-   const close=hypot(4-x,21.5-z)<1.2;
-   if(close!==near){near=close;auto=false;label()}
-   if(near&&!dist){const k=1-exp(-dt*5);x+=(4-x)*k;z+=(21.5-z)*k}
+   let u=held('KeyD')-held('KeyA')+(drag?.dx||0);
+   let v=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+(drag?.dz||0);
+   const duration=min(dt,.14),turn=held('ArrowRight')-held('ArrowLeft');
+   yaw=wrap(yaw+turn*duration*2.15);
+   const length=hypot(4-x,24-z);
+   if(auto){
+     yaw=wrap(yaw+wrap(bearing()-yaw)*(1-exp(-5*dt)));pitch*=exp(-5*dt);
+     u=0;v=abs(wrap(bearing()-yaw))<.32?1:0
+   }
+   const speed=auto?3.5:held('ShiftLeft','ShiftRight')?5.4:3.35;
+   const step=speed*min(dt,.28)/max(1,hypot(u,v));
+   const angle=auto?bearing():yaw;
+   x=clip(x+(u*cos(angle)+v*sin(angle))*step,-18,18);
+   z=clip(z+(v*cos(angle)-u*sin(angle))*step,-14,34);
+   const d=hypot(4-x,24-z),a=bearing();
+   if(d<2.5){x=4-2.5*sin(a);z=24-2.5*cos(a)}
+   if(abs(d-length)>.005&&floor(time*2.45)!==floor((time-dt)*2.45))fx.play('step');
+   const close=d<3.86;
+   if(near!==close){near=close;auto=false;label()}
+ }
+ function center(dt){
+   const s=reduced?1:1-exp(-6*dt),a=bearing();
+   yaw=wrap(yaw+wrap(a-yaw)*s);pitch+=(-.045-pitch)*s;
+   x+=(4-2.6*sin(a)-x)*s;z+=(24-2.6*cos(a)-z)*s;
+   avatarTurn+=wrap(a-avatarTurn)*s
+ }
+ function drawField(W,H,w){
+   const t=reduced?0:time;
+   position=frame(time,x,z,reduced,(c,u,v,r)=>avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),goldenKey),yaw,pitch);
+   const a=position;
+   if(scene==='meadow'){
+     mark.hidden=!near&&a.visible&&a.h<H*.21;
+     if(!mark.hidden){
+       const nx=a.x/W,away=wrap(bearing()-yaw),off=nx<0||nx>1||!a.visible;
+       const pos=off?(away<0?0:1):nx;
+       mark.style.left=clip(pos,min(.42,84/w),max(.58,1-84/w))*100+'%';
+       mark.style.top=(off?.5:clip((a.y-a.h)/H,.19,.6))*100+'%';
+       const text=(off&&away<0?'‹  ':'')+'Farland_game'+(off&&away>=0?'  ›':'');
+       if(mark.textContent!==text)mark.textContent=text
+     }
+     if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32)
+   }else if(goldenKey){
+     const c=canvas.getContext('2d'),anchor={x:a.x,y:a.y-.915*a.h,width:.33*a.h};
+     if(scene==='relic')relic(c,age,reduced,anchor);
+     else crown(c,anchor.x,anchor.y,anchor.width,t,reduced)
+   }
  }
  function render(w,h){
    const density=min(window.devicePixelRatio||1,1.45,Math.sqrt(cap/(w*h)));
    const W=max(1,round(w*density)),H=max(1,round(h*density));
    const resize=canvas.width!==W||canvas.height!==H;
    if(resize){canvas.width=W;canvas.height=H}
+   if(garden)garden.step();
+   if(ROAD.includes(scene)){
+     frame(time,progress,0,reduced,actor,waiting);
+     if(scene==='escape')curtain(canvas,'#03000a',1-age*1.9);
+     if(scene==='toss')curtain(canvas,'#03000a',(age-1.22)/.33);
+     if((scene==='dismount'||scene==='alight')&&age>.28)prepareShaft();
+     return
+   }
+   if(FIELD.includes(scene))return drawField(W,H,w);
    switch(scene){
-     case 'fire':frame(age,reduced);break;
-     case 'mount':case 'saddle':case 'ride':case 'jump':case 'leap':
-       frame(time,progress,jump,reduced,actor);
-       if(scene==='mount')curtain(canvas,'#03000a',1-age*1.45);
-       break;
-     case 'meadow':case 'talk':{
-       position=frame(time,x,z,reduced,(c,u,v,r)=>stranger(c,u,v,r,reduced?0:time));
-       if(scene==='meadow'){
-         const a=position;
-         mark.hidden=!near&&a.visible&&a.h<H*.21;
-         if(!mark.hidden){
-           const nx=a.x/W;
-           mark.style.left=clip(nx,Math.min(.42,80/w),Math.max(.58,1-80/w))*100+'%';
-           mark.style.top=clip((a.y-a.h)/H,.19,.6)*100+'%';
-           const text=(nx<0?'‹  ':'')+'Farland_game'+(nx>1?'  ›':'');
-           if(mark.textContent!==text)mark.textContent=text
-         }
-         if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32)
-       }
-       break
-     }
+     case 'fire':frame(age,reduced);road.prepare();break;
+     case 'depth':case 'jump':case 'leap':
+       frame(time-shaftStart,scene==='leap'?clip(age/3.1):0,reduced);
+       if(scene==='depth')curtain(canvas,'#03000a',1-age/.46);break;
      case 'dissolve':case 'shock':ending(age);break;
      case 'bin':
        if(resize||dirty){
@@ -203,24 +286,30 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        break;
      case 'spider':
        if(resize){sky.width=W;sky.height=H;wallpaper(sky)}
-       frame(age,reduced);
-       curtain(canvas,'#fff',reduced?(age-11.58)/1.05:(age-12.46)/.15);
+       frame(age,reduced);curtain(canvas,'#fff',reduced?(age-11.58)/1.05:(age-12.46)/.15);
        break;
-     case 'white':
-       if(resize||dirty)curtain(canvas,'#fff',1);break
+     case 'white':if(resize||dirty)curtain(canvas,'#fff',1);break
    }
  }
  function step(dt,w,h){
    if(closed||w<=0||h<=0)return;
    time+=dt;age+=dt;skip+=dt;
-   if(scene==='meadow'||scene==='talk')music.tick(dt);
+   if(FIELD.includes(scene))music.tick(dt);
    switch(scene){
-     case 'fire':if(age>=8.5)enter('mount');break;
+     case 'fire':if(age>=8.5)enter('escape');break;
+     case 'escape':case 'ride':travel(dt);break;
      case 'saddle':if(age>=1.4)enter('ride');break;
-     case 'ride':ride(dt);break;
-     case 'leap':jump=clip(age/2.5);if(jump===1)enter('meadow');break;
+     case 'alight':if(age>=2.9)enter('stone');break;
+     case 'toss':if(age>=1.55)enter('depth');break;
+     case 'depth':if(age>=4)enter('jump');break;
+     case 'leap':if(age>=3.1)enter('meadow');break;
      case 'meadow':walk(dt);break;
-     case 'talk':{const k=1-exp(-dt*6);x+=(4-x)*k;z+=(21.5-z)*k;break}
+     case 'relic':
+       center(dt);
+       if(age>=1.26&&age-dt<1.26)fx.play('key');
+       if(age>=3.76&&age-dt<3.76)fx.play('key');
+       if(age>=5.75)enter('talk');break;
+     case 'talk':center(dt);break;
      case 'shock':if(age>=1.24)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;
      case 'spider':if(age>=12.63)enter('white');break;
@@ -228,9 +317,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    }
    const interval=1/(scene==='talk'?20:30);
    if(!dirty&&dt&&skip<interval-.001)return;
-   skip%=interval;render(w,h);dirty=false;
+   skip=skip>=interval?skip%interval:0;render(w,h);dirty=false
  }
- if(initial!=='meadow')music.warm('meadow');
  setSound(sound);enter(initial);
- return {step,setSound,escape(){if(!closed)onThemes()},destroy(){closed=true;scope.abort();stage.remove();frame=horse=hero=ending=null}}
+ return {step,setSound,escape(){if(!closed)onThemes()},destroy(){
+   closed=true;scope.abort();stage.remove();frame=road=garden=shaft=horse=hero=bank=avatar=ending=relic=null
+ }}
 }

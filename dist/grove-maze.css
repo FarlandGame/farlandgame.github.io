@@ -1,0 +1,24 @@
+/* The brass key follows the traveller until the cabin terminal takes over. */
+#farland-opening-v4 [data-grove-key] {
+ position:absolute;left:var(--edge);top:calc(var(--top) + 52px);width:40px;height:40px;
+ pointer-events:none;display:grid;place-content:center;border:1px solid #eeb86887;border-radius:50%;
+ background:radial-gradient(closest-side,#5d3626,#171229f0);box-shadow:inset 0 0 0 3px #141228,0 0 19px #f8a75544
+}
+#farland-opening-v4 [data-grove-key] svg {width:33px;height:33px;fill:none;stroke:#ffdf87;stroke-width:2.3;stroke-linecap:round;filter:drop-shadow(0 0 3px #eb8137)}
+#farland-opening-v4 .grove-relic {
+ position:absolute;bottom:max(66px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ color:#fff2cc;width:max-content;max-width:85vw;text-align:center;text-shadow:0 2px 3px #000;
+ pointer-events:none;background:linear-gradient(to right,transparent,#14091be8 17% 83%,transparent);
+ padding:12px min(50px,7vw);font-weight:600;font-size:clamp(14px,1.5vw,21px)
+}
+#farland-opening-v4 .grove-ui[data-room=maze] .grove-mission button::before {
+ content:"";width:21px;height:21px;background:currentColor;opacity:.83;order:3;
+ clip-path:polygon(0 0,100% 0,100% 100%,46% 100%,46% 90%,90% 90%,90% 10%,10% 10%,10% 90%,22% 90%,22% 22%,78% 22%,78% 78%,44% 78%,44% 45%,56% 45%,56% 68%,68% 68%,68% 32%,32% 32%,32% 100%,0 100%)
+}
+#farland-opening-v4 .grove-ui[data-room=maze] .grove-mission button[aria-expanded=true]::before {
+ clip-path:polygon(12% 6%,50% 44%,88% 6%,94% 12%,56% 50%,94% 88%,88% 94%,50% 56%,12% 94%,6% 88%,44% 50%,6% 12%)
+}
+@media(max-width:520px) {
+ #farland-opening-v4 [data-grove-key]{top:calc(var(--top) + 97px)}
+ #farland-opening-v4 .grove-ui [data-grove-action]{white-space:normal}
+}

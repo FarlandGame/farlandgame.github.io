@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=17.0').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=18').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -354,7 +354,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=17.0').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=18').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
@@ -369,7 +369,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   }
   if(phase==='loading'&&(pcPreview||age>=finaleAPI.LOADING)&&worldReady){
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview?shortcut:null});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -931,7 +931,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
  if(shortcut){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(shortcut!=='grove');draw();
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{restart();preloadTrack()}
  return {destroy,handleEscape:()=>grove?.handleEscape()};

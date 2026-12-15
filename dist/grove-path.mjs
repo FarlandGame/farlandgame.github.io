@@ -13,7 +13,7 @@ export function makeNavigation(forest){
  function pass(x,y,inside){
   if(inside)return abs(x)<395&&y>=-162&&y<186&&!furniture.some(r=>x>r[0]-10&&x<r[2]+10&&y>r[1]&&y<r[3]+7);
   // Stop at the south wall or the eaves. Keep the walkable landing clear.
-  if(x<-1120||x>1300||y>450||y< -2008||x>185&&x<695&&y< -1784||forest.depth(x,y)>.74)return false;
+  if(x<-1910||x>1550||y>689||y< -2108||x>185&&x<695&&y< -1784||forest.depth(x,y)>.74)return false;
   const nearby=grid.get(chunk(x,y));
   if(nearby)for(const o of nearby){
    if((x-o.x)**2+((y-o.y)*1.31)**2<(o.r+10)**2)return false
