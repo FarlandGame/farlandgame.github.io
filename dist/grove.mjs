@@ -17,7 +17,10 @@ const lines={
  ko:['등불을 따라 오두막으로 가세요','컴퓨터 찾기','들어가기','전원 켜기','나가기','이동','달리기','또는 클릭','탭하거나 드래그해 이동','빛 따라가기','연결됨','사이트로','돌아가기','정지','컴퓨터 사용'],
  zh:['沿着灯光找到小屋','找到电脑','进入小屋','开机','离开小屋','移动','奔跑','或点击地面','轻触或拖动移动','跟随灯光','连接成功','进入网站','返回小屋','停止','使用电脑']
 };
-export function* prepare(){
+export function* prepare(desktop=false){
+ // The direct PC preview does not need any of the lake or forest textures.
+ // The cabin photograph and the walk back out both work on demand.
+ if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin()})};
  const hero=makeHero(),cabin=makeCabin();yield;
  const water=makeWater();yield;
  const woods=makeForest(water),nav=makeNavigation(woods);yield;
@@ -83,6 +86,9 @@ function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,wat
  function reset(){cancel();keys.clear()}
  function warp(where){
   inside=where==='cabin';ui.dataset.room=where;zoom=1;
+  if(!inside&&!woods){
+   water=makeWater();woods=makeForest(water);nav=makeNavigation(woods)
+  }
   p.x=inside?0:440;p.y=inside?103:-1622;p.angle=inside?PI:0;p.speed=0;
   door=inside?0:1;camera(1,width,height,true)
  }
@@ -101,7 +107,11 @@ function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,wat
  }
  function back(){
   if(!computer)return;
-  reset();station?.destroy();station=null;startup.hidden=true;ui.inert=false;navBar.hidden=false;computer=false;audio.enable(sound);ui.dataset.room='cabin';display();action.focus({preventScroll:true})
+  if(!hero){
+   hero=makeHero();nav=makeNavigation({obstacles:[]})
+  }
+  reset();station?.destroy();station=null;startup.hidden=true;
+  ui.inert=false;navBar.hidden=false;computer=false;audio.enable(sound);ui.dataset.room='cabin';display();action.focus({preventScroll:true})
  }
  function guideWalk(){
   if(busy||computer||wake<1)return;
@@ -354,20 +364,17 @@ function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,wat
   const top=c.createLinearGradient(0,0,0,min(h*.26,190));
   top.addColorStop(0,'#070719c5');top.addColorStop(1,'#0a0a2500');c.fillStyle=top;c.fillRect(0,0,w,h*.26)
  }
- let staticFrame=false;
  function draw(c,w,h){
-  if(station)return;
-  if(width!==w||height!==h){camera(0,w,h,true);staticFrame=false}
+  if(computer)return;
+  if(width!==w||height!==h)camera(0,w,h,true)
   if(fastContext){
    scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
    const cols=Math.ceil(w*scale),rows=Math.ceil(h*scale);
    if(fastCanvas.width!==cols||fastCanvas.height!==rows){
-    fastCanvas.width=cols;fastCanvas.height=rows;staticFrame=false
+    fastCanvas.width=cols;fastCanvas.height=rows
    }
    c=fastContext;c.setTransform(cols/w,0,0,rows/h,0,0)
   }
-  if(computer&&staticFrame)return;
-  staticFrame=computer&&used;
   const clock=reduced?0:t;
   c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.direction='ltr';
   c.fillStyle='#080911';c.fillRect(0,0,w,h);

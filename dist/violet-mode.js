@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=16.0').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=16.1').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -351,12 +351,15 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
   retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro','grove');location.replace(url.href)},opts);screen.append(retry)
  }
- function loadWorld(){
+ let pcPreview=false;
+ function loadWorld(directPC=false){
+  pcPreview=directPC;
+  if(directPC) import('./desktop.mjs?v=16.0').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
    if(!module){unavailable();return}
-   worldJobs=module.prepare()
+   worldJobs=module.prepare(pcPreview)
   }).catch(unavailable)
  }
  function updateWorld(dt){
@@ -364,9 +367,9 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
    const start=performance.now();
    do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<6)
   }
-  if(phase==='loading'&&age>=finaleAPI.LOADING&&worldReady){
+  if(phase==='loading'&&(pcPreview||age>=finaleAPI.LOADING)&&worldReady){
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,desktop:refParams.get('intro')==='desktop'});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -928,7 +931,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
  if(['grove','desktop'].includes(refParams.get('intro'))){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld();draw();
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(refParams.get('intro')==='desktop');draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{restart();preloadTrack()}
  return {destroy,handleEscape:()=>grove?.handleEscape()};
