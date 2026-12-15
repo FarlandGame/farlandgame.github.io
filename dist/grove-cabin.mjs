@@ -44,7 +44,7 @@ export function makeCabin(){
   }
   return index
  }
- function bake(x,y,w,h,art){
+ function bake(x,y,w,h,art,finish){
   const src=make(w,h);c=src.getContext('2d',{willReadFrequently:true});c.translate(-x,-y);art()
   const data=c.getImageData(0,0,w,h).data, img=make(2*w,2*h)
   c=img.getContext('2d',{willReadFrequently:true})
@@ -82,6 +82,7 @@ export function makeCabin(){
    }
   }
   c.putImageData(surface,0,0)
+  if(finish){c.save();c.scale(2,2);c.translate(-x,-y);finish();c.restore()}
   src.width=src.height=1
   return ()=>c.drawImage(img,x,y,w,h)
  }
@@ -429,6 +430,42 @@ export function makeCabin(){
   for(let i=0;i<60;i++)line('#160f1c66',2,-177,i*4-120,177,i*4-120)
   c.restore()
  }
+ // Chalk on the timber. Draw after the glyph pass, once per room, so the
+ // lettering stays readable on a small screen even without a loaded font.
+ function wallClue(){
+  c.translate(-24,-288);c.rotate(-.047)
+  glow('#0b0718df',58,14,113,39)
+  glow('#ffba5444',6,13,26,26)
+  c.lineJoin=c.lineCap='round'
+  const strokes=[
+   [[1,29,2,12,2,0],[0,1,15,0],[1,14,14,13]],
+   [[23,1,22,16,22,28,34,27]],
+   [[49,1,44,2,40,9,40,20,43,27,49,28,54,24,56,13,55,6,52,2,48,1]],
+   [[62,0,64,15,66,28,73,10,77,27,85,1]],
+   [[105,1,93,2,91,27,104,26],[92,14,102,13]],
+   [[111,28,112,0],[111,2,119,1,124,4,124,9,121,13,112,15,124,29]]
+  ]
+  strokes.forEach((letter,i)=>{
+   for(const p of letter)line('#0e0813c4',6,...p)
+   for(const p of letter){
+    line(i?'#f2d5ff':'#ffda66',3.4,...p)
+    line('#fffde9bf',1,...p.map(a=>a+rnd()*2-1))
+   }
+  })
+  line('#ffe9ffce',1.2,-2,34,29,32,76,33,110,32)
+  line('#ffdf82',2,-1,36,17,34)
+  // A small pressed flower sketched beside the first letter.
+  line('#c7eed7',1.6,-23,16,-19,24,-19,36,-22,40)
+  line('#c7eed7',1.3,-19,33,-11,28,-9,22,-15,25,-19,33,-23,27,-30,26,-27,31,-19,33)
+  c.save();c.translate(-23,6)
+  for(let i=0;i<6;i++){
+   c.rotate(PI/3)
+   line('#ffc6e7',1.6,-1,-3,-4,-9,-3,-11-rnd()*2,1,-12-rnd()*2,4,-11,4,-8,1,-3)
+   line('#f9aeddaa',1,0,-3,0,-7-rnd()*2)
+  }
+  oval('#ffcf73',0,0,3);c.restore()
+  for(let i=0;i<240;i++)box('#27132a60',rnd()*157-32,rnd()*35,1+rnd(),.8)
+ }
  function insideArt(){
   box('#0d0a16',-448,-402,896,634)
   siding(-423,-205,846,416,17,['#362634','#402b34','#402b31','#503338','#382535'])
@@ -464,7 +501,7 @@ export function makeCabin(){
    c.beginPath();c.moveTo(-75,-371+i*5);c.bezierCurveTo(46,-247+i*28,148,-383+i*26,276,-313-i*5)
    c.strokeStyle='#0b0b16';c.lineWidth=3;c.stroke()
   }
-  c.save();c.translate(113,-311);c.rotate(-.035);box('#1c1827',-56,-36,112,72);box('#47384b',-51,-31,102,60)
+  c.save();c.translate(132,-332);c.rotate(-.035);box('#1c1827',-56,-36,112,72);box('#47384b',-51,-31,102,60)
   for(let j=0;j<23;j++)text('#c09875',rnd()*88-46,rnd()*44-22,6,'+')
   line('#a78bd1',1.4,-39,5,-10,-5,3,15,21,2,27,-18)
   for(const [x,y] of [[-39,5],[-10,-5],[3,15],[21,2],[27,-18]]){
@@ -543,7 +580,7 @@ export function makeCabin(){
   c.restore()
  }
  function warmOutside(){if(!view){seed=3819;view=bake(-286,-408,572,452,outsideArt);leaf=bake(-40,-126,80,130,panel);c=null}}
- function warmInside(){if(!room){seed=6106;room=bake(-459,-417,918,656,insideArt);c=null}}
+ function warmInside(){if(!room){seed=6106;room=bake(-459,-417,918,656,insideArt,wallClue);c=null}}
  return {outside,inside,warmOutside,warmInside}
 }
 

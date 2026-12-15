@@ -1,0 +1,364 @@
+// The computer in the cabin lives inside the violet scene. Its file system
+// and programs are props and stay in memory for the duration of this visit.
+import {wallpaper} from './desktop-wallpaper.mjs?v=16';
+import {icon} from './desktop-icons.mjs?v=16';
+import {makeGame} from './desktop-arcade.mjs?v=16';
+import {makeBloom} from './desktop-bloom.mjs?v=16';
+import {makePeel} from './desktop-peel.mjs?v=16';
+import {makeScore} from './desktop-sound.mjs?v=16';
+
+const WORD = 'FLOWER', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const apps = {
+  computer:'Computer',bin:'Recycle Bin',notes:'Read me.txt',photo:'Cabin.jpg',game:'Cube Rush',folder:'Archive'
+};
+const titles = {...apps,notes:'Read me.txt - Notepad',photo:'Cabin.jpg - Windows Photo Viewer',game:'Cube Rush  •  Farland_game'};
+const symbol = name => '<span class="pc-symbol">'+icon(name)+'</span>';
+const button = (action,label,content,cls='') =>
+  `<button type="button" class="${cls}" data-do="${action}" aria-label="${label}" title="${label}">${content}</button>`;
+const shortcut = (name,cls='')=>button('open-'+name,apps[name],symbol(name)+'<span>'+apps[name]+'</span>',cls);
+const frameButtons = button('min','Minimize','<i></i>')+button('max','Maximize','<i></i>')+button('close','Close','×');
+const folderButton = ch => button('dir-'+ch,ch,symbol('folder')+'<span>'+ch+'</span>','pc-file');
+const pin = name=>button('pin-'+name,apps[name],symbol(name),'pc-pin');
+const focus = el => el?.focus({preventScroll:true});
+
+export function makeDesktop({screen,sound,reduced,context,back,onExit,mute,memory,cabin,lang}) {
+  const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
+  const score=makeScore(context,sound,reduced);
+  const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
+  root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
+  root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
+  root.innerHTML=`
+    <div class="pc-desk">
+      <canvas class="pc-sky" aria-hidden="true"></canvas>
+      <div class="pc-icons">${['computer','bin','notes','photo','game'].map(n=>shortcut(n,'pc-icon')).join('')}</div>
+      ${shortcut('folder','pc-icon pc-archive')}
+      <div class="pc-work">
+        <div class="pc-window pc-glass" hidden role="dialog" aria-labelledby="pc-caption">
+          <div class="pc-title"><span id="pc-caption"></span><div class="pc-controls">${frameButtons}</div></div>
+          <div class="pc-page"></div>
+        </div>
+      </div>
+      <div class="pc-menu pc-glass" hidden>
+       <div>${['folder','notes','photo','game','computer','bin'].map(n=>shortcut(n)).join('')}</div>
+       <div>${symbol('game')}<strong>Farland_game</strong>
+        ${button('cabin',goBack,goBack)}${button('exit',goHome,goHome)}
+       </div>
+      </div>
+      <div class="pc-task">
+        ${button('start','Start',symbol('flag'),'pc-orb')}
+        ${['folder','notes','game'].map(pin).join('')}
+        <div class="pc-running"></div>
+        <div class="pc-tray">
+          ${button('cabin',goBack,'<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M1 11 11 2l10 9m-3-2v10h-5v-6H9v6H4V9" fill="none" stroke="white" stroke-width="1.8"/></svg>','pc-home')}
+          ${button('mute','Mute','','pc-volume')}
+          <time></time>
+          ${button('show','Show desktop','','pc-show')}
+        </div>
+      </div>
+    </div>
+    <div class="pc-error pc-glass" role="alertdialog" aria-labelledby="pc-alert" hidden>
+      <div class="pc-title"><span>Critical Error</span><div class="pc-controls">${button('ok','Close error','×')}</div></div>
+      <div class="pc-message">${symbol('error')}<div><strong id="pc-alert"></strong><small></small></div></div>
+      <div class="pc-confirm">${button('ok','OK','OK')}</div>
+    </div>
+    <canvas class="pc-film" role="img" hidden></canvas>
+    <div class="pc-escape" hidden>${button('mute','Mute','')}${button('exit',goHome,goHome)}</div>
+    <span role="status" class="sr"></span>`;
+  const $=q=>root.querySelector(q),cmd=s=>$('[data-do="'+s+'"]');
+  const desk=$('.pc-desk'),sky=$('.pc-sky'),win=$('.pc-window'),title=$('#pc-caption'),page=$('.pc-page'),
+    film=$('.pc-film'),menu=$('.pc-menu'),running=$('.pc-running'),alert=$('.pc-error'),escapeBar=$('.pc-escape');
+  let width=0,height=0,age=0,app='',phase='desktop',dead=false,drag=null,game=null,frame=null,prevFrame=-1;
+  let forward='',wrong='',minutes=-1,nextTime=0,errors=0,lastInput=0,alertTime=-1;
+  let maximized=false;
+  const change=name=>{phase=name;root.dataset.scene=name;age=0;prevFrame=-1};
+  function volume(on) {
+    sound=on;score.setSound(on);
+    for(const item of root.querySelectorAll('[data-do="mute"]')) {
+      item.title=on?'Mute':'Unmute';item.setAttribute('aria-label',item.title);
+      item.innerHTML=symbol(on?'sound':'mute');
+    }
+  }
+  function clock() {
+    const now=new Date(),minute=Math.floor(now.getTime()/60000);
+    if (minutes===minute)return;
+    minutes=minute;
+    const hr=now.getHours();
+    $('time').innerHTML=(hr%12||12)+':'+String(now.getMinutes()).padStart(2,'0')+(hr<12?' AM':' PM')+
+      '<br>'+ (now.getMonth()+1)+'/'+now.getDate()+'/'+now.getFullYear();
+  }
+  function center() {
+    drag=null;win.style.left='';win.style.top='';win.style.transform='';
+  }
+  function zoom(on) {
+    maximized=on;win.classList.toggle('pc-max',on);center();
+    const b=cmd('max');b.title=on?'Restore down':'Maximize';b.setAttribute('aria-label',b.title);
+  }
+  function resize(w,h) {
+    width=w;height=h;center();
+    const d=Math.min(window.devicePixelRatio||1,1.8,Math.sqrt(1800000/(w*h)));
+    sky.width=Math.max(1,Math.round(w*d));sky.height=Math.max(1,Math.round(h*d));
+    wallpaper(sky);
+    if(frame) setupFilm();
+  }
+  function launcher(open) {
+    menu.hidden=!open;cmd('start').setAttribute('aria-expanded',String(open));
+    if(open)focus(menu.querySelector('button'));
+  }
+  function task() {
+    for(const item of root.querySelectorAll('.pc-pin')){
+      item.classList.toggle('pc-lit',item.dataset.do==='pin-'+app&&!win.hidden);
+    }
+  }
+  function minimize() {
+    launcher(false);
+    if(!app)return;
+    win.hidden=true;drag=null;task();focus(cmd('pin-'+app));
+  }
+  function close() {
+    launcher(false);game?.destroy();game=null;
+    const prior=app;
+    win.hidden=true;app='';page.innerHTML='';running.innerHTML='';zoom(false);task();
+    if(prior)focus(cmd('open-'+prior));
+    wrong='';forward='';
+  }
+  function caption(s) {
+    title.innerHTML=symbol(app)+'<span>'+s+'</span>';win.setAttribute('aria-label',s);
+  }
+  function explorer(){
+    page.innerHTML=`
+     <div class="pc-location">
+      ${button('back','Back','←')}${button('forward','Forward','→')}
+      <div class="pc-address"></div>
+      <div class="pc-search"><input type="search" autocomplete="off" maxlength="20" placeholder="Search Archive" aria-label="Search current folder">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="m12 12 6 6"/></svg></div>
+     </div>
+     <div class="pc-tools">
+      ${button('root','Archive','Archive')}${button('up','Up one level','↑ Up')}
+      ${button('view','Change view','<i></i> View')}${button('help','Help','?')}
+     </div>
+     <div class="pc-body">
+       <div class="pc-tree"><strong><i>★</i> Favorites</strong>
+        ${button('show','Desktop',symbol('computer')+'Desktop')}${shortcut('folder')}${shortcut('photo')}
+        <strong>${symbol('computer')} Computer</strong>${shortcut('bin')}
+       </div>
+       <div class="pc-files">
+         <div class="pc-grid">${[...ABC].map(folderButton).join('')}</div>
+         <div class="pc-lost" hidden>This folder is empty.${button('back','Go back','Go back')}</div>
+         ${button('run','Run it',symbol('run')+'<span>Run it</span>','pc-file pc-run')}
+         <div class="pc-empty" hidden>No items match your search.</div>
+       </div>
+     </div>
+     <div class="pc-status">${symbol('folder')}<span class="pc-count"></span></div>`;
+    const search=$('.pc-search input');
+    search.addEventListener('input',filterFiles);
+    search.addEventListener('keydown',e=>{
+      if(e.key==='Enter' && search.value.trim().length){
+        const match=$('.pc-grid').querySelectorAll('button');
+        const choices=Array.from(match).filter(n=>!n.hidden);
+        if(choices.length===1)choices[0].click();
+      }
+    });
+    showDir();
+  }
+  function filterFiles(){
+    const search=$('.pc-search input'),v=search.value.trim().toUpperCase();
+    let count=0;
+    for(const btn of $('.pc-grid').querySelectorAll('button')){
+      btn.hidden=!btn.dataset.do.endsWith('-'+v)&&!!v;
+      if(!btn.hidden)count++;
+    }
+    $('.pc-empty').hidden=count!==0;
+    $('.pc-count').textContent=count+(count===1?' item':' items');
+  }
+  function showDir() {
+    const path=memory.path,done=path===WORD,here=path+wrong;
+    const search=$('.pc-search input'),grid=$('.pc-grid');
+    const folder=here.at(-1)||'Archive';
+    caption(folder);
+    $('.pc-address').innerHTML=symbol('folder')+button('root','Archive','Archive')+
+      [...here].map((x,i)=>'<b>›</b>'+button('crumb-'+(i+1),'Folder '+x,x)).join('');
+    cmd('back').disabled=cmd('up').disabled=!here;
+    cmd('forward').disabled=!forward;
+    search.placeholder='Search '+folder;search.value='';search.disabled=done||!!wrong;
+    grid.hidden=done||!!wrong;
+    $('.pc-lost').hidden=!wrong;cmd('run').hidden=!done;
+    cmd('dir-F').classList.toggle('pc-first',!here);
+    $('.pc-files').scrollTop=0;
+    filterFiles();
+    const info=wrong?'0 items':done?'1 item':'26 items';
+    $('.pc-count').textContent=info;
+    $('[role=status]').textContent='Archive '+[...here].join(' ')+', '+info;
+    focus(wrong?$('.pc-lost button'):done?cmd('run'):cmd(here?'dir-A':'dir-F'));
+    if(!reduced) $('.pc-files').animate?.([{opacity:.58,transform:'translateX(3px)'},{opacity:1,transform:'none'}],{duration:140});
+  }
+  function choose(ch,again=false) {
+    if (wrong||memory.path===WORD||!ABC.includes(ch)||ch.length!==1)return;
+    if (!again)forward='';
+    if (ch===WORD[memory.path.length]){
+      memory.path+=ch;score.play('letter',memory.path.length);
+    }else{
+      wrong=ch;score.play('wrong');
+    }
+    showDir();
+  }
+  function up(to=memory.path.length+(wrong?0:-1)){
+    const full=memory.path+wrong;
+    if (to<0||to>=full.length)return;
+    forward=full.slice(to)+forward;wrong='';memory.path=full.slice(0,to);showDir();
+  }
+  function photo() {
+    page.innerHTML='<canvas class="pc-photo" role="img" aria-label="The word FLOWER chalked above the computer in the cabin"></canvas>';
+    const picture=$('.pc-photo');picture.width=940;picture.height=590;
+    const c=picture.getContext('2d');
+    c.fillStyle='#100b1c';c.fillRect(0,0,940,590);
+    c.setTransform(2,0,0,2,370,790);cabin.inside(c,2.3,false);
+  }
+  function open(name,pinned=false) {
+    launcher(false);
+    if (app===name) {
+      if(pinned&&!win.hidden){minimize();return}
+      win.hidden=false;task();focus(game?$('.pc-arcade'):win);return;
+    }
+    close();app=name;win.dataset.app=name;win.hidden=false;win.tabIndex=-1;caption(titles[name]);focus(win);
+    if(!cmd('pin-'+app)) running.innerHTML=pin(app);
+    task();
+    if (name==='folder')explorer();
+    else if(name==='game'){
+      page.innerHTML='<canvas class="pc-arcade" tabindex="0" aria-label="Cube Rush"></canvas>';
+      game=makeGame($('.pc-arcade'),(f,len)=>score.play('beep',[f,f,len,.095,0,'triangle']));
+    } else if (name==='notes'){
+      page.innerHTML='<textarea spellcheck="false" aria-label="Read me" dir="auto"></textarea>';
+      const note=$('textarea');
+      note.value=memory.note??(lang==='fa'?'کلمه روی دیوار کلبه بود.\nهر حرف، یه پوشه.\n\nهر چی شد، پشتِ تصویر زمینه رو نگاه نکن.':'The word was on the cabin wall.\nOne folder per letter.\n\nWhatever happens, do not look behind the wallpaper.');
+      note.addEventListener('input',()=>memory.note=note.value);
+    } else if(name==='photo')photo();
+    else if(name==='bin') page.innerHTML='<div class="pc-other">'+symbol('bin')+'<span>The Recycle Bin is empty.</span></div>';
+    else page.innerHTML=`<div class="pc-system">${symbol('computer')}<div><strong>Farland_game-PC</strong><br>Windows 7 Ultimate<br>Service Pack 1</div>
+     ${button('open-folder','Local Disk (C:)',symbol('folder')+'<span>Local Disk (C:)<i></i><small>7.12 GB free of 64 GB</small></span>')}</div>`;
+  }
+  function setupFilm(){
+    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(1240000/(width*height)));
+    film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));
+    frame=phase==='bloom'?makeBloom(film):makePeel(film);
+    prevFrame=-1;
+  }
+  function project(which){
+    close();alert.hidden=true;change(which);desk.inert=true;
+    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':'Something moves behind the wallpaper');
+    film.hidden=false;escapeBar.hidden=false;lastInput=-3;
+    focus(root);setupFilm();score.play(which);
+  }
+  function fault(warning=false){
+    if(age-alertTime<.23&&!warning)return;
+    alertTime=age;errors++;
+    $('#pc-alert').textContent=warning?'DO NOT LOOK BEHIND THE WALLPAPER.':errors%2?'Windows cannot open this item.':'The desktop is not responding.';
+    $('.pc-message small').textContent=warning?'It can see you.':'Error 0x0000000'+Math.min(errors,9)+'  •  explorer.exe';
+    alert.hidden=false;score.play('error');focus($('.pc-confirm button'));
+    if(!reduced) alert.animate?.([{transform:'translate(-48%,-52%)'},{transform:'translate(-51%,-49%)'},{transform:'translate(-50%,-50%)'}],{duration:156});
+  }
+  function escape(){
+    if(!alert.hidden){alert.hidden=true;focus(root)}
+    else if(phase!=='desktop')onExit();
+    else if(!menu.hidden){launcher(false);focus(cmd('start'))}
+    else if(!win.hidden)close();
+    else back();
+  }
+  function command(action) {
+    if(action==='mute'){mute();return}
+    if(action==='exit'){onExit();return}
+    if(action==='ok'){alert.hidden=true;focus(root);return}
+    if(phase==='fault'){fault(age>2.55);return}
+    if(phase!=='desktop')return;
+    if(action==='start'){launcher(menu.hidden);return}
+    launcher(false);
+    if(action==='cabin'){back();return}
+    if(action==='close'){close();return}
+    if(action==='min'||action==='show'){minimize();return}
+    if(action==='max'){zoom(!maximized);return}
+    const [op,arg]=action.split('-');
+    if(op==='pin'||op==='open'){score.play('click');open(arg,op==='pin');return}
+    if(app!=='folder'||win.hidden)return;
+    if(op==='dir'){choose(arg);return}
+    if(op==='crumb')up(+arg);
+    if(op==='back'||op==='up')up();
+    if(op==='forward'&&forward){const ch=forward[0];forward=forward.slice(1);choose(ch,true)}
+    if(op==='root')up(0);
+    if(op==='help')open('notes');
+    if(op==='view')$('.pc-grid').classList.toggle('pc-small');
+    if(op==='run'&&memory.path===WORD)project('bloom');
+  }
+  root.addEventListener('click',e=>{
+    const control=e.target.closest?.('[data-do]');
+    // A Windows double-click must enter only one level.
+    if(control && e.detail>1 && control.dataset.do.startsWith('dir-'))return;
+    if(control)command(control.dataset.do);
+    else if(!e.target.closest?.('.pc-menu'))launcher(false);
+  },opts);
+  root.addEventListener('dblclick',e=>{
+    if(e.target.closest?.('.pc-window .pc-title')&&!e.target.closest?.('button'))zoom(!maximized);
+  },opts);
+  window.addEventListener('keydown',e=>{
+    if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return;
+    if(phase==='fault'){
+      if(e.key==='Enter'&&alert.hidden&&!e.target.closest?.('button')){e.preventDefault();fault(age>2.55)}
+      return;
+    }
+    if(phase!=='desktop'||!menu.hidden||win.hidden||app!=='folder'||e.target.closest?.('input'))return;
+    if(e.key==='Backspace'){e.preventDefault();up();return}
+    if(e.key==='Enter'&&memory.path===WORD&&!e.target.closest?.('button')){e.preventDefault();project('bloom');return}
+    if(/^Key[A-Z]$/.test(e.code)){e.preventDefault();choose(e.code.slice(-1))}
+  },opts);
+  const bar=$('.pc-window .pc-title');
+  bar.addEventListener('pointerdown',e=>{
+    if(e.button||maximized||e.target.closest?.('button'))return;
+    const r=win.getBoundingClientRect();
+    bar.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top,w:r.width,h:r.height};
+  },opts);
+  bar.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    win.style.transform='none';
+    win.style.left=Math.max(0,Math.min(width-drag.w,e.clientX-drag.x))+'px';
+    win.style.top=Math.max(0,Math.min($('.pc-work').clientHeight-drag.h,e.clientY-drag.y))+'px';
+  },opts);
+  bar.addEventListener('lostpointercapture',()=>drag=null,opts);
+  const reveal=()=>{if(frame){lastInput=age;escapeBar.classList.add('pc-visible')}};
+  root.addEventListener('pointermove',reveal,opts);
+  root.addEventListener('pointerdown',reveal,opts);
+
+  function step(dt,w,h){
+    if(dead)return;
+    if(width!==w||height!==h)resize(w,h);
+    const last=age;age+=dt;
+    if(phase==='desktop'){
+      if(age>=nextTime){nextTime=age+1;clock()}
+      if(game&&!win.hidden&&menu.hidden)game.step(dt);
+      return;
+    }
+    if(phase==='fault'){
+      if(last<.76&&age>=.76&&errors===0)fault();
+      if(last<2.75&&age>=2.75)fault(true);
+      if(age>=4.65)project('peel');
+      return;
+    }
+    if(age-lastInput>1.3)escapeBar.classList.remove('pc-visible');
+    const n=Math.floor(age*30);
+    if(n!==prevFrame){frame(age,reduced);prevFrame=n}
+    if(phase==='bloom'){
+      if(age>=8.5){
+        change('fault');film.hidden=true;escapeBar.hidden=true;frame=null;
+        desk.inert=false;focus(root);clock();score.play('fault');
+        if (!reduced) desk.animate?.([{filter:'brightness(.3)',transform:'scaleY(.01)'},{transform:'scaleY(1.02)',filter:'brightness(1.3)'},{transform:'none',filter:'none'}],{duration:240});
+      }
+    }else if(phase==='peel'){
+      if(last<3.5&&age>=3.5)score.play('eyes');
+      if(last<5.7&&age>=5.7)score.play('break');
+      if(age>=7.5)onExit();
+    }
+  }
+  change('desktop');resize(screen.clientWidth,screen.clientHeight);
+  screen.append(root);volume(sound);clock();focus(root);score.play('start');
+  return {step,escape,setSound:volume,destroy(){
+    dead=true;scope.abort();game?.destroy();score.destroy();frame=null;root.remove();
+  }};
+}

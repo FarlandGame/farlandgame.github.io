@@ -772,13 +772,14 @@ for(let i=0;i<8;i++){const b=document.createElement('button');b.type='button';b.
  b.addEventListener('click',e=>{chooseTheme(i);if(e.detail>0){keyFocus=-1;b.blur();}if(e.pointerType==='touch')setHover(-1);animateHover();});root.append(b);targets.push(b);}
 root.addEventListener('pointerleave',clearHover);root.addEventListener('pointercancel',clearHover);root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;keyFocus=-1;const b=e.target.closest?.('.cube-target');setHover(b?Number(b.dataset.cube):-1);});
 window.addEventListener('blur',clearHover);
-function key(e){if(e.key==='Escape'){e.preventDefault();if(overlayFlow){returnToThemes();return;}if(!redFlow?.handleEscape())exit();return;}if(e.key==='Tab'&&!preview){const bs=[...root.querySelectorAll('button,a[href],input,select,[tabindex="0"]')].filter(b=>!b.hidden&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');if(bs.length){const i=bs.indexOf(document.activeElement);if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){e.preventDefault();bs[e.shiftKey?bs.length-1:0].focus();}}}}
+function key(e){if(e.key==='Escape'){e.preventDefault();if(overlayFlow){if(!overlayFlow.handleEscape?.())returnToThemes();return;}if(!redFlow?.handleEscape())exit();return;}if(e.key==='Tab'&&!preview){const bs=[...root.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(b=>!b.hidden&&!b.disabled&&!b.closest?.('[inert]')&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');if(bs.length){const i=bs.indexOf(document.activeElement);if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){e.preventDefault();bs[e.shiftKey?bs.length-1:0].focus();}}}}
 function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!finished&&started&&!paused){paused=performance.now();cancelAnimationFrame(raf);raf=0;}if(ac?.state==='running')ac.suspend().catch(()=>{});}else{if(enabled&&ac)ac.resume().catch(()=>{});else if(wanted)trySound();if(themeStarted&&chosenTheme<0)scheduleThemeTick();if(paused){origin+=performance.now()-paused;paused=0;lastFrame=0;animateHover();}}}
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
-const themesOnly=introRoute==='themes'||introRoute==='grove';
-if(themesOnly){settle();if(introRoute==='grove')chooseTheme(2)}
+const inGrove=introRoute==='grove'||introRoute==='desktop';
+const themesOnly=introRoute==='themes'||inGrove;
+if(themesOnly){settle();if(inGrove)chooseTheme(2)}
 else play();
 root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.

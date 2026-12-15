@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=15.1').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=16.0').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -366,7 +366,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   }
   if(phase==='loading'&&age>=finaleAPI.LOADING&&worldReady){
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,desktop:refParams.get('intro')==='desktop'});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -927,10 +927,10 @@ window.createFarlandVioletMode=function({root,lang,reduced,colors,initial,geomet
   if(phase==='hold'&&e.target===screen)screen.classList.toggle('violet-tools-visible')
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
- if(refParams.get('intro')==='grove'){
+ if(['grove','desktop'].includes(refParams.get('intro'))){
   go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld();draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{restart();preloadTrack()}
- return {destroy};
+ return {destroy,handleEscape:()=>grove?.handleEscape()};
 };
 })();

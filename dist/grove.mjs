@@ -1,7 +1,7 @@
 // Violet, Chapter II · The Glasswood
 import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=15.1';
 import {makeHero} from './grove-hero.mjs?v=15.1';
-import {makeCabin} from './grove-cabin.mjs?v=15.1';
+import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=15.1';
 import {makeSound} from './grove-sound.mjs';
 import {makeNavigation} from './grove-path.mjs';
@@ -26,7 +26,7 @@ export function* prepare(){
  cabin.warmInside();yield;
  return {mount:options=>play(options,{hero,cabin,water,woods,nav})}
 }
-function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods,nav}){
+function play({screen,lang,reduced,sound,context,onExit,desktop},{hero,cabin,water,woods,nav}){
  const ui=document.createElement('div'),labels=lines[lang]||lines.en;
  ui.className='grove-ui';ui.dataset.room='woods';
  ui.innerHTML=`<div class="grove-mission"><button type="button" data-grove-guide>
@@ -35,20 +35,40 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  <div class="grove-help"><span class="grove-keys"><kbd dir="ltr">W A S D</kbd> ${labels[5]} <i>·</i> <kbd dir="ltr">Shift</kbd> ${labels[6]} <i>·</i> ${labels[7]}</span><span class="grove-touch">${labels[8]}</span></div>
  <button type="button" data-grove-action hidden><kbd>E</kbd><span data-grove-verb></span></button>
  <div class="grove-stick" hidden><i></i></div>
- <div class="grove-terminal" hidden>
-  <div class="grove-crt">
-   <div class="grove-glass"><div class="grove-boot" dir="ltr"><small>FARLAND OS &nbsp; / &nbsp; 03</small><span>MEMORY CHECK &nbsp; · &nbsp; OK</span><span>VIOLET &gt; CONNECT<span class="grove-caret">_</span></span></div>
-   <div class="grove-connected"><svg viewBox="0 0 90 78" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M45 3 77 21V57L45 75 13 57V21ZM13 21 45 39 77 21M45 39V75M24 27 56 9M35 33 67 15M24 27V63M35 33V69M45 51 77 33M45 63 77 45"/></svg>
-   <b dir="ltr">FARLAND_GAME</b><span role="status">${labels[10]}</span>
-   <div class="grove-actions"><button type="button" data-grove-resume>${labels[11]}</button><button type="button" data-grove-return>${labels[12]}</button></div></div></div>
-   <div class="grove-base" dir="ltr">V I O L E T &nbsp; // &nbsp; 03 <i></i></div>
-  </div></div>`;
+ <div class="grove-startup" hidden><i></i><span>Starting Windows</span>
+  <button type="button" data-retry-pc hidden>Retry</button></div>`;
  screen.append(ui);
- const $=s=>ui.querySelector(s),verb=$('[data-grove-verb]'),action=$('[data-grove-action]'),guide=$('[data-grove-guide]'),goal=$('[data-grove-goal]'),terminal=$('.grove-terminal'),stick=$('.grove-stick'),thumb=$('.grove-stick i'),resume=$('[data-grove-resume]');
+ const $=s=>ui.querySelector(s),verb=$('[data-grove-verb]'),action=$('[data-grove-action]'),guide=$('[data-grove-guide]'),goal=$('[data-grove-goal]'),startup=$('.grove-startup'),stick=$('.grove-stick'),thumb=$('.grove-stick i'),retry=$('[data-retry-pc]');
  const audio=makeSound(context),scope=new AbortController(),opts={signal:scope.signal};
  const p={x:0,y:0,angle:1.1,stride:0,speed:0},cam={x:-10,y:-21,k:1},keys=new Set();
  let age=0,t=0,wake=0,inside=false,computer=false,boot=0,used=false,intent='',busy=null,zoom=1;
  let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
+ const navBar=screen.querySelector('.violet-nav');
+ let station=null,computerModule=null;
+ const memory={path:'',note:null};
+ // Fetch the computer only once we have reached the forest. The walk can
+ // start immediately, and a failed fetch leaves the cabin available.
+ function warmComputer(){
+  if(computerModule)return;
+  retry.hidden=true;
+  computerModule=import('./desktop.mjs?v=16.0').catch(err=>{
+   if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
+   return null
+  })
+ }
+ function connect(){
+  warmComputer();boot=Infinity;
+  computerModule.then(module=>{
+   if(!module||!computer||station||scope.signal.aborted)return;
+   station=module.makeDesktop({screen,sound,reduced,context,onExit,back,memory,cabin,lang,
+    mute:()=>screen.querySelector('[data-violet-mute]').click()});
+   startup.hidden=true;used=true;ui.inert=true;navBar.hidden=true;audio.enable(false)
+  }).catch(err=>{
+   console.error('Cabin computer',err);retry.hidden=false;computerModule=null
+  })
+ }
+ retry.addEventListener('click',connect,opts);
+ warmComputer();
  let width=screen.clientWidth,height=screen.clientHeight;
  const distance=(x,y)=>hypot(p.x-x,p.y-y);
  function nearby(){
@@ -75,13 +95,13 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
    p.angle=n===2?PI:0
   }else{
    p.angle=PI;computer=true;boot=0;audio.cue('boot');ui.dataset.room='terminal';
-   terminal.hidden=false;terminal.classList.remove('online');resume.disabled=true;
+   startup.hidden=false;warmComputer();
   }
   display()
  }
  function back(){
   if(!computer)return;
-  reset();terminal.hidden=true;computer=false;ui.dataset.room='cabin';display();action.focus({preventScroll:true})
+  reset();station?.destroy();station=null;startup.hidden=true;ui.inert=false;navBar.hidden=false;computer=false;audio.enable(sound);ui.dataset.room='cabin';display();action.focus({preventScroll:true})
  }
  function guideWalk(){
   if(busy||computer||wake<1)return;
@@ -119,12 +139,12 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  }
  const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(computer||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
   if(k==='KeyE'||((k==='Enter'||k==='Space')&&!e.target?.closest?.('button'))){
-   e.preventDefault();if(!e.repeat){if(computer){if(!resume.disabled)back()}else interact()}return
+   e.preventDefault();if(!e.repeat)interact();return
   }
-  if(computer||busy)return;
+  if(busy)return;
   if(moves.includes(k)||k==='ShiftLeft'||k==='ShiftRight'){
    e.preventDefault();if(moves.includes(k))cancel();keys.add(k)
   }
@@ -155,7 +175,7 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
   zoom=clamp(zoom*exp(-clamp(e.deltaY,-220,220)*.001),.77,2.2)
  },{...opts,passive:false});
  action.addEventListener('click',interact,opts);guide.addEventListener('click',guideWalk,opts);
- resume.addEventListener('click',onExit,opts);$('[data-grove-return]').addEventListener('click',back,opts);
+
  const down=(a,b)=>Number(keys.has(a)||keys.has(b));
  function move(dt){
   let dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),dy=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
@@ -219,6 +239,7 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  // pixel budget on slower ones. All UI remains at native resolution.
  let fastCanvas,fastContext,slow=0,scale=1,pixelLimit=770000;
  function step(dt,w,h){
+  if(station){station.step(dt,w,h);return}
   if(!computer&&dt>0){
    slow=dt>.058?slow+1:max(0,slow-1);
    if(slow>=4&&!fastCanvas){
@@ -246,9 +267,7 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
    if(busy.age>.95)busy=null
   }else if(computer){
    const previous=boot;boot+=dt;
-   if(previous<1.32&&boot>=1.32){
-    audio.cue('ready');used=true;terminal.classList.add('online');resume.disabled=false;resume.focus({preventScroll:true})
-   }
+   if(previous<1.32&&boot>=1.32&&retry.hidden)connect()
   }else if(wake===1)move(dt);
   camera(dt,w,h);
   const near=inside?distance(125,-60):distance(440,-1750);
@@ -337,6 +356,7 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
  }
  let staticFrame=false;
  function draw(c,w,h){
+  if(station)return;
   if(width!==w||height!==h){camera(0,w,h,true);staticFrame=false}
   if(fastContext){
    scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
@@ -380,10 +400,15 @@ function play({screen,lang,reduced,sound,context,onExit},{hero,cabin,water,woods
   c.restore()
  }
  audio.enable(sound);
- const unlock=()=>{if(sound){context();audio.enable(true)}};
+ const unlock=()=>{if(sound){context();if(!station)audio.enable(true)}};
  window.addEventListener('pointerdown',unlock,{...opts,once:true});
  window.addEventListener('pointerup',unlock,{...opts,once:true});
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
- return {draw,step,setSound(value){sound=value;audio.enable(value)},destroy(){scope.abort();audio.destroy();fastCanvas?.remove();ui.remove()}}
+ if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
+ return {draw,step,
+  handleEscape(){if(!computer)return false;if(station)station.escape();else back();return true},
+  setSound(value){sound=value;if(station)station.setSound(value);else audio.enable(value)},
+  destroy(){scope.abort();station?.destroy();audio.destroy();fastCanvas?.remove();ui.remove()}
+ }
 }
