@@ -33,3 +33,51 @@
 #farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-scan,#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-signal{display:none}
 #farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav{opacity:0;transition:opacity .2s ease}
 #farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav:is(:hover,:focus-within){opacity:1}
+
+/* Restrained controls frame the film, outside the loading track. */
+#farland-opening-v4 .violet-nav {
+  align-items:flex-start;
+  font-family:Vazirmatn,system-ui,sans-serif;
+}
+#farland-opening-v4 .violet-tools {
+  justify-content:flex-start;
+  gap:6px;
+  flex-wrap:wrap;
+  max-width:76%;
+}
+#farland-opening-v4 .violet-nav button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:7px;
+  border-color:#d6beff40;
+  background:linear-gradient(#191128cf,#0f0b19cf);
+  box-shadow:inset 0 1px #f4e3ff0a;
+  color:#f1e7ff;
+  font-weight:500;
+  transition:border-color .2s,background .2s;
+}
+#farland-opening-v4 .violet-nav button:hover {background:#271738;border-color:#bc8ffa}
+#farland-opening-v4 .violet-nav [data-violet-mute] {padding:0;min-width:42px}
+#farland-opening-v4 .violet-screen:not([data-stage=intro],[data-stage=ready]) .violet-signal {display:none}
+#farland-opening-v4 .violet-screen[data-stage=hold].violet-tools-visible .violet-nav {opacity:1}
+#farland-opening-v4 .violet-screen:is([data-stage=contact],[data-stage=dust]) .violet-nav {transition:opacity .28s;opacity:.5}
+#farland-opening-v4 .violet-screen:is([data-stage=contact],[data-stage=dust]) .violet-nav:is(:hover,:focus-within) {opacity:1}
+#farland-opening-v4 .violet-continue {
+  background:linear-gradient(110deg,#170e29f5,#392058ef 57%,#160d26fa);
+  text-shadow:0 1px 8px #d4afff48;
+  border-color:#c496ff;
+  box-shadow:inset 0 1px #f5dcff77,inset 0 0 28px #985aff37;
+  transition:background .22s;
+}
+#farland-opening-v4 .violet-continue span:first-child {direction:ltr}
+@media(max-width:480px) {
+  #farland-opening-v4 .violet-nav button {padding:5px 7px;font-size:clamp(10px,2.85vw,12px);min-height:40px}
+  #farland-opening-v4 .violet-nav [data-violet-mute] {min-width:38px}
+  #farland-opening-v4 .violet-tools {gap:4px;justify-content:flex-end}
+  #farland-opening-v4 .violet-continue {font-size:clamp(15px,4.6vw,19px);gap:8px}
+}
+@media(max-height:480px) {
+  #farland-opening-v4 .violet-nav button {padding:4px 10px;font-size:11px;min-height:35px}
+  #farland-opening-v4 .violet-signal {display:none}
+}
