@@ -1,83 +1,95 @@
-/* Violet / Signal — exclusive overlay within the existing intro dialog. */
+/* Violet | Glass */
 #farland-opening-v4.violet-active > :not(.violet-screen),
-#farland-opening-v4 .violet-screen [hidden]{display:none!important}
-#farland-opening-v4 .violet-screen{
- position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#08060d;color:#e9e2f0;
- font:600 clamp(12px,1.15vw,16px)/1.4 Vazirmatn,system-ui,sans-serif;
- --edge:max(15px,env(safe-area-inset-left),min(2.6vw,36px));--top:max(14px,env(safe-area-inset-top),min(2.4vh,26px));
+#farland-opening-v4 .violet-screen [hidden],
+#farland-opening-v4 .violet-signal {display:none!important}
+#farland-opening-v4 .violet-screen {
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#07050b;color:#f5edff;
+  font:550 clamp(13px,1vw,16px)/1.4 Vazirmatn,system-ui,sans-serif;
+  --edge:max(13px,env(safe-area-inset-left),env(safe-area-inset-right),min(2.6vw,38px));
+  --top:max(14px,env(safe-area-inset-top),min(2.75vh,30px));
 }
-#farland-opening-v4 .violet-canvas{z-index:0;pointer-events:none}
-#farland-opening-v4 .violet-scan{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,#0002 0px,#0002 1px,transparent 1px,transparent 4px);opacity:.35}
-#farland-opening-v4 .violet-nav{position:absolute;z-index:4;top:var(--top);left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
-#farland-opening-v4 .violet-tools{display:flex;align-items:center;gap:7px;direction:inherit}
-#farland-opening-v4 .violet-nav button{pointer-events:auto;cursor:pointer;background:#100c19ba;border:1px solid #b8a5cc48;border-radius:3px;color:#ddd5e9;min-height:44px;padding:8px 13px;font:inherit;white-space:nowrap;touch-action:manipulation}
-#farland-opening-v4 .violet-nav button:hover{border-color:#b685f1;background:#261737}
-#farland-opening-v4 .violet-nav [data-violet-mute]{min-width:44px;font:600 17px/1 monospace}
-#farland-opening-v4 .violet-screen button:focus-visible{outline:2px solid #d4a5ff;outline-offset:3px}
-#farland-opening-v4 .violet-pick{z-index:3;position:absolute;transform:translate(-50%,-50%);border:0;border-radius:4px;background:transparent;cursor:pointer;padding:0;touch-action:manipulation}
-#farland-opening-v4 .violet-pick:hover{box-shadow:inset 0 0 0 1px #eee4ff52}
-#farland-opening-v4 .violet-pick[aria-pressed=true]::after{content:"";position:absolute;left:28%;right:28%;bottom:-8px;height:2px;background:#be8bff;box-shadow:0 0 10px #9a58ff}
-#farland-opening-v4 .violet-signal{z-index:2;position:absolute;left:var(--edge);right:var(--edge);top:calc(var(--top) + 58px);display:flex;justify-content:space-between;gap:8px;direction:ltr;color:#b7a8c8;opacity:.58;pointer-events:none;letter-spacing:.13em;font:500 clamp(8px,1vw,12px)/1.3 monospace}
-#farland-opening-v4 .violet-continue{position:absolute;z-index:4;left:50%;bottom:max(11%,calc(env(safe-area-inset-bottom) + 22px));transform:translateX(-50%);width:min(480px,calc(100% - 34px));min-height:clamp(60px,9vh,82px);padding:10px clamp(12px,2.6vw,26px);display:flex;justify-content:space-between;align-items:center;gap:14px;color:#f5efff;background:linear-gradient(115deg,#15101f,#29173d 58%,#140e20);border:1px solid #be92f0;border-radius:0;font:750 clamp(17px,2.1vw,27px)/1.45 Vazirmatn,system-ui,sans-serif;box-shadow:0 0 24px #8f51d84a,inset 0 0 24px #8f51d815;cursor:pointer;isolation:isolate;touch-action:manipulation;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));animation:violet-decode .26s cubic-bezier(.2,.8,.2,1) both}
-#farland-opening-v4 .violet-continue span:first-child,#farland-opening-v4 .violet-continue span:last-child{font:600 13px/1 monospace;color:#c7a4ed;flex:none}
-#farland-opening-v4 .violet-continue::before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0px,transparent 5px,#c8a0ff18 5px,#c8a0ff18 6px);animation:violet-sweep .26s ease-out both}
-#farland-opening-v4 .violet-continue:hover,#farland-opening-v4 .violet-continue:focus-visible{background:linear-gradient(115deg,#1d142c,#45245d,#1c122b);box-shadow:inset 0 0 35px #aa70ee35,0 0 25px #9b55ee63;outline:2px solid #e0beff;outline-offset:-5px}
-#farland-opening-v4 .violet-continue:active{filter:brightness(.85)}
-@keyframes violet-decode{0%{opacity:.15;transform:translateX(calc(-50% - 20px)) scaleY(.18);clip-path:polygon(0 30%,100% 30%,100% 57%,0 57%)}24%{opacity:.78;transform:translateX(calc(-50% + 18px)) skewX(-13deg);clip-path:polygon(0 0,100% 0,100% 74%,0 74%)}46%{opacity:.89;transform:translateX(calc(-50% - 8px)) skewX(7deg);clip-path:polygon(0 14%,100% 14%,100% 100%,0 100%)}72%{opacity:1;transform:translateX(calc(-50% + 3px));clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}100%{opacity:1;transform:translateX(-50%);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}}
-@keyframes violet-sweep{0%{transform:translateX(-70%);opacity:.2}100%{transform:translateX(0);opacity:1}}
-@media(max-width:620px){#farland-opening-v4 .violet-nav button{padding:7px 8px;font-size:11px}#farland-opening-v4 .violet-tools{gap:4px}#farland-opening-v4 .violet-signal{letter-spacing:.04em}#farland-opening-v4 .violet-continue{bottom:max(10%,calc(env(safe-area-inset-bottom) + 16px))}}
-@media(max-height:480px){#farland-opening-v4 .violet-nav button{min-height:38px;padding:6px 9px}#farland-opening-v4 .violet-signal{top:calc(var(--top) + 45px)}#farland-opening-v4 .violet-continue{bottom:4%;min-height:43px;padding:6px 15px;font-size:16px}}
-@media(prefers-reduced-motion:reduce){#farland-opening-v4 .violet-continue,#farland-opening-v4 .violet-continue::before{animation:none!important}}
-
-/* True black finale; hide decorative overlays without losing escape/replay controls. */
-#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-scan,#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-signal{display:none}
-#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav{opacity:0;transition:opacity .2s ease}
-#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav:is(:hover,:focus-within){opacity:1}
-
-/* Restrained controls frame the film, outside the loading track. */
+#farland-opening-v4 .violet-canvas {z-index:0;pointer-events:none}
+#farland-opening-v4 .violet-scan {position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px 4px);opacity:.4}
 #farland-opening-v4 .violet-nav {
-  align-items:flex-start;
-  font-family:Vazirmatn,system-ui,sans-serif;
+  position:absolute;z-index:4;top:var(--top);left:var(--edge);right:var(--edge);pointer-events:none;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;transition:opacity .25s;
 }
-#farland-opening-v4 .violet-tools {
-  justify-content:flex-start;
-  gap:6px;
-  flex-wrap:wrap;
-  max-width:76%;
-}
+#farland-opening-v4 .violet-tools {display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end;max-width:72%}
 #farland-opening-v4 .violet-nav button {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:7px;
-  border-color:#d6beff40;
-  background:linear-gradient(#191128cf,#0f0b19cf);
-  box-shadow:inset 0 1px #f4e3ff0a;
-  color:#f1e7ff;
-  font-weight:500;
-  transition:border-color .2s,background .2s;
+  height:42px;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;pointer-events:auto;
+  border:1px solid #cfbdff40;background:#090616bf;border-radius:24px;padding:0 17px;
+  font:inherit;color:#f6f0ff;white-space:nowrap;touch-action:manipulation;
+  transition:background .18s,border-color .18s,box-shadow .18s;
 }
-#farland-opening-v4 .violet-nav button:hover {background:#271738;border-color:#bc8ffa}
-#farland-opening-v4 .violet-nav [data-violet-mute] {padding:0;min-width:42px}
-#farland-opening-v4 .violet-screen:not([data-stage=intro],[data-stage=ready]) .violet-signal {display:none}
-#farland-opening-v4 .violet-screen[data-stage=hold].violet-tools-visible .violet-nav {opacity:1}
-#farland-opening-v4 .violet-screen:is([data-stage=contact],[data-stage=dust]) .violet-nav {transition:opacity .28s;opacity:.5}
-#farland-opening-v4 .violet-screen:is([data-stage=contact],[data-stage=dust]) .violet-nav:is(:hover,:focus-within) {opacity:1}
+#farland-opening-v4 .violet-nav [data-violet-back]::before {
+  content:'';width:7px;height:7px;border-inline-start:1.6px solid;border-block-end:1.6px solid;transform:rotate(45deg)
+}
+#farland-opening-v4 .violet-screen[dir=rtl] [data-violet-back]::before {transform:rotate(-45deg)}
+#farland-opening-v4 .violet-nav :is([data-violet-mute],[data-violet-replay]) {width:42px;min-width:42px;font-size:0;padding:0;gap:0}
+#farland-opening-v4 .violet-nav [data-violet-replay]::before {
+  content:"";width:21px;height:21px;display:block;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3eaff' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8'%3E%3Cpath d='M3 10a9 9 0 1 1 2.5 8M3 4v6h6'/%3E%3C/svg%3E");
+}
+#farland-opening-v4 .violet-nav [data-violet-mute]::before {display:none}
+#farland-opening-v4 .violet-nav [data-violet-mute][aria-pressed=false] {color:#ffcaa8;border-color:#ffd9b995}
+#farland-opening-v4 .violet-nav [data-music=playing] {color:#e4ccff;box-shadow:0 0 16px #994cff44,inset 0 0 12px #9347ff45;border-color:#c891ffbd}
+#farland-opening-v4 .violet-nav button:hover {background:#35234f;border-color:#e4ceff}
+#farland-opening-v4 .violet-nav .violet-retry {background:#f5edff;color:#240742}
+#farland-opening-v4 .violet-nav .violet-retry:hover {background:#ddcdff}
+#farland-opening-v4 .violet-screen button:focus-visible {outline:2px solid #eddbff;outline-offset:3px}
+#farland-opening-v4 .violet-pick {
+  z-index:3;position:absolute;transform:translate(-50%,-50%);border:0;background:transparent;
+  padding:0;cursor:pointer;touch-action:manipulation
+}
+#farland-opening-v4 .violet-pick[aria-pressed=true]::after {
+  content:'';position:absolute;inset-inline-start:calc(50% - 3px);bottom:-9%;width:6px;height:6px;
+  transform:rotate(45deg);background:#f8eeff;box-shadow:0 0 5px #fff,0 0 10px 3px #a455ff;
+}
 #farland-opening-v4 .violet-continue {
-  background:linear-gradient(110deg,#170e29f5,#392058ef 57%,#160d26fa);
-  text-shadow:0 1px 8px #d4afff48;
-  border-color:#c496ff;
-  box-shadow:inset 0 1px #f5dcff77,inset 0 0 28px #985aff37;
-  transition:background .22s;
+  position:absolute;z-index:4;left:50%;bottom:max(12%,calc(env(safe-area-inset-bottom) + 20px));transform:translateX(-50%);
+  width:min(392px,calc(100% - 42px));min-height:clamp(58px,8.5vh,74px);
+  padding:10px clamp(16px,2.2vw,23px);display:flex;align-items:center;justify-content:space-between;gap:14px;
+  color:#160d26;cursor:pointer;font:750 clamp(17px,1.68vw,22px)/1.43 Vazirmatn,system-ui,sans-serif;
+  border:1px solid #f9f3ff;background:linear-gradient(113deg,#cb9eff,#f8f2ff 48%,#c8abff);
+  box-shadow:inset 0 2px #ffffffb0,inset 0 -3px 0 #9760d9,0 0 18px #9857ee56,0 8px 58px #792fed4a;
+  border-radius:8px;isolation:isolate;overflow:hidden;touch-action:manipulation;
+  transition:box-shadow .23s,background .23s,translate .23s;animation:violet-decode .45s cubic-bezier(.21,.82,.27,1) both
 }
-#farland-opening-v4 .violet-continue span:first-child {direction:ltr}
-@media(max-width:480px) {
-  #farland-opening-v4 .violet-nav button {padding:5px 7px;font-size:clamp(10px,2.85vw,12px);min-height:40px}
-  #farland-opening-v4 .violet-nav [data-violet-mute] {min-width:38px}
-  #farland-opening-v4 .violet-tools {gap:4px;justify-content:flex-end}
-  #farland-opening-v4 .violet-continue {font-size:clamp(15px,4.6vw,19px);gap:8px}
+#farland-opening-v4 .violet-continue svg {flex:none}
+#farland-opening-v4 .violet-screen[dir=rtl] .violet-continue svg:last-child {transform:scaleX(-1)}
+#farland-opening-v4 .violet-continue::before {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(115deg,transparent 33%,#fff9 49%,transparent 62%);animation:violet-sweep 4s infinite ease
 }
-@media(max-height:480px) {
-  #farland-opening-v4 .violet-nav button {padding:4px 10px;font-size:11px;min-height:35px}
-  #farland-opening-v4 .violet-signal {display:none}
+#farland-opening-v4 .violet-continue:is(:focus-visible,:hover) {
+  translate:0 -3px;box-shadow:inset 0 -2px #cca2ff,0 0 24px #b786ff80,0 10px 80px #7d35fd80;
+  background:linear-gradient(115deg,#e7d1ff,#fff,#e1ceff)
+}
+#farland-opening-v4 .violet-continue:active {translate:0 1px}
+@keyframes violet-decode {0%{opacity:0;scale:1 .2}50%{opacity:1}100%{opacity:1;scale:1}}
+@keyframes violet-sweep {0%,38%{transform:translateX(-105%)}84%,100%{transform:translateX(105%)}}
+#farland-opening-v4 .violet-screen:is([data-stage=contact],[data-stage=dust]) .violet-nav {opacity:.35}
+#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-scan {display:none}
+#farland-opening-v4 .violet-screen:is([data-stage=loading],[data-stage=hold]) .violet-nav {opacity:0}
+#farland-opening-v4 .violet-screen .violet-nav:is(:hover,:focus-within),
+#farland-opening-v4 .violet-screen[data-stage=hold].violet-tools-visible .violet-nav {opacity:1}
+@media(max-width:620px),(max-height:470px) {
+  #farland-opening-v4 .violet-tools {gap:6px}
+  #farland-opening-v4 .violet-nav button {font-size:12px;padding:0 12px;height:39px}
+  #farland-opening-v4 .violet-nav :is([data-violet-mute],[data-violet-replay]) {min-width:39px;width:39px}
+  #farland-opening-v4 .violet-continue {bottom:max(14%,calc(env(safe-area-inset-bottom) + 12px));font-size:17px}
+}
+@media(max-width:375px){
+  #farland-opening-v4 .violet-nav button {font-size:11px;padding:0 9px;gap:6px}
+  #farland-opening-v4 .violet-tools {gap:4px}
+  #farland-opening-v4 .violet-continue {gap:8px;font-size:15px}
+}
+@media(max-height:520px){
+  #farland-opening-v4 .violet-continue {bottom:max(6%,env(safe-area-inset-bottom));min-height:44px;padding:6px 15px;font-size:16px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #farland-opening-v4 .violet-continue,#farland-opening-v4 .violet-continue::before {animation:none!important}
+}
+#farland-opening-v4 .violet-nav [data-music=playing] {
+  box-shadow:0 0 calc(6px + 25px * var(--level,0)) #a55affa3,inset 0 0 calc(4px + 16px * var(--level,0)) #a159ff73;
 }

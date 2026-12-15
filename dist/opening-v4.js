@@ -24,6 +24,12 @@ const T={gather:.46,hold:3.15,pulse1:3.22,pulse2:3.83,burst:4.54,white:6.12,drop
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=x=>{x=clamp(x);return x*x*(3-2*x)},out=x=>1-(1-clamp(x))**3,inout=x=>(x=clamp(x),x<.5?4*x*x*x:1-(-2*x+2)**3/2), TAU=Math.PI*2;
 let W=1,H=1,D=1,M=1,raf=0,origin=0,t=0,lastFrame=0,paused=0,finished=false,closed=false,started=false,enabled=false,audioStart=0,hover=-1,keyFocus=-1,phase='energy';
 let seed=902718;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+// The two shots keep separate random seeds so restoring the inward paths
+// never changes the cloud of sparks, the shockwave or the cube debris.
+const particles=Array.from({length:1020},(_,i)=>({edge:i%4,start:.46+rand()*1.88,duration:.65+rand()*.99,u:rand(),v:rand(),curve:(rand()-.5)*.52,twist:(rand()-.5)*1.7,r:.40+rand()**2*2.45,light:.40+rand()*.60,phase:rand()*TAU}));
+seed=2714008688; // Original orbit positions.
+const orbitMotes=Array.from({length:92},()=>({a:rand()*TAU,z:rand()*2-1,s:.45+rand()*1.9,p:rand()*TAU}));
+seed=902718;
 const fragments=Array.from({length:144},(_,i)=>({a:rand()*TAU,v:.25+rand()*.75,r:1+rand()**2*4.8,spin:rand()*TAU,rot:(rand()-.5)*9,color:colors[i%8]}));
 const hoverScale=Array(8).fill(1),hoverLift=Array(8).fill(0),targets=[];
 let ac,limiter,bus,analyser,noiseBuffer,detonationBuffer,peakSamples,scoreNodes=new Set(),audioGeneration=0,peak=0;
@@ -180,7 +186,7 @@ function plasmaMap(kind,n){
  const {abs,sqrt,sin,cos,exp,min,max,floor}=Math;
  const unit=x=>min(1,max(0,x)),ease=x=>(x=unit(x),x*x*(3-2*x));
  const field=new Float32Array(65536),data=new Uint8ClampedArray(n*n*4);
- let seed=910399+kind*4391;
+ let seed=910399+(kind+1)*4391;
  for(let j=0;j<field.length;j++){
   seed=(Math.imul(seed,1664525)+1013904223)|0;
   field[j]=seed/2147483648;
@@ -214,15 +220,6 @@ function plasmaMap(kind,n){
     const dx=x/(r+.00001),dy=y/(r+.00001);
     let red,green,blue,a;
     if(kind===0){
-     // An uneven icy photosphere with branching magnetic loops in the corona.
-     const u=turbulence(x*4,y*4,4),v=turbulence(y*4+54,x*4,4);
-     const z=turbulence(9*x+2.7*u,9*y+2.7*v,6),edge=r-.54+.034*z+.018*u;
-     const sheet=1/(1+abs(z+.18*u)*16),fil=1/(1+abs(z-.34)*32);
-     const rim=exp(-abs(edge)*42),plasma=unit(.53+.33*z+.21*u+.33*sheet+.09*fil);
-     const glow=unit(.72*plasma+.24*ease(1-r/.5)+.52*rim);
-     red=34+glow*238;green=107+glow*168;blue=219+glow*78;
-     a=unit(ease(.56-edge*28)+exp(-abs(edge)*10)*(.31+sheet*1.7+fil*.56+z*.44+rim))*ease((1-r)*6);
-    }else if(kind===1){
      const u=turbulence(x*3+9,y*4,5),v=turbulence(y*4+11,x*4,4);
      const whorl=turbulence(5*x+2*u,7*y+v,6),dust=exp(-abs(whorl-.08)*14);
      const t=unit(.37+v*.56+whorl*.55+.30*dust);
@@ -231,7 +228,7 @@ function plasmaMap(kind,n){
     }else{
      // Advect radial ridges through two independent folds. The outer
      // shell is hollow so its motion reveals the hotter, faster layer below.
-     const shell=kind===3,cloud=kind===4;
+     const shell=kind===2,cloud=kind===3;
      const spoke=turbulence(dx*8+r*2,dy*8-r,4);
      const u=turbulence(x*4+1.6*spoke,y*4,4),v=turbulence(y*4+31,x*4+spoke,4);
      const grain=turbulence(8*x+1.45*u+dx*spoke,8*y+1.45*v+dy*spoke,6);
@@ -258,7 +255,7 @@ function plasmaMap(kind,n){
  }
  return {rows,data};
 }
-const maps=[],mapSizes=[416,384,768,640,176];
+const maps=[],mapSizes=[384,768,640,176];
 let volumeWorker=null,volumeURL=null,volumeTimer=0,volumeReady=0;
 function installVolume(k,n,data){
  if(maps[k])return;
@@ -313,7 +310,11 @@ function flare(stops,n=192){
  for(const [q,color] of stops)g.addColorStop(q,color);
  c.fillStyle=g;c.fillRect(0,0,n,n);return a;
 }
-const frosty=flare([[0,'#ffffff'],[.11,'#e1faff'],[.28,'#64beff98'],[.57,'#285aff37'],[1,'#0e30ba00']]);
+const sprite=flare([[0,'rgba(255,255,255,1)'],[.10,'rgba(255,255,255,.9)'],[.27,'rgba(221,238,255,.32)'],[.60,'rgba(137,184,255,.055)'],[1,'rgba(100,150,255,0)']],64);
+function glow(x,y,r,alpha=1){
+ if(!sprite||r<=0||alpha<=0)return;
+ ctx.globalAlpha=clamp(alpha);ctx.drawImage(sprite,x-r,y-r,r*2,r*2);ctx.globalAlpha=1;
+}
 const solar=flare([[0,'#fffef9'],[.16,'#fff9b8'],[.36,'#ffb329c9'],[.63,'#f6401140'],[1,'#b4090000']]);
 const flash=flare([[0,'#fff'],[.43,'#fff'],[.56,'#fffadbfb'],[.69,'#ffde84e0'],[.83,'#ff813883'],[1,'#ff652100']],384);
 const pin=flare([[0,'#fff'],[.22,'#fff'],[.41,'#c7eaffcb'],[.66,'#5797ff38'],[1,'#6dadff00']],32);
@@ -328,10 +329,12 @@ function streak(img,x,y,span,power){
  plate(img,x,y,span*.78,Math.max(1.3,M*.0026),power);
  plate(img,x,y,span*.19,M*.032,power*.74);
 }
-const motes=Array.from({length:1350},(_,i)=>{
- const lane=i%6,d=rand(),r=rand()**3;
- return {a:lane*TAU/6+(rand()-.5)*(.088+d*d*1.68),t:rand()*1.97,duration:1.04+.56*rand(),s:.5+r*1.68,v:rand(),phase:rand()*TAU};
+const motes=Array.from({length:620},(_,i)=>{
+ const lane=i%6,d=rand(),r=rand()**3,a=lane*TAU/6+(rand()-.5)*(.088+d*d*1.68);
+ rand();rand(); // Keep the original star-field sequence after dropping two motion attributes.
+ return {a,s:.5+r*1.68,v:rand(),phase:rand()*TAU};
 });
+seed=1182533688; // Supernova debris.
 const sparks=Array.from({length:740},(_,i)=>{
  const a=rand()*TAU,v=rand(),big=rand()**3;
  return {dx:Math.cos(a),dy:Math.sin(a),s:.5+big*2.35,v,lag:rand()**3*.49,speed:.42+rand()*1.01,life:.5+rand()*.91};
@@ -352,122 +355,19 @@ function stars(time,alpha,rush=0){
   else{ctx.globalAlpha=a;ctx.fillRect(x,y,r,r);}
  }
 }
-const heads=new Float32Array(motes.length*4);
-function feed(time,rad){
- const u=time-T.gather,scale=clamp(M/760,.70,1.55),far=Math.hypot(W,H)*.54;
- ctx.lineCap='round';
- let count=0;
- for(let i=0;i<3;i++){
-  ctx.beginPath();
-  for(let j=i;j<1350-energyTier*180;j+=3){
-   const p=motes[j],v=(u-p.t)/p.duration;
-   if(v<=0||v>=1)continue;
-   const q=1-v,d=rad*.83+far*q**1.25,tail=.012+.038*p.v*p.v;
-   let a=p.a+time*.33+1.49*v*v+.165*sin(p.phase+v*3.1)*q;
-   const x=d*cos(a),y=d*sin(a)*.78;
-   if(abs(x)>W*.52||abs(y)>H*.52)continue;
-   const drift=.33*p.duration+2.98*v+.51*cos(p.phase+v*3.1)*q-.165*sin(p.phase+v*3.1);
-   const b=a-tail*drift,d0=rad*.83+far*(q+tail)**1.25;
-   const gain=smooth(v*7)*smooth(q*13)*(.26+.74*p.v);
-   if(gain>.16){
-    ctx.moveTo(x,y);
-    const mid=d+(d0-d)*.5;
-    ctx.quadraticCurveTo(mid*cos((a+b)*.5),mid*sin((a+b)*.5)*.78,d0*cos(b),d0*sin(b)*.78);
-   }
-   if(i===2||p.s>1.16){
-    heads[count++]=x;heads[count++]=y;heads[count++]=p.s*scale*(1.6+v*1.34);heads[count++]=gain;
-   }
-  }
-  ctx.globalAlpha=[.21,.46,.74][i];ctx.strokeStyle=['#427eff','#82c7ff','#effbff'][i];
-  ctx.lineWidth=(.48+i*.16)*scale;ctx.stroke();
- }
- for(let i=0;i<count;i+=4){const r=heads[i+2];plate(pin,heads[i],heads[i+1],r,r,heads[i+3]);}
- // A few long, tapering filaments follow the tidal lanes.
- const strength=smooth(u/.85)*(1-smooth((time-2.27)/1.22));
- if(strength<.01)return;
- for(let i=0;i<36;i++){
-  const p=motes[i],lane=i%6;
-  ctx.globalAlpha=strength*(.18+.34*p.v);ctx.strokeStyle=i<6?'#86d8ff':'#446fff';ctx.lineWidth=scale*(i<6?1.1:.6);
-  ctx.beginPath();
-  const begin=(p.v+.75*time)%1;ctx.globalAlpha*=sin(begin*Math.PI);
-  for(let j=0;j<=32;j++){
-   const v=.60*begin+j*.012,a=lane*TAU/6+time*.33+1.49*v*v+(i/6-2.5)*.014*sin(Math.PI*v);
-   const d=rad+far*(1-v)**1.25;ctx.lineTo(d*cos(a),d*sin(a)*.78);
-  }
-  ctx.stroke();
- }
-}
-function corona(time,r,beat,strength){
- const scale=clamp(M/800,.68,1.8);
- // Rotating, inclined loops emerge from behind the limb and reconnect.
- for(let i=0;i<32-energyTier*5;i++){
-  const p=motes[i],a=p.phase+time*(.34+.23*p.v);
-  const lift=(.24+.63*p.v+.16*beat)*(.7+.3*sin(time*4+p.phase));
-  const span=.36+.43*p.v;
-  ctx.beginPath();
-  for(let j=0;j<=24;j++){
-   const z=j/24,v=sin(Math.PI*z),theta=a+span*z+.041*sin(z*9+time*3+i);
-   const d=r*(.91+lift*v*(.80+.20*cos(z*12+p.phase+time*3))+.013*sin(j*6.73+i));
-   ctx.lineTo(cos(theta)*d,sin(theta)*d);
-  }
-  ctx.strokeStyle=i%4?'#64b5ff':'#cefbff';ctx.globalAlpha=strength*(.17+.48*p.v);
-  ctx.lineWidth=scale*(.44+.48*p.v);ctx.stroke();
- }
- for(let i=0;i<290-60*energyTier;i++){
-  const p=motes[i],z=(p.v+time*(.20+p.s*.047))%1,a=p.phase+time*.38+z*.41;
-  const d=r*(1+z*z*(1+p.s*.52))*(1+.14*beat);
-  const s=p.s*scale*(1.1+sin(z*3.14));
-  plate(pin,d*cos(a),d*sin(a),s,s,strength*(1-z)*.82);
- }
-}
-function pulseWave(age,r,strength){
- if(age<0||age>=.64)return;
- const q=age/.64,rr=r+M*(.42*q+.12*q*q),a=strength*(1-q)**2;
- ctx.globalAlpha=a*.85;ctx.strokeStyle='#9fdeff';ctx.lineWidth=Math.max(.6,M*.0017*(1-q));
- ctx.beginPath();ctx.arc(0,0,rr,0,TAU);ctx.stroke();
- ctx.globalAlpha=a*.19;ctx.lineWidth=1+q*M*.015;ctx.stroke();
- for(let i=0;i<68;i++){
-  const p=motes[i],b=p.phase+q*.1,d=rr*(1+.04*p.v*q);
-  ctx.globalAlpha=a*p.v;ctx.fillRect(d*cos(b),d*sin(b),p.s,p.s);
- }
-}
-function convergence(time){
- const u=time-T.gather,fade=smooth(u/.44),progress=smooth(u/(T.hold-T.gather));
- const beat=pulseAt(time,T.pulse1)+pulseAt(time,T.pulse2);
- const shrink=smooth((time-4.19)/.30),spark=smooth((time-4.40)/.14);
- const r=M*(.008+.105*progress)*(1+.22*beat+.009*sin(u*16))*(1-.83*shrink);
- const gain=fade*(.30+.68*progress);
- ctx.save();ctx.translate(W/2,H/2);
- const drift=1+u*.049-.13*shrink;
- ctx.globalCompositeOperation='source-over';
- plate(maps[1],0,M*.016*sin(time),M*.98*drift,M*.59*drift,fade*(.29+.44*progress)*(1-.68*shrink));
- ctx.globalCompositeOperation='lighter';
- stars(time,fade*.88,shrink*.23);
- if(time<4.02)feed(time,r);
- const k=gain*(1-.49*shrink);
- plate(frosty,0,0,r*4.4,r*4.4,k*.82);
- plate(frosty,0,0,r*2.44,r*2.44,k*.94);
- if(time>1.1)corona(time,r,beat,k);
- for(const at of [T.pulse1,T.pulse2]){
-  pulseWave(time-at,M*.135,.74);pulseWave(time-at-.155,M*.126,.38);
- }
- // The emissive sphere masks the rear dust and loops, preserving surface detail.
- ctx.globalCompositeOperation='source-over';
- const b=r/.54;
- if(maps[0])plate(maps[0],0,0,b,b,fade,time*.43);
- else{ctx.globalAlpha=fade;ellipse(0,0,r,r,'#effaff');}
- ctx.globalCompositeOperation='lighter';
- plate(maps[0],0,0,b*1.009,b*1.009,.24*k+beat*.12,-time*.68);
- plate(frosty,r*.29,-r*.15,r*.91,r*.91,fade*(.31+.22*beat));
- const flarePower=progress*(.39+.4*beat);
- streak(frosty,0,0,M*(.45+.19*beat),flarePower*(1-shrink));
- if(shrink>.001){
-  plate(solar,0,0,M*.23,M*.23,shrink*.94);
-  streak(solar,0,0,M*(.23+.72*spark),shrink);
-  plate(solar,0,0,r*1.55,r*1.55,shrink);
- }
- ctx.restore();
-}
+function particlePosition(p,q){const angle=(p.edge===0?-2.36:p.edge===1?-.785:p.edge===2?2.36:.785);const x0=(p.edge%2===0?-1:1)*W*(.51+.06*p.v),y0=(p.edge<2?-1:1)*H*(.50+.08*p.u);const theta=p.twist*Math.sin(Math.PI*q)*.62;const d=(1-q)**1.10;const x=x0*Math.cos(theta)-y0*Math.sin(theta),y=x0*Math.sin(theta)+y0*Math.cos(theta);const curl=Math.sin(q*Math.PI)*p.curve*M*.36;return [W/2+x*d+Math.cos(angle+Math.PI/2)*curl,H/2+y*d+Math.sin(angle+Math.PI/2)*curl];}
+function convergence(time){const cx=W/2,cy=H/2,progress=smooth((time-T.gather)/(T.hold-T.gather));const base=M*(.006+.069*progress),beat=time>=3?pulseAt(time,T.pulse1)+pulseAt(time,T.pulse2):0,compression=smooth((time-(T.burst-.18))/.15),rad=base*(1+.24*beat+.025*Math.sin(time*38))*(1-.64*compression);ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const p of particles){const q=(time-p.start)/p.duration;if(q<=0||q>=1)continue;const fade=smooth(q/.10)*smooth((1-q)/.13);const u=1-(1-q)**1.52;const [x,y]=particlePosition(p,u),[px,py]=particlePosition(p,Math.max(0,u-.009-.018*q));const rr=p.r*(.60+.58*q)*Math.min(1.5,Math.max(.7,M/650));ctx.globalAlpha=fade*p.light;ctx.strokeStyle='#d8ecff';ctx.lineWidth=Math.max(.40,rr*.65);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,rr*.72,0,TAU);ctx.fill();ctx.globalAlpha=1;if(p.r>1.05)glow(x,y,rr*5.8,fade*p.light*.70);}
+  if(progress>.015){
+    // Swirling halo filaments and suspended sparks create a layered energy sphere.
+    for(let i=0;i<4;i++){const tilt=.17+i*.21,rr=rad*(1.26+i*.15),ang=time*(.8+i*.19)+i*1.52;ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(0,0,rr,rr*tilt,0,.1+i*.5,Math.PI*1.67+i*.5);ctx.strokeStyle='rgba(161,200,255,'+(.15*progress+.10*beat)+')';ctx.lineWidth=.85+i*.17;ctx.stroke();ctx.restore();}
+    for(const p of orbitMotes){const a=p.a+time*(.82+.35*p.z), rr=rad*(1.12+.33*Math.sin(p.p+time*2.2))*(1+.11*beat),x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr*(.65+.25*p.z);glow(x,y,p.s*3.9,progress*(.19+.42*(.5+.5*Math.sin(time*9+p.p))));}
+    glow(cx,cy,rad*(5.1+beat*.8),.36*progress+.16*beat);glow(cx,cy,rad*2.5,.85*progress);const halo=ctx.createRadialGradient(cx,cy,rad*.71,cx,cy,rad*1.55);halo.addColorStop(0,'rgba(255,255,255,0)');halo.addColorStop(.28,'rgba(224,240,255,.29)');halo.addColorStop(.52,'rgba(180,211,255,.07)');halo.addColorStop(1,'rgba(180,211,255,0)');ellipse(cx,cy,rad*1.55,rad*1.55,halo);
+    for(let i=0;i<64;i++){const a=i*2.399+time*(.55+(i%3)*.19),stretch=rad*(1.05+.25*Math.sin(i*12.31+time*7)),f=.13+.26*(.5+.5*Math.sin(i*6.52+time*11));glow(cx+Math.cos(a)*stretch,cy+Math.sin(a)*stretch,1.5+(i%4)*.48,f*progress);}
+    const core=ctx.createRadialGradient(cx-rad*.15,cy-rad*.18,0,cx,cy,Math.max(1,rad));core.addColorStop(0,'#fff');core.addColorStop(.77,'#fff');core.addColorStop(.94,'#f2f8ff');core.addColorStop(1,'rgba(216,233,255,.80)');ellipse(cx,cy,rad,rad,core);
+    if(beat>.05){for(let k=0;k<3;k++){ctx.strokeStyle='rgba(210,235,255,'+clamp(beat*(.28-k*.07))+')';ctx.lineWidth=(1.7-k*.4)*Math.max(.65,M/750);ctx.beginPath();ctx.arc(cx,cy,rad*(1.45+k*.27+beat*.40),0,TAU);ctx.stroke();}}
+    if(compression>.01){glow(cx,cy,base*3.3,compression*.44);ctx.strokeStyle='rgba(214,239,255,'+(compression*.52)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,cy,base*(2.0-1.52*compression),0,TAU);ctx.stroke();}
+  }ctx.restore();}
 function blastDebris(age,R,fade){
  const zoom=1-exp(-age*3.8),unit=clamp(M/800,.64,1.55);
  ctx.lineCap='round';
@@ -502,23 +402,23 @@ function explosion(time){
  ctx.save();ctx.translate(W/2+sin(age*91)*kick,H/2+sin(age*68)*kick*.73);
  ctx.globalCompositeOperation='lighter';
  if(age<.64)stars(time,.76*shock,front*.62);
- if(age<.26)plate(maps[1],0,0,M*1.05,M*.62,.23*(1-age/.26));
+ if(age<.26)plate(maps[0],0,0,M*1.05,M*.62,.23*(1-age/.26));
  const hot=scale*(1.63+.23*shock);
  plate(solar,0,0,hot,hot*.86,.64*heat);
  const frontRadius=M*.02+R*(1-exp(-age*3.85))*1.12;
  // A ragged, ray-lit outer front runs ahead of the fire.
  const shellRadius=frontRadius*1.21;
- plate(maps[3],0,0,shellRadius,shellRadius,.47*heat*(1-.72*front));
+ plate(maps[2],0,0,shellRadius,shellRadius,.47*heat*(1-.72*front));
  ctx.globalCompositeOperation='source-over';
- plate(maps[2],0,0,scale,scale,heat,.26*age);
+ plate(maps[1],0,0,scale,scale,heat,.26*age);
  const roll=M*(.028+.195*front);
  for(let i=0;i<13-energyTier*2;i++){
   const p=sparks[i],d=scale*(.48+.38*p.v),s=roll*(.56+.72*p.speed);
-  plate(maps[4],p.dx*d,p.dy*d-M*age*age*.098,s,s,heat*front*(.53+.31*p.v),age*(p.v-.5)*2.6+i);
+  plate(maps[3],p.dx*d,p.dy*d-M*age*age*.098,s,s,heat*front*(.53+.31*p.v),age*(p.v-.5)*2.6+i);
  }
  ctx.globalCompositeOperation='lighter';
  const curl=scale*(.83+.28*front);
- plate(maps[3],0,0,curl,curl,heat*(.64+.16*sin(age*12)),.68-age*.44);
+ plate(maps[2],0,0,curl,curl,heat*(.64+.16*sin(age*12)),.68-age*.44);
  const luminosity=scale*(.81+.41*shock);
  plate(solar,0,0,luminosity,luminosity,.91*heat);
  // The flash races along the equator ahead of the hot core.
