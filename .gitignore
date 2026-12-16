@@ -14,3 +14,6 @@ desktop.ini
 /dist/sitemap-items.xml
 /.playwright-mcp/
 /dist/assets/black-cinematic/*.mp4
+
+/_site/
+/tools/site-pack/node_modules/

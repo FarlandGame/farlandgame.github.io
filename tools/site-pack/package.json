@@ -1,0 +1,9 @@
+{
+  "name": "portfolio-pages-build",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "parse5": "7.3.0"
+  }
+}

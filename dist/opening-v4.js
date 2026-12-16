@@ -362,7 +362,8 @@ function queueVolumes(){
 function prepareVolumes(){
  if(closed||volumeReady===mapSizes.length||volumeWorker||volumeTimer)return;
  try{
-  const code=plasmaMap.toString()+'\nself.onmessage=({data:{sizes,spectrum}})=>{sizes.forEach((n,k)=>{const a=plasmaMap(k,n,spectrum);a.rows(0,n);self.postMessage({k,n,data:a.data},[a.data.buffer])})}';
+  // The minified page and the worker have independent function names.
+  const code='const plasmaMap=('+plasmaMap.toString()+');\nself.onmessage=({data:{sizes,spectrum}})=>{sizes.forEach((n,k)=>{const a=plasmaMap(k,n,spectrum);a.rows(0,n);self.postMessage({k,n,data:a.data},[a.data.buffer])})}';
   volumeURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   const worker=volumeWorker=new Worker(volumeURL);
   worker.onmessage=e=>{

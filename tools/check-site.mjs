@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Script, runInNewContext } from 'node:vm';
 
-const root = new URL('../dist/', import.meta.url);
+const root = new URL(process.argv.includes('--packed') ? '../_site/' : '../dist/', import.meta.url);
 const read = name => readFile(new URL(name, root), 'utf8');
 const files = new Map();
 async function inventory(parent = '') {
