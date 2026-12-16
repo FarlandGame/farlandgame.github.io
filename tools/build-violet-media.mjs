@@ -1,8 +1,8 @@
-// Reassemble the supplied track once at build time. Browsers can request
+// Reassemble the instrumental mix once at build time. Browsers can request
 // a single, seekable file, with an alternate format for non-AAC devices.
 import {createHash} from 'node:crypto';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
-const source=new URL('../media/violet-keyhole/',import.meta.url);
+const source=new URL('../media/violet-score/',import.meta.url);
 const out=new URL('../dist/assets/violet/',import.meta.url);
 export async function buildVioletMedia(){
  const manifest=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'));
@@ -14,6 +14,6 @@ export async function buildVioletMedia(){
    }
    const audio=Buffer.concat(chunks);
    if(audio.length!==size||createHash('sha256').update(audio).digest('hex')!==sha256)throw Error('Incomplete violet track: '+type);
-   await writeFile(new URL('keyhole-moon.'+type,out),audio)
+   await writeFile(new URL('keyhole-instrumental.'+type,out),audio)
  }
 }

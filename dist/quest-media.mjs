@@ -2,7 +2,7 @@ export const flowerDuration=17.553991;
 export function makeMusic(context,enabled){
   const cache=new Map(),abort=new AbortController(),opts={signal:abort.signal};
   let wanted='',source=null,volume=null,player=null,dead=false,elapsed=0,started=0,wait=0,epoch=0;
-  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=18',document.baseURI).href;
+  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=19',document.baseURI).href;
   // Stream three minutes of stereo without decoding the entire track to RAM.
   let garden=null,generation=0;
   function warmSong(){
@@ -13,9 +13,9 @@ export function makeMusic(context,enabled){
     const formats=preferAAC?['m4a','ogg']:['ogg','m4a'];
     a.addEventListener('error',()=>{
       if(dead||garden!==a||!formats.length)return;
-      a.src=url('keyhole-moon',formats.shift());playSong();
+      a.src=url('keyhole-instrumental',formats.shift());playSong();
     },opts);
-    a.src=url('keyhole-moon',formats.shift());
+    a.src=url('keyhole-instrumental',formats.shift());
   }
   function playSong(){
     if(dead||wanted!=='meadow'||!enabled||document.hidden)return;

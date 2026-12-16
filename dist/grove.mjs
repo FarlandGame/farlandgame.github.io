@@ -73,7 +73,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=18').catch(err=>{
+  computerModule=import('./desktop.mjs?v=19').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })

@@ -1,0 +1,12 @@
+{
+  "m4a": {
+    "parts": 23,
+    "size": 3296782,
+    "sha256": "f81e0cad59cdb691693135fd8d53b036a21ec4477f50b451a741f79e7c8ddf51"
+  },
+  "ogg": {
+    "parts": 17,
+    "size": 2485023,
+    "sha256": "92adbe5c3c35e624fb81c4c8287e9096c39a69c58649812d5c522d7b8a756b5e"
+  }
+}

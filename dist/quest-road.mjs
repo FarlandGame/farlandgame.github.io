@@ -1,4 +1,4 @@
-import {hearth} from './quest-fire.mjs?v=18';
+import {makeBurningCabin,exit} from './quest-fire.mjs?v=19';
 // Chapter III. The path follows a fixed coordinate in the world. Only the
 // camera and its depth planes move, so a rider can stop anywhere on it.
 const { PI, sin, cos, floor, abs, min, max, sqrt, hypot, pow } = Math;
@@ -122,7 +122,7 @@ function* ridges(layer){
 }
 // The surface is shared by all four feet, bridge planks and the rider. The
 // last few paces on both sides of the well are level for dismounting.
-const length=6120,walk=1830,gateX=-1391,spanA=-1190,spanB=-330,span=spanB-spanA;
+const length=6120,walk=1830,spanA=-1190,spanB=-330,span=spanB-spanA;
 const brink=length+232;
 function slope(u){
   if(u<0){
@@ -180,117 +180,6 @@ function stonePost(c,r,x,y,width,height){
   rect(c,'#0b0715',l-6,y-14,width+12,16);
   rect(c,'#443851',l-7,y-16,width+14,5)
 }
-function gate(){
-  const c=surface(514,433),r=seed(641);
-  c.translate(257,384);c.lineJoin='round';
-  const iron='#090918',bronze='#917455',gold='#fed897';
-  // Separate stone piers and a forged crosspiece with two interwoven arcs.
-  for(const side of [1,-1]){
-    c.save();c.scale(side,1);
-    stonePost(c,r,145,0,58,226);
-    for(let j=0;j<5;j++){
-      const y=-228-j*6;
-      rect(c,iron,111+j*5,y,68-j*10,7);
-      rect(c,j%2?'#514254':'#a98256',111+j*5,y,68-j*10,1.75)
-    }
-    poly(c,iron,133,-255,145,-296,157,-255);
-    poly(c,bronze,145,-293,151,-259,145,-261);
-    for(let j=0;j<=11;j++){
-      const x=j*10+3,y=-292+71*(x/118)**1.7;
-      line(c,iron,4.5,x,y+2,x,y-31);
-      line(c,bronze,1.1,x+1,y+2,x+1,y-31);
-      poly(c,iron,x-4,y-30,x,y-41,x+4,y-30)
-    }
-    for(const j of [0,1]){
-      c.beginPath();c.moveTo(-4,-291-18*j);c.bezierCurveTo(56,-285-21*j,96,-232-27*j,132,-211-14*j);
-      c.lineWidth=j?7:14;c.strokeStyle=iron;c.stroke();
-      c.lineWidth=1.4;c.strokeStyle=bronze;c.stroke()
-    }
-    for(let j=0;j<4;j++){
-      const x=24+j*22,y=-251+50*(j/4)**1.8;
-      c.beginPath();c.moveTo(x+14,y-19);c.bezierCurveTo(x-23,y-37,x-11,y+8,x+4,y-3);
-      c.quadraticCurveTo(x+12,y-15,x,y-12);c.lineWidth=3;c.strokeStyle=iron;c.stroke()
-    }
-    for(let j=0;j<5;j++){
-      const y=-188+j*38;
-      rect(c,iron,112,y,11,22);rect(c,bronze,111,y,14,2);
-      oval(c,bronze,118,y+12,3.6,3.6)
-    }
-    // Cast-iron diamond on each pier, a lit lamp at its centre.
-    poly(c,iron,145,-174,163,-121,145,-56,127,-121);
-    poly(c,bronze,145,-167,159,-121,145,-63,131,-121);
-    poly(c,iron,145,-156,156,-121,145,-74,134,-121);
-    sconces(c,145,-116);light(c,'#de924744',145,-90,37,94);
-    c.restore()
-  }
-  // The central emblem is a tiny keyhole in a brass rose.
-  poly(c,iron,-6,-321,0,-363,6,-321);
-  c.translate(0,-293);
-  for(let i=0;i<16;i++){
-    c.rotate(PI/8);poly(c,iron,-8,-23,0,-34,8,-23);
-    oval(c,bronze,0,-28,1.5,1.5)
-  }
-  for(const [s,col] of [[26,iron],[24,bronze],[22,iron],[20,bronze],[16,iron]])oval(c,col,0,0,s,s);
-  oval(c,gold,0,-5,5,5);poly(c,gold,-5,10,0,-5,5,10);
-  light(c,'#f9a44375',0,0,38);
-  const a=surface(138,302);a.translate(9,288);
-  for(let i=0;i<=8;i++){
-    const x=i*14.5,v=-190-53*pow(i/8,1.16);
-    const w=i===0||i===8?9:5;
-    rect(a,iron,x-.5*w,v,w,-v-4);
-    rect(a,i%2?'#51415a':'#ae8251',x+.5*w-2,v,1.6,-v-7);
-    poly(a,iron,x-7,v+2,x,v-21,x+7,v+2);
-    poly(a,bronze,x,v-18,x+4,v-1,x,v);
-    for(const y of [-30,-48,-113,v+17])oval(a,bronze,x,y,3,4);
-    if(i===8)continue;
-    for(const y of [-45,-145]){
-      for(const s of [-1,1]){
-        chain(a,iron,2,x,y,x+14.5,y,13*s,10)
-      }
-    }
-    for(const y of [v+18,v+38]){
-      line(a,iron,8,x,y,x+14.5,y-7);line(a,bronze,1.3,x,y-2,x+14.5,y-9)
-    }
-  }
-  for(const y of [-14,-31,-114]){
-    rect(a,iron,0,y,116,7);rect(a,bronze,0,y,116,1.5);
-    for(let i=0;i<9;i++)oval(a,'#e9b672',i*14.5,y+3,1.5,1.5)
-  }
-  for(let i=0;i<2;i++){
-    const x=34+i*52;
-    for(const s of [-1,1]){
-      a.beginPath();a.moveTo(x,-46);a.bezierCurveTo(x+14*s,-70,x+37*s,-96,x+13*s,-100);
-      a.bezierCurveTo(x+3*s,-100,x,-79,x+16*s,-87);a.strokeStyle=iron;a.lineWidth=4;a.stroke();
-      a.strokeStyle=bronze;a.lineWidth=1;a.stroke()
-    }
-  }
-  a.beginPath();a.arc(116,-110,21,PI/2,1.5*PI);a.fillStyle=iron;a.fill();
-  a.lineWidth=2;a.strokeStyle=bronze;a.stroke();
-  return {frame:c.canvas,leaf:a.canvas}
-}
-function drawGate(c,g,t,x,y,p){
-  c.save();c.translate(x,y-7);
-  const open=ease(-.905,-.782,p),angle=open*1.51;
-  const dx=cos(angle),dy=-sin(angle)*.45;
-  light(c,'#ad6eeb7c',0,-138,221,192);
-  light(c,'#fac16e3a',0,14,208,18);
-  for(const side of [-1,1]){
-    c.save();c.scale(side,1);c.translate(-116,0);
-    c.transform(dx,dy,0,1-.14*open,0,0);
-    c.drawImage(g.leaf,-9,-288);
-    c.restore()
-  }
-  c.drawImage(g.frame,-257,-384);
-  light(c,'#fff3b3b3',0,-293,4+24*open,4+22*open);
-  for(const side of [-1,1]){
-    light(c,'#ff9d37a6',side*145,-116,62+sin(t*7+side)*4);
-    if(open>0&&open<1)for(let j=0;j<14;j++){
-      const f=(t*1.3+j*.31)%1;
-      star(c,side*(111-28*f),-27-172*(j%4)/4+58*f*f,1+sin(f*3),'#ffd27b')
-    }
-  }
-  c.restore()
-}
 // Three layers of the crossing. The planks and the rear load-bearing
 // chains sit behind the traveller, the near guard rail passes in front.
 function* crossing(){
@@ -319,8 +208,8 @@ function* crossing(){
     }
     stonePost(a,r,-7,-18,34,202);
     for(const x of [-9,12]){
-      line(a,iron,8,x,-189,-102,-18);
-      line(a,'#625577',1.5,x-3,-189,-105,-18)
+      line(a,iron,8,x,-158,-48,-12);
+      line(a,'#625577',1.5,x-3,-158,-51,-12)
     }
     for(let j=0;j<6;j++)rect(a,j%2?rim:iron,-26,-224+j*3,48,2);
     sconces(a,-3,-245);
@@ -745,39 +634,6 @@ function lay(c,texture,width,shift,y,h){
 }
 // The cabin remains alight after control returns to the player. Reuse the
 // heat field from the escape shot and supply a smaller group of emitters.
-function ruin(cabin){
-  const c=surface(790,658),r=seed(266),flame=hearth();
-  c.translate(395,549);cabin?.outside?.(c,0,1);
-  const fuel=[[-139,-46,39,182],[137,-49,43,207],[0,-90,51,164]];
-  for(let j=0;j<13;j++){
-    const x=-213+36*j;
-    fuel.push([x,-7,44,56+r()*135],[x,-162,44,70+r()*140]);
-    if(j%2)fuel.push([x,-319,83,156+r()*150])
-  }
-  let frame=-1,fire;
-  return function burning(ctx,t,x,y,k){
-    ctx.save();ctx.translate(x,y);ctx.scale(k,k);
-    light(ctx,'#ff480a8c',-40,-314,625);
-    ctx.drawImage(c.canvas,-395,-549);
-    if(frame!==floor(t*22)){
-      fire=flame(t,fuel);
-      frame=floor(t*22)
-    }
-    ctx.drawImage(fire,-343,-718);
-    ctx.globalCompositeOperation='lighter';
-    light(ctx,'#ff5d0e78',-50,-166,308);
-    light(ctx,'#ff340c66',-120,-213,216+23*sin(t*6));
-    ctx.font='bold 10px monospace';
-    for(let i=0;i<46;i++){
-      const u=(t*(.38+.06*(i%7))+i*.3754)%1;
-      const x=sin(i*12.98)*(181+50*u)+u*100+24*sin(i+u*7);
-      const y=-111-u*(328+(i%4)*63);
-      ctx.globalAlpha=(1-u)*.93;
-      ctx.fillStyle=i%2?'#fb6918':'#ffdf56';ctx.fillText(i%3?'1':'0',x,y)
-    }
-    ctx.restore()
-  }
-}
 function moon(){
   const c=surface(180,180),r=seed(295);
   c.font='bold 8px monospace';
@@ -817,7 +673,7 @@ export function makeRoad(canvas,cabin){
   const back=document.createElement('canvas').getContext('2d',{alpha:false});
   const vignette=surface(1,1);
   const parked=document.createElement('canvas').getContext('2d',{alpha:false});
-  let lastPosition=null,lastMotion,parkedAt=null,doors,bridge,abyss,mouth,clearing;
+  let lastPosition=null,lastMotion,parkedAt=null,bridge,abyss,mouth,clearing;
   back.canvas.width=1;
   // The fire shot can call prepare() once per frame to spread out the
   // painting cost. Direct links also work without preparing anything.
@@ -827,17 +683,21 @@ export function makeRoad(canvas,cabin){
     path=yield* crust();
     trees.push(yield* fir(108,true));trees.push(yield* fir(909,false));
     for(let i=0;i<3;i++)hills.push(yield* ridges(i));
-    doors=gate();yield;bridge=yield* crossing();abyss=yield* gorge();yield;house=ruin(cabin)
+    bridge=yield* crossing();abyss=yield* gorge();yield;house=makeBurningCabin(cabin)
   }
   function* prepareWell(){
     mouth=yield* stoneMouth();clearing=yield* plateau()
   }
   let route=prepareRoute(),well=prepareWell();
-  function prepare(){
-    if(route&&route.next().done)route=null;
+  function prepare(warm=true){
+    if(route&&route.next().done){
+      route=null;
+      // Prime the static valley behind the cabin before we cut to it.
+      if(warm)draw(0,-1,0,false,null)
+    }
     return !route
   }
-  function draw(time,progress,_jump,reduced,actor,waiting){
+  function draw(time,progress,_jump,reduced,actor,waiting,age=8.5){
     const W=canvas.width,H=canvas.height,scale=min(H/700,W/(600+249*ease(.831,.961,progress))),w=W/scale,h=H/scale;
     const p=max(-1,min(1,progress)),t=reduced?0:time,travel=(p<0?walk:length)*p;
     const cold=ease(-1,-.675,p),dusk=ease(.75,.995,p);
@@ -848,14 +708,28 @@ export function makeRoad(canvas,cabin){
     const offset=hero-travel,lip=offset+brink;
     const diameter=min(624,(w-min(555,w*.224)-232)*.896),ry=diameter*.216;
     const seePit=lip<w+555&&p>0;
-    while(route)prepare();
+    while(route)prepare(false);
     if(well&&p>=0){
       do{if(well.next().done)well=null}while(well&&seePit)
     }
     const foot=base+slope(travel+x-hero);
-    const fireX=w*.43-min(w*.222,209)-(travel+walk)*.76;
+    const fireX=offset-walk-exit.landingX*exit.size;
+    const fireY=base+slope(-walk)+4-exit.landingY*exit.size;
     c.save();c.setTransform(scale,0,0,scale,0,0);
     c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    c.direction='ltr';c.textAlign='left';c.textBaseline='alphabetic';
+    if(age<6.05){
+      // Pull back from the window and track the landing on the actual
+      // trail. Crop inside the world buffer, including on portrait phones.
+      const follow=ease(3.38,4.59,age),wide=ease(4.36,6.05,age);
+      const zoom=mix(mix(min(w/242,h/235),1.63,follow),1,wide);
+      const cx=mix(mix(fireX+137*exit.size,x-35,follow),.5*w,wide);
+      const cy=mix(mix(fireY-92*exit.size,foot-86,follow),.5*h,wide);
+      const tremor=reduced?0:3*Math.exp(-8*(age-3.1))+5*Math.exp(-16*abs(age-4.48));
+      const dx=min(0,max(w*(1-zoom),w*.5-zoom*cx+tremor*sin(age*71)));
+      const dy=min(0,max(h*(1-zoom),h*.5-zoom*cy+tremor*cos(age*64)));
+      c.translate(dx,dy);c.scale(zoom,zoom)
+    }
     // Keep diffuse distant layers on a smaller plane. The foreground,
     // masonry and character stay at the scene buffer's native resolution.
     const sw=Math.ceil(min(W,w*.64,860)),sh=Math.ceil(min(H,h*.64,840));
@@ -902,7 +776,7 @@ export function makeRoad(canvas,cabin){
     const bridgeX=offset+spanA,seeBridge=bridgeX<w+135&&bridgeX+span>-135;
     // Cache the static scenery only when standing still. Flames, rider,
     // falling particles and the animated character stay on their own layer.
-    if(!stationary){
+    if(actor&&!stationary){
       parkedAt=null;
       paint(c)
     }else{
@@ -913,11 +787,12 @@ export function makeRoad(canvas,cabin){
         parked.setTransform(scale,0,0,scale,0,0);
         paint(parked);parkedAt=p
       }
+      if(!actor){c.restore();return}
       c.drawImage(parked.canvas,0,0,w,h)
     }
     if(seePit&&!reduced)fallingDust(c,t,lip,base,diameter,ry);
-    if(fireX>-410){
-      house(c,t,fireX,base-34,min(.74,w*.00096));
+    if(fireX>-500){
+      house(c,t,fireX,fireY,age,reduced);
       light(c,'#ff733a73',fireX,base-55,min(.4*w,370),159)
     }
     if(p<0&&waiting&&offset<w+185){
@@ -926,6 +801,7 @@ export function makeRoad(canvas,cabin){
     c.save();actor(c,x,foot,1);c.restore();
     if(seeBridge)c.drawImage(bridge.rail,bridgeX-120,base-330);
     if(!reduced)flakes(c,w,h,t,travel,cold);
+    c.setTransform(scale,0,0,scale,0,0);
     c.drawImage(vignette.canvas,0,0,w,h);
     c.restore();
     function paint(c){
@@ -960,8 +836,6 @@ export function makeRoad(canvas,cabin){
           c.globalAlpha=1
         }
       }
-      if(offset+gateX>-257&&offset+gateX<w+257)
-        drawGate(c,doors,t,offset+gateX,base,p);
       terrain(c,t,w,h,base,offset,path,lamp);
       if(seeBridge){
         c.drawImage(bridge.deck,bridgeX-120,base-330);
@@ -984,7 +858,9 @@ export function makeRoad(canvas,cabin){
         light(c,'#fcb86466',lip-76,base-55,93,12);
         light(c,'#ffab5d38',lip-76,base-168,102+8*sin(t*6))
       }
-      light(c,'#905cef61',x,foot-109,212,142);
+      if(p>-.1){
+        c.globalAlpha=ease(-.1,0,p);light(c,'#905cef61',x,foot-109,212,142);c.globalAlpha=1
+      }
     }
   }
   draw.prepare=prepare;

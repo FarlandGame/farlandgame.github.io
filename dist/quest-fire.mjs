@@ -1,7 +1,7 @@
 import {makeHero} from './grove-hero.mjs?v=15.1';
 // The last pulse of the cabin terminal. Every effect is sampled from local
 // scene time, so jumping to a frame or rotating the phone preserves the shot.
-const {PI,sin,cos,min,max,abs,floor,exp} = Math, turn = 2*PI;
+const {PI,sin,cos,min,max,abs,floor} = Math, turn = 2*PI;
 const clamp=n=>min(1,max(0,n)),mix=(a,b,t)=>a+(b-a)*t;
 function ease(a,b,t){const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 function dice(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
@@ -43,7 +43,7 @@ function print(c,col,str,x,y,s){
 
 // A small advected heat field drives both the silhouette and the printed
 // characters inside it. Paint the glyphs from the atlas in one image upload.
-export function hearth(){
+function hearth(){
  const chars='.,:|/!1*0+#%08X@',cw=7,ch=10,nx=98,ny=73,W=cw*nx,H=ch*ny;
  const font=surface(chars.length*cw,ch,true),plate=surface(W,H,true);
  font.fillStyle='white';font.font='bold 10px monospace';font.textAlign='center';
@@ -422,96 +422,6 @@ function smoke(){
  }
  return a.canvas
 }
-function pine(c,r,x,y,h,tint,ink,lift){
- c.save();c.translate(x,y);
- c.scale(h/334,h/334);
- poly(c,'#060414',-9,0,-3,-275,3,-268,8,0);
- c.font='bold 9px monospace';c.fillStyle=ink;
- for(let j=0;j<11;++j){
-  const d=(10-j)/10,y=-330+d*221,w=19+64*d;
-  for(let k of [-1,1]){
-   poly(c,tint,0,y,w*.33*k,y+34,w*k,y+69+r()*19,w*.38*k,y+71,0,y+94);
-   c.fillStyle=ink;
-   for(let n=0;n<9;n++){
-    const f=r(),x=(.35+f*.62)*w*k;
-    const dy=y+30+f*47+r()*12;
-    if(lift||n%3===0)c.fillText(k===1?'\\':'/',x,dy);
-    else c.fillRect(x,dy,2,5);
-    if(lift&&(x*k>61||r()<.3)){
-     c.fillStyle=lift;c.fillText('!1^.'[n%4],x,dy-2);c.fillStyle=ink
-    }
-   }
-  }
- }
- c.restore()
-}
-function* backdrop(){
- const bg=surface(1728,874,true),r=dice(991);
- // Flush each slice on deferred-rendering canvases before yielding.
- const flush=()=>{bg.getImageData(0,0,1,1)};
- bg.translate(680,605);
- fill(bg,ramp(bg,-605,610,'#0b0920','#24193c','#49405e','#171629'),-680,-605,1728,874);
- for(let i=0;i<447;i++)fill(bg,'#d7d4ff5f',r()*1728-680,r()*380-604,1.8,1.8);
- yield;
- for(let j=0;j<3;j++){
-  for(let i=0;i<25;i++){
-   const x=-680+i*72+r()*42,y=-130+j*58+r()*42;
-   const h=166+r()*190+j*45;
-   pine(bg,r,x,y,h,['#211f37','#131325','#0b0b1a'][j],['#3a3a5d70','#34365a7d','#252b4f99'][j])
-   if(i%3===2)yield flush();
-  }
-  halo(bg,j===0?'#7973ad69':'#57488c44',470,-129,620,200)
- }
- fill(bg,ramp(bg,-42,265,'#0e0a1800','#121127','#100d21','#070614'),-680,-52,1728,321);
- // Leading path snakes into a blue fissure beyond the fire.
- bg.beginPath();bg.moveTo(0,6);
- bg.bezierCurveTo(-89,161,131,98,339,45);
- bg.bezierCurveTo(402,22,518,13,550,-31);
- bg.bezierCurveTo(564,-58,561,-81,580,-97);
- bg.bezierCurveTo(564,-50,638,-19,560,9);
- bg.bezierCurveTo(465,41,337,191,74,158);
- bg.bezierCurveTo(-30,151,-103,110,0,6);
- bg.closePath();
- // Mist and gravel soften the dirt edges.
- bg.fillStyle=ramp(bg,-100,295,'#2a224f','#493672','#322659','#242039','#171128');bg.fill();
- for(let j=0;j<4;j++){
-  bg.strokeStyle=['#191a358a','#19183591','#18162f90','#13122791'][j];
-  bg.lineWidth=42-j*10;bg.stroke()
- }
- yield;
- bg.font='bold 10px monospace';
- for(let i=0;i<8200;i++){
-  const x=-677+r()*1724,y=-65+324*r(),a=sin(.034*x-y*.048);
-  bg.fillStyle=a>.5?'#887cac4f':a<-.2?'#4e537a52':'#7c9ac635';
-  if(i%2===1)bg.fillText('^1%~=:.0/'[i%9],x,y);
-  else bg.fillRect(x,y,r()*5,1+r()*3);
-  if(i%800===799)yield flush()
- }
- for(let i=0;i<1350;i++){
-  const d=r(),x=573*d,y=125-137*d*d-55*d**6;
-  const w=9+34*(1-d),dx=(r()-.5)*w*1.8,dy=(r()-.5)*w*1.3;
-  bg.fillStyle=i%4===0?'#968db562':'#6f629d57';bg.fillRect(x+dx,y+dy,r()*6+1,r()+1)
- }
- yield;
- for(const x of [-450,-343,310,398,688,806]){
-  pine(bg,r,x,23-r()*66,424+r()*260,'#070713','#141937',abs(x)<370?'#67304777':'#4a487080');yield flush()
- }
- halo(bg,'#5d4fdf53',568,-86,300,190);
- for(let i=0;i<375;i++){
-  const x=r()*640+32,y=r()**2*141+30-abs(x-265)*.16;
-  stroke(bg,'#60597858',.8,x,y,x+r()*11,y-r()*13)
- }
- // Fade to the unlit forest for tall or ultrawide windows.
- fill(bg,ramp(bg,-605,123,'#070414','#07041400'),-680,-605,1728,123);
- fill(bg,ramp(bg,143,126,'#07041400','#070414'),-680,143,1728,126);
- for(const [x,end] of [[-680,-548],[1048,922]]){
-  const g=bg.createLinearGradient(x,0,end,0);
-  g.addColorStop(0,'#070414');g.addColorStop(1,'#07041400');
-  fill(bg,g,x,-605,end-x,874)
- }
- return bake(bg)
-}
-
 function embers(c,t,strength){
  c.save();c.font='bold 7px monospace';
  const r=dice(729);
@@ -525,38 +435,6 @@ function embers(c,t,strength){
   if(i%8===1){
    c.fillStyle=i%3?'#ffbc65':'#fffad9';c.fillText(i%2?'0':'1',x,y)
   }else fill(c,i%4?'#ff7731':'#ffe280',x,y,size,size*1.7)
- }
- c.restore()
-}
-function trail(c,t,reduced){
- const u=ease(5.22,6.55,t);
- if(!u)return;
- c.save();
- const posts=[[188,113,1.05],[361,68,.81],[485,-8,.53],[547,-47,.34],[568,-78,.25]];
- posts.forEach(([x,y,s],i)=>{
-  c.save();c.translate(x,y);c.scale(s,s);
-  const on=ease(5.18+i*.38,5.91+i*.38,t);
-  const f=reduced?1:1+.07*sin(t*7+i);
-  c.globalAlpha=u;
-  halo(c,'#050317a4',5,0,27,9);
-  fill(c,'#080416',-3,-77,6,83);fill(c,'#605075',-3,-77,1,78);
-  stroke(c,'#141327',5,0,-68,13,-84,26,-84);
-  stroke(c,'#75668e',1,0,-69,13,-85,26,-85);
-  stroke(c,'#140e2b',2,22,-83,22,-68);
-  poly(c,'#070818',7,-56,22,-72,37,-56,30,-28,13,-28);
-  c.globalAlpha=on;fill(c,'#b591ff',14,-55,16,23);
-  halo(c,'#9d63ffda',22,-45,56*f);
-  halo(c,'#7036fd96',21,0,58,16);
-  fill(c,'#fff6ea',20,-51,5,16);
-  stroke(c,'#150d389c',1.8,13,-33,32,-33);stroke(c,'#150d389c',1.8,13,-49,32,-49);
-  c.restore()
- });
- c.globalAlpha=ease(6.12,7.55,t);c.font='bold 10px monospace';
- for(let i=0;i<57;i++){
-  const d=(i*.2111+(reduced?.37:t*.32))%1;
-  const x=134+d*446+sin(i*21)*12;
-  const y=122-d*113-d*d*84+cos(i*314)*19-abs(sin(d*13+i*18))*25;
-  c.fillStyle=i%4?'#dbaeff':'#fffce7';c.fillText(i%2?'0':'1',x,y)
  }
  c.restore()
 }
@@ -581,32 +459,35 @@ function ignition(c,dt,reduced){
 
 // The traveller starts behind the right pane. His centre of mass follows
 // a ballistic arc between the sill and the soil while his limbs tuck in.
-function escape(c,hero,t,reduced){
+function escape(c,hero,t,reduced,clock,run,pace){
+ const {size,landingX,landingY}=exit;
  const id=dice(2048),at=3.45,hit=4.48,air=clamp((t-at)/(hit-at));
  const approach=ease(3.10,3.42,t),rise=ease(at,hit,t);
- const charge=ease(5.82,6.07,t)*(1-ease(7.02,7.33,t));
- const run=ease(5.82,7.33,t),land=ease(hit-.09,hit+.10,t)*(1-ease(hit+.16,5.04,t));
- const x=mix(113,137,approach)+171*air+145*run;
- const y=110-run*78-run*run*20;
- const k=.72+.56*rise+.15*run;
- const z=(1-air)*(146+16*approach)+(reduced?37:95)*4*air*(1-air);
+ const land=ease(hit-.09,hit+.10,t)*(1-ease(hit+.16,4.98,t));
+ const x=mix(113,137,approach)+(landingX-137)*air;
+ const y=landingY;
+ const k=mix(.72,1.3/size,rise);
+ const z=(1-air)*(y+36+16*approach)+(reduced?37:95)*4*air*(1-air);
  const feet=y-z;
- const glance=ease(4.96,5.24,t)*(1-ease(5.54,5.96,t));
- const angle=.34+.71*approach-2.18*glance+.29*run+.61*charge;
- const speed=mix(.37+.59*approach,.65*land+.82*charge,ease(hit-.12,hit+.08,t));
- const stride=air<1?.44+air*1.98:2.42+11.9*run;
- const lean=(reduced?.27:1)*(.61*sin(PI*air)*(1-1.31*ease(.58,.94,air))+.17*land)+.04*charge;
+ const angle=.34+.71*approach+.29*rise;
+ const speed=mix(.37+.59*approach,.65*land+pace,ease(hit-.12,hit+.08,t));
+ const stride=air<1?.44+air*1.98:2.42+run*30.38;
+ const lean=(reduced?.27:1)*(.61*sin(PI*air)*(1-1.31*ease(.58,.94,air))+.17*land)+.04*pace;
  const wake=1-.26*land-.12*(1-approach);
  // An anchored shadow is a height cue, particularly on a narrow screen.
- c.save();c.globalAlpha=ease(at,3.85,t);
+ c.save();
+ const planted=ease(hit-.08,hit+.12,t);
+ c.globalAlpha=ease(at,3.85,t)*(1-planted);
  halo(c,'#03010bea',x,y+3,84-37*air,19-6*air);
  halo(c,'#251537d9',x,y+2,53-21*air,9);
+ c.globalAlpha=.68*planted;c.fillStyle='#080014';
+ c.beginPath();c.ellipse(x,y,31/size,6/size,0,0,turn);c.fill();
  if(!reduced&&air>0&&air<1){
   c.globalAlpha=sin(air*PI)*.94;c.font='bold 6.5px monospace';
   for(let i=0;i<57;i++){
    const before=max(0,air-(.01+.39*id()));
-   const H=137+171*before;
-   const Y=-93+140*before-380*before*(1-before);
+   const H=137+(landingX-137)*before;
+   const Y=-93+(y+50)*before-380*before*(1-before);
    const dx=id()*53-30,dy=id()*56-20;
    if(i%4===0)print(c,'#d9acff',i%3?'1':'0',H+dx,Y+dy,6);
    else stroke(c,i%2?'#bc72ffbb':'#f4e6ffab',1.1,H+dx,Y+dy,H+dx-6,Y+dy-12*(before-.23))
@@ -617,9 +498,11 @@ function escape(c,hero,t,reduced){
   c.save();c.beginPath();c.rect(102,-124,69,72);c.clip()
  }
  c.save();
+ c.globalAlpha=1-ease(hit,hit+.45,t);
  halo(c,'#7119d389',x,feet-52*k,54*k,61*k);
+ c.globalAlpha=1;
  c.translate(x,feet-47*k);c.rotate(lean);c.scale(k,k);c.translate(0,47);
- hero(c,reduced?0:t,angle,stride,speed,wake);
+ hero(c,reduced?0:clock,angle,reduced?0:stride,reduced?0:speed,wake);
  c.restore();
  if(t<at){
   fill(c,'#ffddbb54',102,-124,69,72);
@@ -632,8 +515,8 @@ function escape(c,hero,t,reduced){
   for(let i=0;i<64;i++){
    const age=t-hit-.11*rng(),v=(i%2?1:-1)*(40+141*rng()),speed=23+104*rng();
    if(age<=0)continue;
-   const px=309+age*v,py=110-age*speed+age*age*167;
-   if(py>121)continue;
+   const px=landingX+age*v,py=landingY-age*speed+age*age*167;
+   if(py>landingY+11)continue;
    c.globalAlpha=1-ease(.10,.59,age);
    if(i%4)fill(c,i%2?'#cea18b':'#623e55',px,py,2,3);
    else print(c,'#f4ad76',i%3?'1':'0',px,py,7)
@@ -642,10 +525,93 @@ function escape(c,hero,t,reduced){
  }
 }
 
-export function makeFire(canvas,cabin){
- const c=canvas.getContext('2d'),flame=hearth(),puff=smoke();
- const prepare=backdrop(),casework=shell(),mirror=reflection(),cracks=fracture(mirror);
- let woods,mesh,hero;
+// Both the travelling shot and the playable road use this same window,
+// burning roof and ground plane. "age" advances the ignition once, while
+// "t" is the continuous scene clock for smoke, cinders and fire.
+export const exit={size:.85,landingX:308,landingY:46};
+export function makeBurningCabin(cabin){
+ const flame=hearth(),puff=smoke();
+ let frame=-1,fire;
+ return function burning(c,t,x,y,age,reduced){
+  c.save();c.translate(x,y);c.scale(exit.size,exit.size);
+  const r=dice(5),d=ease(3.22,4.32,age),f=ease(4.01,5.82,age);
+  halo(c,'#7d2e21da',23,-238,558,484);
+  halo(c,'#ff8e3bba',103,-250,293*d+95,302*d+98);
+  if(x < -300){c.restore();return}
+  for(let i=0;i<39;i++){
+   const u=(i*.381966+t*(.17+.086*r()))%1;
+   const x=144-263*r()*d+u*u*117+36*sin(6*u+i);
+   const y=-168-u*624;
+   const size=(84+101*u)*(1+.6*r());
+   c.globalAlpha=d*(1-u*.43);
+   c.drawImage(puff,x-size*.5,y-size*.5,size,size)
+  }
+  c.globalAlpha=1;
+  cabin?.outside?.(c,t,0);
+  if(age>=3.45){
+   fill(c,'#18091c',102,-124,69,72);
+   halo(c,'#ff820fc7',137,-92,41,38);
+   // Jagged remnants stay in the frame when the pane breaks.
+   poly(c,'#97bed8',103,-124,117,-124,107,-113,111,-110,103,-108);
+   poly(c,'#827581',171,-124,171,-111,155,-124);
+   poly(c,'#97bed8',104,-52,114,-62,116,-55,119,-62,124,-52)
+  }
+  c.save();c.globalCompositeOperation='lighter';
+  halo(c,'#ff51196f',139,-94,157+26*sin(13*t),179);
+  if(d>0){
+   c.globalAlpha=d;
+   halo(c,'#ff6d2283',-47,-154,318,256);
+   halo(c,'#ff48208a',14,32,388,97);
+   for(let side of [-1,1]){
+    const x=side*136;
+    poly(c,ramp(c,-52,156,'#ff93366a','#ff782a34','#ff793700'),x-28,-52,x+28,-52,x+112*side+68,104,x+112*side-68,104)
+   }
+  }
+  c.restore();
+  const start=(a,b)=>ease(a,b,age);
+  const src=[
+   [137,-55,48,263*start(3.44,3.94)],
+   [112,-119,41,151*start(3.43,4.18)],
+   [199,-100,34,223*start(3.57,4.25)],
+   [6,-18,45,201*start(4.08,4.72)],
+   [-137,-51,42,222*start(3.95,4.65)],
+   [-135,-185,38,142*start(4.2,5.12)],
+   [-53,-156,25,149*start(4.07,4.78)],
+   [160,-324,65,279*start(3.57,4.57)],
+   [110,-322,87,190*start(3.88,4.68)],
+   [38,-314,72,202*start(4,4.96)],
+   [-33,-317,73,252*start(4.12,5.18)],
+   [-97,-320,69,162*start(4.2,5.41)],
+   [-175,-321,82,197*start(4.29,5.61)]
+  ];
+  for(let i=0;i<13;i++){
+   const x=223-i*37;
+   src.push([x,-159-x*x*.00025,34,171*(.35+r()*.85)*start(3.67+i*.09,4.51+i*.093)]);
+   src.push([x,-4-r()*11,43,174*(.27+r()*.98)*start(4.32+i*.086,5.61+i*.12)]);
+   if(i%3===1)src.push([x,-244,42,(59+143*r())*f])
+  }
+  if(frame!==floor(t*24)||age<7.06){
+   fire=flame(t,src);frame=floor(t*24)
+  }
+  c.drawImage(fire,-343,-718);
+  c.save();c.globalCompositeOperation='lighter';
+  c.globalAlpha=.54+sin(19*t)*.046;
+  halo(c,'#ff4a1580',28,-298,380*d,248*d);
+  halo(c,'#ff841475',10,-43,264*d,103*d);c.restore();
+  if(age>=3.45&&age<4.68){
+   c.save();c.translate(138,-96);c.scale(1.68,1.68);
+   shatter(c,age-3.45,reduced);
+   c.scale(.74,.74);ignition(c,age-3.45,reduced);c.restore()
+  }
+  embers(c,t,d);
+  c.restore()
+ }
+}
+
+export function makeFire(canvas,cabin,road){
+ const c=canvas.getContext('2d'),flame=hearth();
+ const casework=shell(),mirror=reflection(),cracks=fracture(mirror);
+ let mesh,hero;
  function inside(t,w,h,reduced){
   const dt=t-1.9,reverse=ease(.12,1.6,t)*.11+ease(1.83,3.25,t)*.89;
   const scale=min(w/mix(126,347,reverse),h/mix(91,238,reverse));
@@ -683,105 +649,33 @@ export function makeFire(canvas,cabin){
   c.restore();
   if(t<.32)fill(c,'rgba(1,0,5,'+(1-ease(.03,.32,t))+')',0,0,w,h)
  }
- function outside(t,w,h,reduced){
-
-  const r=dice(5),s=t-3.1,d=ease(3.22,4.32,t),f=ease(4.01,5.82,t);
-  const follow=ease(3.38,4.84,t),pan=ease(5.82,7.61,t);
-  const scale=min(w/(296+220*follow+136*f),h/(287+214*follow+198*f));
-  const j=reduced?0:exp(-s*8)*3.2+exp(-abs(t-4.48)*16)*5;
-  const camX=132+72*follow+114*pan,camY=-95+52*follow-78*f;
-  const X=w*.5-camX*scale+sin(t*71)*j,Y=h*.5-camY*scale+cos(t*64)*j;
-  c.save();c.translate(X,Y);c.scale(scale,scale);
-  c.drawImage(woods,-680,-605);
-  halo(c,'#7d2e21da',23,-238,558,484);
-  halo(c,'#ff8e3bba',103,-250,293*d+95,302*d+98);
-  for(let i=0;i<39;i++){
-   const u=(i*.381966+t*(.17+.086*r()))%1;
-   const x=144-263*r()*d+u*u*117+36*sin(6*u+i);
-   const y=-168-u*624;
-   const size=(84+101*u)*(1+.6*r());
-   c.globalAlpha=d*(1-u*.43);
-   c.drawImage(puff,x-size*.5,y-size*.5,size,size)
+ return function draw(t,reduced=false,clock=t){
+  if(!hero&&t>=2.28)hero=makeHero();
+  if(t>=3.1){
+   // Integrate a short acceleration, constant stride and deceleration.
+   // Road progress is authoritative even when frames are dropped.
+   const ramp=.31,total=3.24,u=max(0,min(total,t-5.06));
+   const tail=total-u,edge=min(u,tail),pace=min(1,edge/ramp);
+   const distance=edge<ramp?edge*pace*.5:edge-ramp*.5;
+   const run=u<tail?distance/(total-ramp):1-distance/(total-ramp);
+   road(clock,-1+.31*run,0,reduced,(ctx,x,y)=>{
+    ctx.translate(x-exit.landingX*exit.size,y+4-exit.landingY*exit.size);
+    ctx.scale(exit.size,exit.size);
+    escape(ctx,hero,t,reduced,clock,run,pace)
+   },null,t);
+   return
   }
-  c.globalAlpha=1;
-  cabin.outside(c,t,0);
-  if(t>=3.45){
-   fill(c,'#18091c',102,-124,69,72);
-   halo(c,'#ff820fc7',137,-92,41,38);
-   // Jagged remnants stay in the frame when the pane breaks.
-   poly(c,'#97bed8',103,-124,117,-124,107,-113,111,-110,103,-108);
-   poly(c,'#827581',171,-124,171,-111,155,-124);
-   poly(c,'#97bed8',104,-52,114,-62,116,-55,119,-62,124,-52)
-  }
-  c.save();c.globalCompositeOperation='lighter';
-  halo(c,'#ff51196f',139,-94,157+26*sin(13*t),179);
-  if(d>0){
-   c.globalAlpha=d;
-   halo(c,'#ff6d2283',-47,-154,318,256);
-   halo(c,'#ff48208a',14,32,388,97);
-   for(let side of [-1,1]){
-    const x=side*136;
-    poly(c,ramp(c,-52,156,'#ff93366a','#ff782a34','#ff793700'),x-28,-52,x+28,-52,x+112*side+68,104,x+112*side-68,104)
-   }
-  }
-  c.restore();
-  const start=(a,b)=>ease(a,b,t);
-  const src=[
-   [137,-55,48,263*start(3.44,3.94)],
-   [112,-119,41,151*start(3.43,4.18)],
-   [199,-100,34,223*start(3.57,4.25)],
-   [6,-18,45,201*start(4.08,4.72)],
-   [-137,-51,42,222*start(3.95,4.65)],
-   [-135,-185,38,142*start(4.2,5.12)],
-   [-53,-156,25,149*start(4.07,4.78)],
-   [160,-324,65,279*start(3.57,4.57)],
-   [110,-322,87,190*start(3.88,4.68)],
-   [38,-314,72,202*start(4,4.96)],
-   [-33,-317,73,252*start(4.12,5.18)],
-   [-97,-320,69,162*start(4.2,5.41)],
-   [-175,-321,82,197*start(4.29,5.61)]
-  ];
-  for(let i=0;i<13;i++){
-   const x=223-i*37;
-   src.push([x,-159-x*x*.00025,34,171*(.35+r()*.85)*start(3.67+i*.09,4.51+i*.093)]);
-   src.push([x,-4-r()*11,43,174*(.27+r()*.98)*start(4.32+i*.086,5.61+i*.12)]);
-   if(i%3===1)src.push([x,-244,42,(59+143*r())*f])
-  }
-  c.drawImage(flame(t,src),-343,-718);
-  c.save();c.globalCompositeOperation='lighter';
-  c.globalAlpha=.54+sin(19*t)*.046;
-  halo(c,'#ff4a1580',28,-298,380*d,248*d);
-  halo(c,'#ff841475',10,-43,264*d,103*d);c.restore();
-  c.save();c.translate(138,-96);c.scale(1.68,1.68);
-  if(t>=3.45&&t<4.68){
-   shatter(c,t-3.45,reduced);
-   c.scale(.74,.74);ignition(c,t-3.45,reduced)
-  }
-  c.restore();
-  embers(c,t,d);trail(c,t,reduced);
-  escape(c,hero,t,reduced);
-  c.restore()
- }
- return function draw(t,reduced=false){
   const w=canvas.width,h=canvas.height;
   c.save();c.setTransform(1,0,0,1,0,0);
   c.globalAlpha=1;c.globalCompositeOperation='source-over';c.direction='ltr';c.textAlign='left';c.textBaseline='alphabetic';
   fill(c,'#070414',0,0,w,h);
-  if(t>=8.48){fill(c,'#000000',0,0,w,h);c.restore();return}
-  // Prepare scenery in small slices while the terminal is in frame.
-  if(!mesh&&t<3.1){
-   do {mesh=cracks.next().value} while(t>1.05&&!mesh);
+  if(!mesh){
+   do {mesh=cracks.next().value} while(t>1.05&&!mesh)
   }
-  if(!hero&&t>=2.28)hero=makeHero();
-  if(!woods){
-   do {woods=prepare.next().value} while(t>=3.1&&!woods);
-  }
-  if(t<3.1)inside(t,w,h,reduced);
-  else outside(t,w,h,reduced);
+  inside(t,w,h,reduced);
   const focus=c.createRadialGradient(w*.5,h*.48,min(w,h)*.255,w*.5,h*.5,Math.hypot(w,h)*.55);
   focus.addColorStop(0,'#02000a00');focus.addColorStop(.63,'#01000929');focus.addColorStop(1,'#020010c7');
   fill(c,focus,0,0,w,h);
-  if(t>7.94){c.globalAlpha=ease(7.94,8.48,t);fill(c,'#000',0,0,w,h)}
   c.restore()
  }
 }

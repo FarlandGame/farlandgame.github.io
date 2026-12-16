@@ -2,12 +2,12 @@
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {icon} from './desktop-icons.mjs?v=16';
 import {wallpaper} from './desktop-wallpaper.mjs?v=16';
-import {makeFire} from './quest-fire.mjs?v=18';
-import {makeRoad} from './quest-road.mjs?v=18';
+import {makeFire} from './quest-fire.mjs?v=19';
+import {makeRoad} from './quest-road.mjs?v=19';
 import {makeHorse} from './quest-horse.mjs?v=17';
 import {makeBank} from './quest-bank.mjs?v=18';
 import {makeShaft} from './quest-shaft.mjs?v=18';
-import {makeAvatar} from './quest-avatar.mjs?v=18';
+import {makeAvatar} from './quest-avatar.mjs?v=19';
 import {makeRelic,crown} from './quest-relic.mjs?v=18';
 import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
 import {makeSpider} from './quest-spider.mjs?v=17';
@@ -47,7 +47,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  let scene='',age=0,time=0,skip=0,dirty=true,closed=false,drag=null,look=null,auto=false;
  let frame,horse,hero,bank,ending,position,avatar,relic,shaft,garden,road;
  let line=0,progress=0,stride=0,speed=0,face=1,x=0,z=0,near=false;
- let shaftStart=0,yaw=0,pitch=0,avatarTurn=0,cap=0,cameFromRoad=false,gate=false;
+ let shaftStart=0,yaw=0,pitch=0,avatarTurn=0,cap=0,cameFromRoad=false;
  const bearing=()=>atan2(4-x,24-z);
  const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas)};
  stage.insertBefore(sky,canvas);root.append(stage);
@@ -73,7 +73,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  function enter(name){
    scene=stage.dataset.stage=name;age=skip=0;dirty=true;auto=false;resetInput();focus();
    const field=FIELD.includes(name),windows=name==='bin'||name==='spider';
-   cap=ROAD.includes(name)?820000:field||name==='dissolve'||name==='shock'?510000:windows?1070000:600000;
+   cap=ROAD.includes(name)||name==='fire'?820000:field||name==='dissolve'||name==='shock'?510000:windows?1070000:600000;
    sky.hidden=!windows;tools.hidden=windows||['white','dissolve','shock'].includes(name);
    controls.hidden=!PLAY.includes(name);
    tip.hidden=!['meadow','ride','escape'].includes(name);mark.hidden=true;
@@ -85,8 +85,8 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      horse=makeHorse();hero=makeHero();bank=makeBank(horse,hero)
    }
    switch(name){
-     case 'fire':frame=makeFire(canvas,cabin);road=makeRoad(canvas,cabin);fx.play('fire');break;
-     case 'escape':progress=-1;break;
+     case 'fire':road=makeRoad(canvas,cabin);frame=makeFire(canvas,cabin,road);fx.play('fire');break;
+     case 'escape':progress=-.69;face=1;speed=stride=0;break;
      case 'mount':progress=speed=stride=0;face=1;break;
      case 'saddle':fx.play('mount');break;
      case 'ride':garden=prepareMeadow();music.warm('meadow');break;
@@ -206,8 +206,6 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(foot&&progress<=-1&&speed<0)speed=0;
    stride+=dt*abs(speed)*sprint*(foot?9.8:11.3);
    if(floor(stride/PI)!==last)fx.play(!foot?'hoof':progress>=-.65&&progress<-.18?'board':'step');
-   if(foot&&progress>=-.905&&!gate){fx.play('gate');gate=true}
-   if(progress<-.94)gate=false;
    if(foot&&progress>=0)enter('mount');
    else if(!foot&&progress>=1)enter('dismount')
  }
@@ -267,14 +265,13 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(garden)garden.step();
    if(ROAD.includes(scene)){
      frame(time,progress,0,reduced,actor,waiting);
-     if(scene==='escape')curtain(canvas,'#03000a',1-age*1.9);
      if(scene==='toss')curtain(canvas,'#03000a',(age-1.22)/.33);
      if((scene==='dismount'||scene==='alight')&&age>.28)prepareShaft();
      return
    }
    if(FIELD.includes(scene))return drawField(W,H,w);
    switch(scene){
-     case 'fire':frame(age,reduced);road.prepare();break;
+     case 'fire':frame(age,reduced,time);road.prepare();break;
      case 'depth':case 'jump':case 'leap':
        frame(time-shaftStart,scene==='leap'?clip(age/3.1):0,reduced);
        if(scene==='depth')curtain(canvas,'#03000a',1-age/.46);break;

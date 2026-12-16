@@ -66,7 +66,7 @@ export function makeScore(context, enabled, reduced) {
         break;
       case 'beep': voice(...value); break;
       case 'letter':
-        bell([392,440,493.88,587.33,659.26,783.99][value-1],0,.089,.14*(value-3));
+        bell([392,440,493.88,587.33,659.26,783.99,880,587.33,739.99,880,987.77,1174.66][value-1],0,.089,.10*(value-6));
         break;
       case 'wrong': voice(274,192,.28,.101,0,'triangle'); break;
       case 'fault':

@@ -228,3 +228,34 @@
 @media (prefers-reduced-motion:reduce) {
   .pc7,.pc-window,#farland-opening-v4 .grove-startup i {animation:none}
 }
+
+/* The archive path scrolls to the newest entry even on a narrow phone. */
+.pc-address>* {flex-shrink:0}
+.pc-grid [data-do="dir-_"] span:last-child {font-weight:700;font-size:19px}
+.pc-file.pc-unlisted {width:152px;max-width:100%;font-size:13px;overflow-wrap:anywhere}
+.pc-unlisted .pc-symbol {filter:hue-rotate(239deg) drop-shadow(1px 3px 2px #1a074829)}
+.pc-jewel svg,.pc-reward svg {width:26px;height:26px;filter:drop-shadow(0 1px 2px #06002b)}
+.pc-reward {
+ position:absolute;right:min(14vw,111px);bottom:calc(var(--task) + 10px);z-index:2;
+ display:flex;align-items:center;gap:11px;max-width:78%;padding:11px 18px 11px 14px;
+ font-size:14px;color:#271147;border-radius:8px;
+ border:1px solid #451780;box-shadow:0 4px 16px #01143655,inset 0 0 0 1px #fff;
+ background:linear-gradient(100deg,#ffffff,#f1e4ff);pointer-events:none
+}
+.pc-reward::after {
+ content:"";position:absolute;right:26px;bottom:-6px;width:10px;height:10px;
+ background:#f6eeff;border:solid #451780;border-width:0 1px 1px 0;transform:rotate(45deg)
+}
+@media (max-width:430px){
+ .pc7:has(.pc-jewel:not([hidden])) .pc-pin {width:9vw;min-width:24px}
+ .pc7:has(.pc-jewel:not([hidden])) .pc-orb {margin-right:3px}
+ .pc-jewel svg {width:22px;height:22px}
+ .pc-reward {right:78px}
+}
+@media (max-width:340px){
+ .pc7:has(.pc-jewel:not([hidden])) .pc-tray time {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+ .pc-reward {animation:pc-present .3s ease-out both}
+ @keyframes pc-present {from {transform:translateY(7px);opacity:0}}
+}
