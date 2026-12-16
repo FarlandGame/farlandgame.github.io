@@ -23,19 +23,15 @@ function icon(k,cl=''){
 const lineIcons=[
   '<path d="M52 5C61 24 48 43 31 64C22 75 13 83 21 92C28 101 48 95 48 106"/><path d="M41 92C44 87 54 88 60 92M61 94C78 96 81 80 70 72"/>',
   '<path d="M13 38C15 17 27 6 47 6C68 6 80 22 77 43C74 64 58 70 50 87C46 97 41 105 29 105C20 105 14 98 15 87"/><path d="M62 50C71 12 33 10 26 32C21 48 35 50 42 53M26 37C47 36 57 51 47 66C43 72 35 70 31 77C25 87 16 81 22 73C26 68 29 64 23 59"/>',
-  '<path d="M76 102C71 90 70 79 74 68C90 32 68 6 42 6C23 6 13 16 12 30L13 37L4 50Q1 54 11 55L10 61Q10 63 15 63Q9 66 13 69C17 72 11 81 24 80L34 79C42 79 45 90 41 105"/><path d="M19 48Q26 39 45 45C61 49 62 57 61 69V104H52V74C52 66 45 63 38 64Q31 64 22 69Q18 71 18 66Q19 60 34 59Q48 58 52 62Q50 53 34 53L20 55Q15 54 19 48Z"/>'
 ];
-function anatomy(i){return '<svg class="anatomy" aria-hidden="true" viewBox="0 0 85 111" fill="none" stroke="currentColor" stroke-width="'+(i===2?2.45:3.3)+'" stroke-linecap="round" stroke-linejoin="round">'+lineIcons[i]+'</svg>'}
-paths.sound='<path d="M2 10v4m4-8v12m4-15v18m4-15v12m4-10v8m4-6v4"/>';
+function anatomy(i){return '<svg class="anatomy" aria-hidden="true" viewBox="0 0 85 111" fill="none" stroke="currentColor" stroke-width="2.85" stroke-linecap="round" stroke-linejoin="round">'+lineIcons[i]+'</svg>'}
 const traces=[
   [1000,1500,230,263,700,'M688 451 C664 474 744 492 737 521 C733 541 705 530 726 559',[[688,451],[737,521],[726,559]]],
   [550,823,0,10,530,'M202 134 C159 102 117 153 139 211 C152 248 185 316 250 309',[[202,134],[139,211],[250,309]]],
-  [600,900,20,43,595,'M169 357C158 393 191 407 234 388 C261 377 274 378 286 389',[[169,357],[190,397],[286,389]]]
 ];
 function portrait(i){
   const [w,h,l,t,box,curve,points]=traces[i],ratio=w/box*100;
-  const url=['assets/nose.webp','assets/hearing.webp','assets/voice.webp'][i];
-  return '<div class="picture pic-'+i+(slide===i?' on':'')+'"><div class="photograph" style="width:'+ratio+'%;left:'+(-l/box*100)+'%;top:'+(-t/box*100*1.35)+'%"><img alt="" src="'+url+'" '+(!i?'fetchpriority="high"':'decoding="async"')+' width="'+w+'" height="'+h+'"><svg viewBox="0 0 '+w+' '+h+'" fill="none"><path pathLength="1" d="'+curve+'" stroke="white" stroke-width="1.45"/>'+points.map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="'+(box/170)+'" fill="white"/><circle class="breathe" r="'+(box/85)+'" fill="none" stroke="white" stroke-width="1"/></g>').join('')+'</svg></div></div>'
+  const url=['assets/nose.webp','assets/hearing.webp'][i];
+  return '<div class="picture pic-'+i+(slide===i?' on':'')+'"><div class="photograph" style="width:'+ratio+'%;left:'+(-l/box*100)+'%;top:'+(-t/box*100*1.35)+'%"><img alt="" src="'+url+'" '+(!i?'fetchpriority="high"':'decoding="async"')+' width="'+w+'" height="'+h+'"><svg viewBox="0 0 '+w+' '+h+'" fill="none"><path pathLength="1" d="'+curve+'" stroke="white" stroke-width="1.35"/>'+points.map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="'+(box/215)+'" fill="white"/></g>').join('')+'</svg></div></div>'
 }
 
-paths.star='<path d="M10 3c0 6 2 9 8 9-6 0-8 3-8 9 0-6-2-9-8-9 6 0 8-3 8-9Zm9-1v6m-3-3h6m-3 12v4m-2-2h4"/>';

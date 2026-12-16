@@ -1,7 +1,7 @@
 'use strict';
 const B=window.Bookings;
 let draft,editId,stage=0,deskView='queue',deskDay,formOrigin,prepIndex=0;
-const chosen=[new Set(),new Set(),new Set()];
+const chosen=[new Set(),new Set()];
 const kinds=()=>[t('اولین ویزیت','First visit'),t('پیگیری ویزیت قبلی','Follow-up')];
 const statusNames=()=>({pending:t('در انتظار تأیید','Pending'),approved:t('تأیید شده','Approved'),cancelled:t('لغو شده','Cancelled')});
 const demoNote=()=>t('زمان‌ها آزمایشی‌اند. هیچ نوبت واقعی ثبت نمی‌شود و درخواستی به مطب نمی‌رسد.','Demo times only. Nothing is booked or sent to the practice.');
@@ -24,15 +24,11 @@ function questions(i){
     t('خطرات احتمالی عمل و دورهٔ بهبودی آن چیست؟','What risks and recovery time should I consider?'),
     t('هزینهٔ اعلام‌شده شامل چه مواردی می‌شود؟','What is included in the quoted fee?')
   ],[
-    t('برای بررسی شنوایی به چه معاینه‌ای نیاز دارم؟','How would you assess my hearing?'),
-    t('چه اطلاعاتی دربارهٔ زمان شروع علائم مهم است؟','What should I tell you about when this started?'),
-    t('آیا لازم است شنوایی‌سنجی انجام دهم؟','Would a hearing test be helpful?'),
-    t('چه گزینه‌هایی برای پیگیری دارم؟','What are my options for follow-up?')
-  ],[
-    t('برای پیدا کردن علت تغییر صدایم چه بررسی‌هایی لازم است؟','What assessment could help explain my voice change?'),
-    t('چه نکاتی دربارهٔ نحوهٔ استفاده از صدایم باید رعایت کنم؟','What should I know about using my voice?'),
-    t('آیا مشکلات بلع من به بررسی جداگانه‌ای نیاز دارد؟','Do swallowing concerns need a separate evaluation?'),
-    t('چه زمانی برای پیگیری مراجعه کنم؟','When should I follow up?')
+    t('برای شرایط من چه گزینه‌هایی به‌جز جراحی گوش وجود دارد؟','What alternatives to ear surgery could I consider?'),
+    t('با توجه به معاینه، چه تغییری می‌توانم انتظار داشته باشم؟','Based on the examination, what changes could I expect?'),
+    t('عمل چه خطرات و محدودیت‌هایی دارد؟','What are the risks and limitations of the procedure?'),
+    t('چه مراقبت‌هایی بعد از عمل لازم است و چه زمانی برای پیگیری بیایم؟','What care and follow-up visits would I need after surgery?'),
+    t('کدام هزینه‌ها جدا از دستمزد جراحی محاسبه می‌شوند؟','Which costs are separate from the surgical fee?')
   ]
  ][i]
 }

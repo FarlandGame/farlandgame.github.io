@@ -1,189 +1,99 @@
+/* A quiet, four-key visual sequence. */
 .echo-root {
-  --echo-ink: #331e28;
-  --echo-wine: #760c26;
-  --echo-glow: #ff9a8d20;
+  --echo-ink: var(--ink, #302427);
+  --echo-wine: var(--wine, #760b24);
+  --echo-paper: var(--paper, #fffaf8);
+  --echo-line: var(--line, #e7d9d7);
+  --echo-muted: var(--muted, #6d5e60);
   color: var(--echo-ink);
   text-align: start;
   line-height: 1.65;
-  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
   container-type: inline-size;
 }
-.echo-root *, .echo-root *::after, .echo-root *::before { box-sizing: border-box }
-.echo-root [hidden] { display: none !important }
+.echo-root [hidden] {display: none !important}
+.echo-root .echo-intro {margin: .45rem 0 1.2rem; font-size: 1rem; line-height: 1.9; color: var(--echo-muted)}
+.echo-root .echo-stats {
+  display: grid; grid-template-columns: 1fr 1.4fr 1fr 1fr;
+  margin: 0; padding-block: .9rem; align-items: stretch;
+  border-block: 1px solid var(--echo-line);
+  text-align: center;
+}
+.echo-root .echo-stats div {display: flex; flex-direction: column; justify-content: space-between; padding-inline: .22rem}
+.echo-root .echo-stats div + div {border-inline-start: 1px solid var(--echo-line)}
+.echo-root .echo-stats dt {color: var(--echo-muted); font-size: .865rem}
+.echo-root .echo-stats dd {margin: .18rem 0 0; font-size: 1.14rem; font-weight: 625; overflow-wrap: anywhere; color: var(--echo-wine)}
+.echo-root .echo-stage {text-align: center; padding: 1.4rem 0 1.15rem}
+.echo-root .echo-prompt {position: relative; font-size: 1.07rem; font-weight: 550; line-height: 1.7; text-wrap: balance}
+.echo-root .echo-assist {position: absolute; overflow: hidden; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%)}
+.echo-root .echo-progress {display: flex; justify-content: center; gap: .36rem; margin-top: .65rem}
+.echo-root .echo-progress i {flex: 0 1 1.08rem; background: var(--echo-line); height: 3px; border-radius: 2px}
+.echo-root .echo-progress i.echo-hit {background: var(--echo-wine)}
+.echo-root .echo-pads {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem}
 .echo-root button {
-  appearance: none; font: inherit; margin: 0; padding: 0; cursor: pointer;
-  display: inline-flex; gap: .5rem; justify-content: center; align-items: center;
-  background: none; color: inherit; border: 0; outline-offset: 3px;
+  appearance: none; font: inherit; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; border: 1px solid var(--echo-line); border-radius: .62rem;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  transition: background-color .18s, transform .16s, color .16s, box-shadow .16s;
+  outline-offset: 3px;
+  transition: background-color .18s, color .18s, border-color .18s;
 }
-.echo-root button:focus-visible { outline: 3px solid #197a80 }
-.echo-root button[aria-disabled=true], .echo-root button:disabled { cursor: default }
-.echo-root .echo-icon { flex-shrink: 0; width: 1.2rem; height: 1.2rem; color: inherit; display: block }
-.echo-root .echo-intro { margin: 0 0 .95rem; line-height: 1.8; color: #59464c; font-size: 1rem }
-.echo-root .echo-stage {
-  isolation: isolate; overflow: hidden; position: relative; border-radius: 1rem;
-  padding: .8rem 1rem 1.05rem; text-align: center; color: #fffaf7; background:
-    radial-gradient(ellipse at 87% -28%, #ba495882, transparent 73%),
-    radial-gradient(ellipse at 23% 102%, #5b205b9c, transparent 64%),
-    linear-gradient(130deg, #370f27, #660c28 63%, #410b20);
-}
-.echo-root .echo-stage::before {
-  content: ""; z-index: -1; position: absolute; inset: 0;
-  background: radial-gradient(ellipse closest-side at 50% 49%, var(--echo-glow), transparent);
-}
-.echo-root .echo-top, .echo-root .echo-stats {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: .25rem .4rem; font-size: .925rem; font-variant-numeric: tabular-nums;
-}
-.echo-root .echo-round { font-weight: 600 }
-.echo-root .echo-sound {
-  font-size: .875rem; line-height: 1.5; min-height: 2.4rem; min-width: 5.3rem;
-  padding: .35rem .7rem; border-radius: 2rem; border: 1px solid #fff4f149;
-  background-color: #ffffff10; color: #fff; gap: .4rem;
-}
-.echo-root .echo-sound:focus-visible { outline-color: #ffedba }
-.echo-root .echo-wave {
-  width: calc(100% + 2rem); margin: -.25rem -1rem -.18rem;
-  display: block; height: 5.8rem; height: clamp(4.5rem, 19cqi, 6.1rem);
-  pointer-events: none; overflow: visible;
-}
-.echo-root .echo-wave g:first-of-type { filter: drop-shadow(0 0 5px #ffbaa48a) }
-.echo-root .echo-prompt { color: #fff; font-size: 1.075rem; line-height: 1.6; font-weight: 700 }
-.echo-root .echo-assist { position: absolute; overflow: hidden; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%) }
-.echo-root .echo-progress { display: flex; gap: .4rem; margin-top: .6rem; justify-content: center }
-.echo-root .echo-progress i { width: 1.05rem; height: .27rem; background: #ffdfdc56; border-radius: 99px }
-.echo-root .echo-progress .echo-hit { background-color: #ffdeb9; box-shadow: 0 0 8px #fbc6977d }
-.echo-root .echo-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: 1.06rem }
-.echo-root .echo-note-0 { --echo-bg: #fff0dc; --echo-fg: #7e4221; --echo-rim: #e9c39d; --echo-light: #ffa757 }
-.echo-root .echo-note-1 { --echo-bg: #ffe5eb; --echo-fg: #942342; --echo-rim: #ecb4c1; --echo-light: #ff7796 }
-.echo-root .echo-note-2 { --echo-bg: #f2eaff; --echo-fg: #603083; --echo-rim: #d3bfe9; --echo-light: #c28df8 }
-.echo-root .echo-note-3 { --echo-bg: #dff5f3; --echo-fg: #1b595a; --echo-rim: #a4d5d0; --echo-light: #58d1c5 }
+.echo-root button[aria-disabled=true] {cursor: default}
+.echo-root button:focus-visible {outline: 2px solid var(--echo-wine)}
 .echo-root .echo-pad {
-  flex-direction: column; min-height: 5.45rem; line-height: 1.3; gap: .22rem;
-  position: relative; border: 1px solid var(--echo-rim); border-radius: .95rem;
-  color: var(--echo-fg); background-color: var(--echo-bg); font-size: .92rem;
-  box-shadow: inset 0 2px 0 #ffffff8a, 0 3px 0 var(--echo-rim); font-weight: 600;
+  min-height: 5.85rem; position: relative; background: var(--echo-paper);
+  color: var(--echo-wine); font-size: 1.85rem; font-weight: 500;
   user-select: none; -webkit-user-select: none;
 }
-.echo-root .echo-pad b { font-size: 1.65rem; font-weight: 800 }
 .echo-root .echo-pad.echo-lit {
-  color: #2a1120; transform: translateY(3px) scale(.96);
-  border-color: var(--echo-fg); background-color: var(--echo-light);
-  box-shadow: inset 0 0 0 2px var(--echo-fg), 0 0 1.1rem var(--echo-rim);
-  transition-duration: 55ms;
+  background: var(--echo-wine); border-color: var(--echo-wine);
+  color: var(--echo-paper); transition-duration: 55ms;
 }
-.echo-root .echo-stats { padding: .95rem .1rem .75rem; color: #635159 }
-.echo-root .echo-stats span { display: inline-flex; align-items: center; gap: .38rem }
-.echo-root .echo-stats b { color: var(--echo-wine); font-weight: 750 }
-.echo-root .echo-stats .echo-icon { color: #9c5c37; width: 1.1rem }
-.echo-root .echo-actions { display: flex; gap: .6rem; align-items: stretch }
+.echo-root .echo-pad.echo-lit::before {
+  content: ''; pointer-events: none; position: absolute; inset: .28rem;
+  border: 1px solid currentColor; border-radius: .4rem; opacity: .48;
+}
+.echo-root .echo-actions {display: flex; gap: .75rem; margin-top: 1.3rem; align-items: stretch}
 .echo-root .echo-action, .echo-root .echo-contact {
-  flex: 1 1 0; min-height: 3.08rem; line-height: 1.5;
-  font-weight: 650; font-size: 1rem;
-  border-radius: .8rem; border: 1px solid var(--echo-wine);
-  color: #fff; background-color: var(--echo-wine); padding: .55rem;
+  min-height: 3.08rem; line-height: 1.55; padding: .55rem;
+  flex: 1 1 0; font-weight: 625; font-size: 1rem;
+  border-color: var(--echo-wine); color: white; background: var(--echo-wine);
 }
 .echo-root .echo-action[aria-disabled=true] {
-  background-color: #f6f0f0; border-color: #e7dcdc; color: #74555c;transition: none;
+  background: var(--echo-paper); border-color: var(--echo-line); color: var(--echo-muted);
 }
-.echo-root .echo-contact { color: var(--echo-wine); background-color: #fff }
-.echo-root .echo-foot { font-size: .84rem; text-align: center; color: #735e65; line-height: 1.7; margin: .87rem 0 0 }
+.echo-root .echo-contact {color: var(--echo-wine); background: white}
+.echo-root .echo-keys {margin-top: .92rem; color: var(--echo-muted); text-align: center; font-size: .85rem}
 @media (hover: hover) {
-  .echo-root .echo-sound:not(:disabled):hover { background-color: #ffffff2a }
-  .echo-root .echo-pad[aria-disabled=false]:not(.echo-lit):hover { transform: translateY(-2px); border-color: var(--echo-fg) }
-  .echo-root .echo-action[aria-disabled=false]:hover { background-color: #57091c }
-  .echo-root .echo-contact:hover { background-color: #fff4f2 }
+  .echo-root .echo-pad[aria-disabled=false]:hover {border-color: var(--echo-wine)}
+  .echo-root .echo-action[aria-disabled=false]:hover {background-color: var(--dark, #5f081d)}
+  .echo-root .echo-contact:hover {background: var(--echo-paper)}
 }
-@container (max-width: 360px) {
-  .echo-root .echo-pads { gap: .49rem }
-  .echo-root .echo-pad { min-height: 4.5rem; border-radius: .77rem }
-  .echo-root .echo-prompt { font-size: 1rem }
-  .echo-root .echo-action, .echo-root .echo-contact { padding-inline: .2rem; font-size: .94rem; gap: .3rem }
-  .echo-root .echo-stats { font-size: .875rem }
-  .echo-root .echo-actions .echo-icon { width: 1rem }
+@media (prefers-reduced-motion: no-preference) {
+  .echo-root .echo-pad.echo-lit::before {animation: visual-key-fade .32s ease-out both}
 }
-@media (max-height: 690px) {
-  .echo-root .echo-wave { height: 3.6rem }
-  .echo-root .echo-intro { margin-bottom: .65rem }
-  .echo-root .echo-stage { padding-block: .62rem .85rem }
-  .echo-root .echo-pads { margin-top: .84rem }
-  .echo-root .echo-pad { min-height: 4.15rem }
-  .echo-root .echo-stats { padding-block: .86rem .64rem }
-}
+@keyframes visual-key-fade {from {opacity: .82} to {opacity: .32}}
 @media (prefers-reduced-motion: reduce) {
-  .echo-root button { transition: none; transform: none !important }
+  .echo-root button {transition: none}
 }
-/* Endless mode feedback and the pulse of each chime. */
-.echo-root .echo-hearts {
-  position: absolute; inset-inline-start: 50%; transform: translateX(50%);
-  display: inline-flex; gap: .28rem; color: #ffb6b8; pointer-events: none;
+@media (pointer: coarse), (max-height: 700px) {
+  .echo-root .echo-keys {display: none}
 }
-.echo-root[dir=ltr] .echo-hearts { transform: translateX(-50%) }
-.echo-root .echo-hearts span { display: inline-flex }
-.echo-root .echo-hearts .echo-icon { width: 1.24rem; height: 1.24rem }
-.echo-root .echo-full { filter: drop-shadow(0 1px 5px #ff8e8966) }
-.echo-root .echo-empty { color: #ffffff5e }
-.echo-root .echo-empty path { fill: none; stroke-width: 1.9 }
-.echo-root .echo-stats .echo-streak {
-  font-size: .855rem; font-weight: 650; color: var(--echo-wine); line-height: 1.5;
-  border-radius: 2rem; background: #fae9e9; padding: 0 .58rem;
+@media (max-height: 660px) {
+  .echo-root .echo-intro {margin: .25rem 0 .72rem; line-height: 1.7}
+  .echo-root .echo-stats {padding-block: .5rem}
+  .echo-root .echo-stage {padding: .8rem 0 .78rem}
+  .echo-root .echo-actions {margin-top: .82rem}
+  .echo-root .echo-pad {min-height: 4.1rem}
 }
-.echo-root .echo-sparks {
-  position: absolute; inset: 45% 50% auto auto; width: 0; height: 0; pointer-events: none;
+@container (max-width: 380px) {
+  .echo-root .echo-stats dt {font-size: .79rem}
+  .echo-root .echo-stats dd {font-size: 1.05rem}
+  .echo-root .echo-prompt {font-size: 1rem}
+  .echo-root .echo-pads, .echo-root .echo-actions {gap: .5rem}
+  .echo-root .echo-pad {min-height: 4.5rem; font-size: 1.58rem}
+  .echo-root .echo-action, .echo-root .echo-contact {padding-inline: .35rem; font-size: .92rem}
 }
-.echo-root .echo-sparks i {
-  position: absolute; border-radius: 50%; opacity: 0; width: 4px; height: 4px;
-  background: var(--hue); box-shadow: 0 0 6px var(--hue);
+@container (max-width: 290px) {
+  .echo-root .echo-actions {flex-direction: column}
 }
-.echo-root .echo-sparks i:nth-child(3n) { width: 6px; height: 2px; border-radius: 2px }
-.echo-root .echo-keys { color: #745a63; text-align: center; margin-top: .66rem; font-size: .85rem }
-.echo-root .echo-foot { margin-top: .29rem }
-.echo-root .echo-progress i { flex: 0 1 1rem; min-width: 0; width: auto }
-.echo-root .echo-prompt { text-wrap: balance }
-@media (pointer:coarse), (max-height:730px) {
-  .echo-root .echo-keys { display: none }
-  .echo-root .echo-foot { margin-top: .7rem }
-}
-@container (max-width: 335px) {
-  .echo-root .echo-top { font-size: .875rem }
-  .echo-root .echo-hearts { gap: .1rem }
-  .echo-root .echo-hearts .echo-icon { width: 1rem; height: 1rem }
-  .echo-root .echo-sound { min-width: 4.65rem; padding-inline: .42rem; gap: .2rem }
-  .echo-root .echo-stats .echo-streak { padding-inline: .41rem }
-}
-@container (max-width: 275px) {
-  .echo-root .echo-sound { min-width: 0; width: 2.45rem; font-size: 0; gap: 0 }
-  .echo-root .echo-hearts { position: static; transform: none !important }
-  .echo-root .echo-actions { flex-direction: column }
-  .echo-root .echo-stats .echo-streak { order: 2 }
-}
-@media (prefers-reduced-motion:no-preference) {
-  .echo-root .echo-wave g:last-of-type { animation: echo-shimmer 3.2s ease-in-out infinite alternate }
-  .echo-root .echo-wave g:last-of-type circle:nth-child(3n) { animation: echo-shimmer 1.9s .6s ease-in-out infinite alternate-reverse }
-  .echo-root .echo-sparks i { animation: echo-spark .83s cubic-bezier(.15,.55,.3,1) var(--delay) both }
-  .echo-root .echo-pad.echo-lit::after {
-    content: ''; position: absolute; inset: -2px; border: 2px solid var(--echo-light);
-    border-radius: inherit; pointer-events: none; animation: echo-ring .41s ease-out both;
-  }
-  .echo-root .echo-progress .echo-hit:last-child,
-  .echo-root .echo-progress .echo-hit:has(+ i:not(.echo-hit)) { animation: echo-tap .24s ease-out }
-  .echo-root[data-phase=correct] .echo-score,
-  .echo-root[data-phase=correct] .echo-streak { animation: echo-tap .52s cubic-bezier(.2,.8,.2,1) }
-  .echo-root[data-phase=correct] .echo-prompt,
-  .echo-root[data-phase=done] .echo-prompt { animation: echo-rise .34s cubic-bezier(.14,.66,.28,1) }
-  .echo-root[data-phase=retry] .echo-hearts,
-  .echo-root[data-phase=done] .echo-hearts { animation: echo-miss .42s ease-in-out }
-  .echo-root[data-phase=retry] .echo-pad.echo-lit,
-  .echo-root[data-phase=done] .echo-pad.echo-lit { animation: echo-miss .28s ease-in-out }
-}
-@keyframes echo-shimmer { from { opacity: .43 } to { opacity: 1 } }
-@keyframes echo-spark {
-  0% { opacity: 0; transform: translate(0,0) scale(.3) }
-  13% { opacity: 1 }
-  100% { opacity: 0; transform: translate(var(--dx),var(--dy)) rotate(170deg) scale(1.4) }
-}
-@keyframes echo-ring { from { opacity: 1; transform: scale(1) } to { opacity: 0; transform: scale(1.18) } }
-@keyframes echo-miss { 0%,100% { translate: 0 } 25%,75% { translate: -3px } 50% { translate: 3px } }
-@keyframes echo-tap { 0%,100% { scale: 1 } 38% { scale: 1.18 } }
-@keyframes echo-rise { from { opacity: .36; translate: 0 .32rem } to { opacity: 1; translate: 0 } }

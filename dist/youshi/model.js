@@ -11,7 +11,7 @@
   let today, dates = [], records = [], blocks = new Set();
   const slot = (day, time) => day + 'T' + time;
   const valid = (day, time) => dates.includes(day) && times.includes(time);
-  const validType = (service, visit) => [0, 1, 2].includes(service) && [0, 1].includes(visit);
+  const validType = (service, visit) => [0, 1].includes(service) && [0, 1].includes(visit);
   const occupied = (day, time, exceptId) => records.some(r =>
     r.id !== exceptId && r.day === day && r.time === time && r.status !== 'cancelled');
 
