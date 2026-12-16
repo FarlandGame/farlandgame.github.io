@@ -1,5 +1,5 @@
 import {makeVirus} from './desktop-virus.mjs?v=20'
-import {makeVisitor,warmVisitor} from './desktop-visitor.mjs?v=25'
+import {makeVisitor,warmVisitor} from './desktop-visitor.mjs?v=25.1'
 import {makeSplinter} from './desktop-splinter.mjs?v=23'
 export {warmVisitor}
 // The underside of the cabin display. Everything lives on an isolated,

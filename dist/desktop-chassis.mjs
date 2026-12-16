@@ -92,9 +92,9 @@ export function actuate(P){
  const lift=low?1:E(5.58,6.38)-E(7.21,7.66)
  const extension=low ? .44 : reach
  const arm=joint(326,440,.11*pull+.40*extension+.41*attack,
-   .05*sin(clock*3.1)+.17*pull-.25*travel+.41*extension+.048*jolt-.14*brace-.75*narrow*lift)
+   .05*sin(clock*3.1)+.17*pull-.25*travel+.41*extension+.048*jolt-.14*brace-(.75+.23*v)*narrow*lift)
  const elbow=joint(171,623,.14*pull+.57*extension+.054*jolt+.44*attack,
-    .22*pull-(2.69-.81*narrow)*lift-.29*extension-.072*jolt+.06*sin(clock*5.7))
+    .22*pull-(2.69-(.81+.21*v)*narrow)*lift-.29*extension-.072*jolt+.06*sin(clock*5.7))
  const wrist=joint(116,774,-.24*extension-.26*attack,
    -.18*pull+(.55+.87*narrow)*lift+.093*extension-.19*grab+.04*sin(clock*4.5))
  const fingers=joint(121,830,-.39*reach+.64*grab,.17*reach-.26*grab)
