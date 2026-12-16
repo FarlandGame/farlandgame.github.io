@@ -43,7 +43,8 @@
 }
 .pc-pin.pc-lit {background:radial-gradient(ellipse at 50% 115%,#9adaffe8,#d1eeff2b 75%)}
 .pc-running {display:contents}
-.pc-tray {margin-left:auto;display:flex;align-items:center;height:100%;text-shadow:1px 1px 2px #021832}
+.pc-tray {margin-left:auto;display:flex;flex:none;align-items:center;height:100%;text-shadow:1px 1px 2px #021832}
+.pc-keyring {display:flex;align-items:center;height:100%}
 .pc-tray button {height:100%;width:32px;display:grid;place-items:center}
 .pc-home svg {width:18px;height:18px;filter:drop-shadow(1px 1px #0009)}
 .pc-tray time {line-height:16px;font-size:12px;min-width:74px;text-align:center}
@@ -163,7 +164,6 @@
 .pc-anime {color:#064a30}
 .pc7:is([data-scene=anime],[data-scene=emerald]) {background:#080104}
 #farland-opening-v4 .pc7:is([data-scene=anime],[data-scene=emerald]) .pc-film {width:100%;height:100%;position:absolute;inset:0;display:block;object-fit:fill;background:#09030c}
-.pc7 .pc-jewel.emerald svg,.pc7 .pc-reward.emerald svg {filter:hue-rotate(-117deg) brightness(.86) saturate(1.5)}
 
 .kq-green {color:#7ef4be;--aura:#0bf49144}
 .kq-green img {width:min(100%,36vh,224px);height:auto;aspect-ratio:1;background:radial-gradient(ellipse,var(--aura),transparent 69%)}
@@ -173,7 +173,6 @@
 .pc-cuts .pc-file {flex:0 1 152px;max-width:48%;min-width:0;padding:9px 5px 7px;line-height:1.28;gap:7px;overflow-wrap:anywhere;font-size:13px}
 .pc-cuts .pc-file img {display:block;width:94%;max-height:17vh;object-fit:cover;aspect-ratio:1.5;border:3px solid white;box-shadow:0 1px 5px #142b4699}
 .pc-cuts .pc-file span {display:block;max-width:100%}
-.pc7 .pc-jewel.emerald img,.pc7 .pc-reward.emerald img {width:31px;height:31px;filter:drop-shadow(0 1px 1px #0007)}
 @media(max-height:500px){.kq-green img,.kq-green:only-child img{width:min(100%,28vh)}}
 
 .pc7 .pc-reward.emerald {background:linear-gradient(125deg,#011f1a,#074235);border-color:#47dda3;color:#bfffe2}
@@ -251,10 +250,10 @@
 .pc-grid [data-do="dir-_"] span:last-child {font-weight:700;font-size:19px}
 .pc-file.pc-unlisted {width:152px;max-width:100%;font-size:13px;overflow-wrap:anywhere}
 .pc-unlisted .pc-symbol {filter:hue-rotate(239deg) drop-shadow(1px 3px 2px #1a074829)}
-.pc-jewel svg,.pc-reward svg {width:26px;height:26px;filter:drop-shadow(0 1px 2px #06002b)}
+.pc-jewel svg,.pc-reward svg {width:26px;height:26px;flex:none;filter:drop-shadow(0 1px 2px #06002b)}
 .pc-reward {
- position:absolute;right:min(14vw,111px);bottom:calc(var(--task) + 10px);z-index:2;
- display:flex;align-items:center;gap:11px;max-width:78%;padding:11px 18px 11px 14px;
+ position:absolute;right:calc(var(--pc-tip) - 32px);bottom:calc(var(--task) + 10px);z-index:2;
+ display:flex;align-items:center;gap:11px;box-sizing:border-box;max-width:calc(100% - var(--pc-tip) + 24px);padding:11px 18px 11px 14px;
  font-size:14px;color:#271147;border-radius:8px;
  border:1px solid #451780;box-shadow:0 4px 16px #01143655,inset 0 0 0 1px #fff;
  background:linear-gradient(100deg,#ffffff,#f1e4ff);pointer-events:none
@@ -263,14 +262,28 @@
  content:"";position:absolute;right:26px;bottom:-6px;width:10px;height:10px;
  background:#f6eeff;border:solid #451780;border-width:0 1px 1px 0;transform:rotate(45deg)
 }
+/* Keep all three keys visible alongside the home and volume controls,
+   even when opening an unpinned app adds a fourth task button. */
 @media (max-width:430px){
- .pc7:has(.pc-jewel:not([hidden])) .pc-pin {width:9vw;min-width:24px}
- .pc7:has(.pc-jewel:not([hidden])) .pc-orb {margin-right:3px}
+ .pc-pin {width:9vw;min-width:24px}
+ .pc-pin .pc-symbol {width:22px;height:22px}
+ .pc-orb {margin-right:3px}
+ .pc-tray button {width:26px}
  .pc-jewel svg {width:22px;height:22px}
- .pc-reward {right:78px}
+ .pc-reward {gap:6px;padding:8px 10px;font-size:13px}
+}
+@media (max-width:359px){
+ .pc-tray button {width:24px}
 }
 @media (max-width:340px){
- .pc7:has(.pc-jewel:not([hidden])) .pc-tray time {display:none}
+ .pc-keyring:not(:empty)~time {width:40px;min-width:40px;white-space:normal}
+ .pc-keyring:not(:empty)~time .pc-date {display:none}
+}
+@media (max-width:310px){
+ .pc-keyring:not(:empty)~time {display:none}
+}
+@media (max-width:275px){
+ .pc-task>.pc-pin:not(.pc-lit) {display:none}
 }
 @media (prefers-reduced-motion:no-preference) {
  .pc-reward {animation:pc-present .3s ease-out both}

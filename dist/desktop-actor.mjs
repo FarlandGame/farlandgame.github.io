@@ -1,3 +1,4 @@
+import {shadowFace} from './desktop-shadow.mjs?v=31';
 // Farland at the threshold. Head-local coordinates; the eyes are 184 units apart.
 // The actor, grip and door have independent pivots so the hand stays on the edge.
 const {sin,cos,min,max,abs,pow,PI}=Math
@@ -27,15 +28,15 @@ function pen(c){
  function move(x,y,r=0,a=1,b=a){c.save();c.translate(x,y);if(r)c.rotate(r);c.scale(a,b)}
  return {p,line,path,paint,oval,grad,light,move,end:()=>c.restore()}
 }
-function coat(c,B,t,wind){
+function coat(c,B,t,wind,masked){
  const {p,line,move,end,grad}=B
  // Dress shirt, double lapel and a red lining under the rim light.
  p('M-494 1070L-431 388Q-419 331 -345 300L-173 214L-100 140L126 165L169 216Q399 279 442 330Q505 441 554 1100Z',
  grad(-300,520,448,364,'#070511','#211524','#0a0712','#2c1622','#110c17'),ink,3)
  p('M123 179L168 209Q388 267 444 329L468 414L423 346L430 380Q399 315 123 206Z',grad(175,206,415,350,'#70061c','#ff1c24','#fa6640'))
  p('M-119 182L-70 171L92 157L153 225L24 641L-157 260Z',grad(-95,226,11,490,'#85464e','#ffdfd2','#bc8b89','#593445'),ink,3)
- p('M-97 83Q-81 167 -128 225L-19 330L102 221L108 92Z',grad(-108,196,95,223,'#742b30','#d17f6b','#45192a'),ink,3)
- p('M-95 110L103 122L99 229L-4 309L-77 192L-103 179Z','#3c1220')
+ p('M-97 83Q-81 167 -128 225L-19 330L102 221L108 92Z',masked?'#0c0812':grad(-108,196,95,223,'#742b30','#d17f6b','#45192a'),ink,3)
+ p('M-95 110L103 122L99 229L-4 309L-77 192L-103 179Z',masked?'#03040b':'#3c1220')
  p('M-153 198L-102 146L-92 202L-18 310L-89 377Z M-18 310L85 215L99 175L137 211L73 366Z',grad(0,204,0,360,'#915660','#f6cfc3','#fbe4d9'),edge,2)
  p('M-86 351L-25 304L-92 377Z M-5 314L75 369L50 386Z','#9f6b6d')
  p('M-147 185L-250 305L-182 331L-247 347L50 782L-115 301Z M127 174L220 303L176 323L250 360L-37 774L98 302Z',grad(-240,224,220,421,'#51313f','#100e1a','#20182a','#090812','#2d1b25'),ink,3)
@@ -44,14 +45,30 @@ function coat(c,B,t,wind){
  p('M183 492L233 452L240 470L299 449L323 476Z','#980a2b')
  p('M207 479L300 449L254 474ZM226 467L232 451L247 468Z','#ff493d')
  p('M178 488L331 471L329 494L185 513Z','#201420','#402533',2)
- move(-12,302,wind*.055)
+ // A satin edge and a gold chain that follows the chest, with lag on the tie.
+ p('M133 185L209 297L176 319L196 294Z M84 419L217 352L240 366L103 534Z',grad(120,289,228,382,'#8762731c','#af6e6f22','#381c2600'))
+ line('M121 205L104 299L7 642M-134 204L-113 303L-9 617','#c9807b52',1.7)
+ move(175,359,-.24)
+ p('M0 -21L8 -8L21 0L8 8L0 21L-8 8L-21 0L-8 -8Z',grad(-14,-16,10,12,'#d37631','#ffedaf','#a05632','#ffe390'),ink,1.8)
+ p('M0 -13L9 0L0 13L-9 0Z','#7f0220')
+ p('M0 -12L8 0L0 -2L-6 0Z','#ff6561')
+ line('M-2 -10L-7 -1','#fffabb',1.6)
+ end()
+ const sag=30+wind*3
+ c.beginPath();c.moveTo(176,375);c.quadraticCurveTo(227,420+sag,282,360)
+ B.paint(null,'#1c1120',5)
+ c.setLineDash([3.5,2])
+ B.paint(null,grad(176,350,291,367,'#e8c280','#915037','#ffdd8d','#975833'),2.1)
+ c.setLineDash([])
+ B.oval(282,360,3.8,3.8,'#f8cb78')
+ move(-12,302,wind*.088+sin(t*3)*.035)
  p('M-28 0L-49 14L-25 83L-4 91L22 77L38 19L22 1Z',grad(-44,10,26,27,'#450323','#da1832','#7f0220','#4a031b'),ink,3)
  p('M-24 79L20 77L59 392L12 449L-51 397Z',grad(-46,90,39,88,'#590620','#a40726','#e61b38','#56031c'),ink,2)
  p('M-23 80L-9 82L-27 228Z M-37 14L-12 5L-22 60Z','#ff4b48')
  p('M-18 108L13 105L15 119L9 112L-7 114L-6 129L9 128L10 138L6 134L-5 135L-3 154L3 157L-16 158L-12 154L-15 113Z','#ffcc7c')
  end()
 }
-function eye(c,B,side,m,t,stress){
+function eye(c,B,side,m,t,stress,reflection){
  const {move,end,p,paint,grad,oval,line,light}=B
  const left=side<0,lid=sat(m.lids),wide=stress*.18+lid
  const gaze=(m.gaze||0)*13
@@ -80,6 +97,12 @@ function eye(c,B,side,m,t,stress){
  oval(X+side*10,Y-8,5.1,4.1,'#fff5ed')
  oval(X+side*17,Y-4,2,1.8,'#ffe9de')
  oval(X-side*12,Y+12,1.9,1.9,'#ffefe9')
+ if(reflection>0){
+   c.save();c.globalAlpha=reflection
+   light(X,Y,48,'#19ffc9a9')
+   oval(X,Y,18,19,null,'#86ffeb',1.3)
+   c.restore()
+ }
  if(stress>.15)light(X,Y,27,'#ff382b50')
  c.restore()
  c.beginPath();c.moveTo(-61,12);c.bezierCurveTo(-34,13-a*1.8,11,17-a*1.64,58,-14);c.lineTo(76,-19);c.lineTo(63,-6);c.lineTo(73,-9);c.lineTo(53,5);c.bezierCurveTo(13,17-a*1.25,-31,10-a*1.3,-61,12)
@@ -113,7 +136,7 @@ function lips(c,B,m,t){
  move(0,H+11);p('M-19 -3Q-2 2 24 -3Q15 6 6 6Z','#b85b52aa');line('M-7 -6L5 -6','#fff5dc',2.2);end()
  end()
 }
-function face(c,B,m,t,stress){
+function face(c,B,m,t,stress,reflection){
  const {p,move,end,grad,line,light,paint,oval}=B
  // The ear catches the light through the gap. The jaw pivots under the cheeks.
  p('M-191 -15Q-248 -61 -232 7Q-221 65 -176 78L-155 63Z',grad(-235,0,-169,-13,'#ffb595','#a24e50','#ff8b76'),ink,3)
@@ -142,7 +165,7 @@ function face(c,B,m,t,stress){
  p('M13 -17L40 72L8 99L21 66Z',grad(13,0,20,92,'#af524a33','#a3453f','#c46655'))
  line('M9 96L14 89M-3 87L-9 85','#8e3639',1.8)
  p('M17 53L8 79L17 74Z','#fff3d4b8')
- eye(c,B,-1,m,t,stress);eye(c,B,1,m,t,stress);lips(c,B,m,t)
+ eye(c,B,-1,m,t,stress,reflection);eye(c,B,1,m,t,stress,reflection);lips(c,B,m,t)
  c.restore()
  oval(-170,72,5.5,5,'#ffcb94','#5b3041',1.8)
 }
@@ -169,7 +192,7 @@ const locks=[
  [72,-217,-37,-262,-86,-48,-161,-17,-66,-44,-51,-116,1],
  [47,-189,-38,-156,-35,-12,74,55,14,-2,26,-99,1]
 ]
-function hair(c,B,t,wave,front){
+function hair(c,B,t,wave,front,masked){
  const {p,line,move,end,grad,paint}=B
  if(!front){
   p('M-216 75Q-222 9 -266 24Q-235 -1 -238 -102L-293 -155L-252 -178Q-287 -261 -187 -292Q-143 -369 -37 -348Q84 -425 154 -311Q291 -319 273 -173Q303 -83 239 -12L219 51L200 27L186 88L143 -135L14 -149L-175 -96L-183 82Z',grad(-193,-273,195,-26,'#30232c','#070612','#200d1b'),red,3)
@@ -179,17 +202,20 @@ function hair(c,B,t,wave,front){
  p('M-196 -51Q-176 -132 -40 -224L35 -180L81 -206L191 -92L223 -196L131 -299L-159 -310L-235 -198Z','#140d18')
  for(let i=0;i<locks.length;i++){
   const [x,y,a,b,d,e,u,v,j,k,l,m,lit]=locks[i]
-  move(x,y,(.009+.004*(i%4))*sin(3*t+i*.53)+wave*(.025+i*.001));c.translate(-x,-y)
+  move(x,y,(.011+.004*(i%4))*sin(3*t+i*.53)+wave*(.035+i*.0012)+.014*cos(t*5+i*.83));c.translate(-x,-y)
   c.beginPath();c.moveTo(x,y);c.bezierCurveTo(a,b,d,e,u,v);c.bezierCurveTo(j,k,l,m,x,y)
   const onRight=u>0
-  paint(grad(x,y,u,v,'#100913',lit?'#241824':'#1c101d',onRight?'#230c17':'#100c18'),ink,2)
+  paint(grad(x,y,u,v,'#100913',masked?(lit?'#151426':'#0a0a17'):(lit?'#241824':'#1c101d'),onRight?'#230c17':'#100c18'),ink,2)
   c.save();c.clip()
   c.beginPath();c.moveTo(x,y);c.bezierCurveTo(a,b,d,e,u,v);c.bezierCurveTo((j+d*2)/3,(k+e*2)/3,(l+a*2)/3,(m+b*2)/3,x,y)
-  paint(grad(x,y,u,v,'#241421',lit?'#57313a':'#321420',onRight?'#a42224':'#361c2a'))
-  c.beginPath();c.moveTo(x,y);c.bezierCurveTo(a,b,d,e,u,v);paint(null,onRight?'#ff3e2e':'#ac555160',onRight?4.8:2)
+  paint(grad(x,y,u,v,'#241421',masked?(lit?'#343658':'#1e1933'):(lit?'#57313a':'#321420'),onRight?'#a42224':'#361c2a'))
+  c.beginPath();c.moveTo(x,y);c.bezierCurveTo(a,b,d,e,u,v);paint(null,onRight?'#ff3e2e':masked?'#8898f566':'#ac555160',onRight?4.8:2)
   if(lit){
     c.beginPath();c.moveTo(x,y);c.bezierCurveTo((a*3+l)/4,(b*3+m)/4,(d*3+j)/4,(e*3+k)/4,u,v)
     paint(null,grad(x,y,u,v,'#26132300','#a9696caa','#110a1900'),1.8)
+    const band=-201+28*sin(t*2.7+.3)+27*wave
+    c.fillStyle=grad(0,band-45,0,band+23,'#dcbffd00',masked?'#aabaff38':'#ffb49027','#d88bac00')
+    c.fillRect(-390,band-45,780,68)
     p('M-310 -136Q-182 -79 -69 -147L-109 -107L-94 -108Q-169 -65 -292 -96Z','#ef938814')
   }
   end();end()
@@ -211,6 +237,13 @@ function shades(c,B,t,wave){
   line('M10 -20Q71 -65 186 -44Q208 -42 206 -15',grad(7,-50,199,-45,'#44262a','#efa68f',s<0?'#693033':'#fd4126'),2.8)
   p('M132 -43Q158 -26 161 10L192 -25L181 -35Z',grad(170,-48,153,16,'#ffe7c0','#ff9b8499','#f46a6000'))
   p('M38 -21L61 -29L95 43L63 36Z','#ffd4d009')
+  c.save()
+  c.clip(B.path('M11 -19Q64 -64 185 -41Q210 -38 204 -11L188 32Q180 56 141 54L67 42Q17 40 11 -19Z'))
+  const sweep=120+168*sin(t*1.65+.54*s)
+  c.translate(sweep,0)
+  p('M-65 -68L-38 -68L45 69L18 69ZM-32 -68L-25 -68L57 69L51 69Z',
+    grad(-46,-38,30,61,'#ffe4bf03','#ffecc624','#c6def103'))
+  c.restore()
   p('M201 -29L219 -22L214 -8L196 -11Z','#ce7e47','#471d24',2)
   line('M201 -28L216 -22','#ffdfa0',3);end()
  }
@@ -222,12 +255,14 @@ function glove(c,B,t,m){
  const dip=m.gripY-445,press=sin(t*3.1)*.5+.5,jolt=ease((t-12.72)*8)-ease((t-13.25)*4)
  move(0,dip/cos(m.angle),-.035-.055*press,.95+jolt*.05)
  // Back of glove passes behind the panel, then four knuckles curl over its lip.
- p('M-25 -117Q49 -125 57 -83L72 10Q66 104 17 130L-8 119Q8 86 -14 40Z','#ffb19a','#ca4444',4)
- p('M16 77L35 115L15 150L-34 154L-9 135L-21 110Z','#ad6c66',ink,3)
- p('M-10 110L36 85Q50 96 24 126L18 143L-19 139L-5 126Z','#ffe8d9','#aa4b48',2)
+ p('M-20 -112Q41 -120 54 -80Q70 -14 58 55Q50 102 11 109L-4 82L-4 -46Z',
+    grad(8,-118,30,106,'#fff1de','#ffceb5','#c77269','#70212a'),'#b43d43',2.5)
+ line('M50 -88Q71 -27 52 73','#ffe3cc',3)
  for(let i=3;i>=0;i--){
-  const flex=sin(4.2*t-i*.7)*.4+.5+1.35*jolt
-  move(13-flex*5,-89+57*i+3*flex,(-.27+.11*i)-flex*.08,[1,1.08,.97,.76][i],i===3?.85:1)
+  const reach=ease((t-6.55-.08*i)*4)*(1-ease((t-7.12-.07*i)*6))
+  const flex=sin(4.2*t-i*.7)*.35+.52+1.18*jolt-reach*(i===0?2.45:.83)
+    +.55*sin(i*.94+15*t)*ease((t-12.72)*3)*(1-ease((t-14.75)*5))
+  move(13+flex*2,-89+57*i+3*flex,(-.27+.115*i)-flex*.064,[1,1.08,.97,.76][i],i===3?.85:1)
   p('M34 22Q29 36 7 37L-30 34L-95 34Q-132 23 -113 -6L-49 -30L9 -28Z','#45101cf0')
   p('M-16 -32Q27 -37 36 -20Q50 3 39 22Q35 33 11 31L-34 21Q-63 25 -99 24C-128 24 -138 -4 -112 -17L-59 -33Q-45 -38 -16 -32Z',
     grad(-85,30,-82,-36,'#a06669','#e6b1a7','#ffe1ce','#fff9ec'),'#69222c',2.4)
@@ -244,15 +279,8 @@ function glove(c,B,t,m){
  end()
 }
 function panel(c,B,t,m,span){
- const {p,move,end,grad,line,light,oval}=B
- // A white cuff and foreshortened sleeve follow the wrist into the door jamb.
- move(m.door+(m.gripY-445)*Math.tan(m.angle),m.gripY,-m.angle)
- p('M0 81L58 65Q140 160 193 270L247 337Q267 405 167 479L-60 360Z',grad(12,245,147,172,'#100d16','#281525','#07070d','#562030'),ink,3)
- p('M2 62L42 25L60 71L86 112L-12 169Z',grad(24,62,47,134,'#722534','#db9383','#ffe8d9'),ink,3)
- p('M-5 145L86 105L105 155L-10 202Z','#240f1c',ink,3)
- line('M81 109L98 150L68 172M154 229Q96 218 66 242M136 312L182 315L147 330','#733341',2)
- oval(63,143,10,9,'#b57651','#290d1a',2);oval(62,142,7,5,'#301318')
- end()
+ const {move,end,grad}=B
+ // The wrist stays behind the door. Only the curling fingers cross its lip.
  move(m.door,445,-m.angle)
  const D=span+2000
  c.fillStyle=grad(-580,-180,0,180,'#06040a','#1d0811','#350b15','#0e0710')
@@ -321,51 +349,150 @@ function signature(c,B,W,H,t){
  p('M-36 0L-4 -1L0 -9L3 -1L35 0L3 1L0 9L-4 1Z','#ffd4ae')
  end();end()
 }
-export function drawActor(c,W,H,t,m,reduced){
- const B=pen(c),{move,end,grad,p,light}=B
+// The same emerald appears in the eye insert and the last frames of the shot.
+function jewel(c,B,x,y,size,angle,power){
+ if(size<=0||power<=0)return
+ const {move,end,p,light,grad,line,oval}=B
+ move(x,y,angle,size)
+ c.globalAlpha=power
+ light(0,0,85,'#22ffb881')
+ p('M0 -31L10 -12L31 0L10 12L0 31L-10 12L-31 0L-10 -12Z',grad(-20,-20,20,20,'#b1783e','#ffffdc','#c5814b','#ffffcc'),'#331727',1.8)
+ oval(0,0,17,17,'#08231e','#f7d29a',1)
+ p('M-14 -4L-6 -13L5 -13L14 -4L10 10L0 15L-11 9Z','#01a06a')
+ p('M-14 -4L-6 -13L0 -5L-9 4ZM10 10L0 15L4 2L14 -4Z','#a0ffdd')
+ p('M-11 9L-4 0L0 -5L4 2L0 15Z M0 -5L5 -13L14 -4Z','#04413c')
+ line('M-10 -7L-5 -12L3 -12','#ffffff',2.4)
+ light(3,-7,17,'#85ffb4bc')
+ p('M-52 -9L-10 -10L-7 -26L-5 -10L23 -9L-5 -8L-7 6L-10 -8Z','#ffffea')
+ end()
+}
+// A cut to the eye on the short break before the laugh. Keep the rest of the
+// performance at the original audio positions, including on slow devices.
+function insert(c,B,W,H,t,m,masked){
+ const {move,end,grad,light,p,line}=B
+ const u=sat((t-11.80)/.94)
+ const shine=ease(u*3.4)*(1-ease((u-.83)*6))
+ const wide=sat((W/H-.58)/1.02)
+ const z=masked?min(W/349,H/220)*(1+.18*u):min(W/121,H/94)*(1+.23*u)
+ c.fillStyle='#070311';c.fillRect(0,0,W,H)
+ move(W*.5,H*.5,masked?-.19+.097*u:.014+u*.06,z)
+ const center=masked?(wide*9+5)*sin(u*3):95-u*5
+ c.translate(-center,masked?2:-3)
+ if(masked)shadowFace(c,B,m,t,0,shine)
+ else face(c,B,{...m,lids:.38+.57*ease(3*u),gaze:.34-.51*ease(3*u)},t,0,shine)
+ hair(c,B,t,-.2,true,masked)
+ c.fillStyle=masked?grad(0,-145,8,134,'#02010fa8','#13061739','#09030df9'):
+   grad(85,-51,90,60,'#120311f4','#1d08188d','#100a19ef')
+ c.fillRect(-540,-530,1120,1150)
+ light(90,1,86,'#20ffb92c')
+ const caustic=grad(-99,0,174,0,'#2bf7dc00','#cdffe7bd','#34d9bd00')
+ c.globalCompositeOperation='screen'
+ c.globalAlpha=shine*.78
+ line(masked?'M-230 12L270 -12':'M12 9L156 -5',caustic,masked?.83:.31)
+ line('M83 -22L89 16',caustic,.25)
+ if(masked){
+  light(-104,-28,95,'#73ffe742')
+  for(let i=0;i<22;i++){
+   const k=i%2?1:-1
+   const x=(i*93)%263-133-u*k*81,y=(i*137)%109-52+i*.76
+   c.fillStyle=i%4?'#adffe6b4':'#fff4c0'
+   c.fillRect(x,y,1+i%3,.9)
+  }
+ }
+ c.globalCompositeOperation='source-over';c.globalAlpha=1
+ jewel(c,B,90-u*6,1+2*cos(u*3),(masked?.51:.28)+.12*u,.58-.5*u,shine)
+ end()
+ const side=grad(0,0,W,0,'#05030fcd','#00000000','#00000000','#060416ca')
+ c.fillStyle=side;c.fillRect(0,0,W,H)
+}
+function embers(c,B,W,H,t,scale,wind,reduced){
+ const {light,move,end,p}=B
+ const flow=reduced?0:t
+ for(let j=0;j<52;j++){
+  const depth=1+(j%8)*.21
+  const u=(W+(j*319.31+sin(2*flow+j)*24*scale)+(wind*(j%3-1))*depth*42*scale)%W
+  const v=H-((j*471.45+flow*scale*depth*24)%H)
+  c.fillStyle=j%4?'#ff8b614e':'#ffecd3a1'
+  if(j%5===1)light(u,v,scale*(4+j%13),'#ff3e314f')
+  c.fillRect(u,v,scale*depth*.82,scale*depth*1.21)
+ }
+ // Painted flecks pass close to the camera. They spread out with the door.
+ for(let i=0;i<13;i++){
+  const u=(1.15*W+(i*W*.372+flow*13*scale+(i%2?.54:-.42)*wind*W)%(1.15*W))%(1.15*W)-.08*W
+  const v=H*1.1-((i*H*.27+flow*scale*(48+i*4))%(H*1.24))
+  if(u>W*.29&&u<W*.77&&v>H*.12&&v<H*.71)continue
+  move(u,v,i*1.6+flow*1.88+wind*3,scale*(.52+i*.11))
+  light(0,0,22+i,'#ff401e49')
+  c.scale(.8+.55*cos(i+flow*4),1)
+  p('M-6 3Q-2 -3 9 -3Q3 0 -6 3Z',i%3?'#ff8d6083':'#ffdad095')
+  end()
+ }
+}
+export function drawActor(c,W,H,t,m,reduced,masked=false){
+ const B=pen(c),{move,end,grad,p,light,line}=B
  c.save()
  c.lineJoin='round';c.lineCap='round'
  const stress=ease((t-12.69)*8)*(1-ease((t-14.79)*4.7))
- const swing=sin(3*t)*.26+sin(7*t)*.16+stress*.52*sin(t*10)
- const dim=ease((t-11.72)*6)*(1-ease((t-12.66)*5.5))
+ const gust=reduced?0:ease((t-12.74)*4.4)*(1-ease((t-13.06)*1.6))
+ const swing=sin(3*t)*.26+sin(7*t)*.16+stress*.52*sin(t*10)-gust*1.48
+ const dim=ease((t-11.61)*4.9)*(1-ease((t-12.68)*6.5))
  const wide=sat((W/H-.69)/.87)
- const scale=min(H/(960-128*wide),W/650)
- // Extra space opens on both sides on a desktop. Keep the eyes in the
- // upper half of the frame on tall phones instead of stretching the image.
- const X=W*(.5+.03*wide)-360*scale,Y=H*(.4+.04*wide)-346*scale
+ const back=ease((t-5.22)/1.21)*(1-ease((t-9.17)/2.57))
+ const pull=ease((t-14.74)/1.37)
+ const settle=reduced?0:.103*back+.13*pull-.03*gust
+ const scale=min(H/(973-102*wide),W/650)*(1-settle-(masked?.04:0))
+ const X=W*(.5+.03*wide)-360*scale
+ const Y=H*(.4+.04*wide-.18*settle)-346*scale
  const drift=reduced?0:(m.x-420)*.61
+ const reflection=ease((t-11.48)*3.2)*(1-ease((t-12.74)*4))+.59*ease((t-16.94)*2.1)
+ if(!reduced&&t>=11.8&&t<12.74){
+  insert(c,B,W,H,t,m,masked)
+  c.restore();return
+ }
  hall(c,B,W,H,t,drift*scale)
  move(X,Y,0,scale)
  const lift=sin(t*4)*3
  const bend=m.tilt*(reduced?.5:1)
  const z=reduced?1:m.scale
  const hX=m.x+sin(t*2.7)*1.3,hY=m.y+lift+(stress*5*sin(16*t))
- move(hX-22-bend*142,hY+11, .049+bend*.49,z)
- coat(c,B,t,swing);end()
+ const laugh=stress*sin(t*16-.74)
+ // Chest movement follows the chin with a small lag.
+ const chestX=hX-22-bend*142+8*sin(1.7*t)-gust*16
+ const chestY=hY+9+4*sin(2.42*t-.6)-7*laugh
+ const turn=.049+bend*.49+.012*sin(t*3)-.03*gust
+ move(chestX,chestY,turn,z)
+ coat(c,B,t,swing,masked);end()
  move(hX,hY,bend,z)
- hair(c,B,t,swing,false)
- face(c,B,m,t,stress)
- hair(c,B,t,swing,true)
- shades(c,B,t,swing)
+ hair(c,B,t,swing,false,masked)
+ // The facial plane moves slightly against the fringe on the head turn.
+ move(6*m.gaze+4*sin(2.36*t),0,0,1-.023*abs(m.gaze),1)
+ if(masked)shadowFace(c,B,m,t,stress,reflection)
+ else face(c,B,m,t,stress,reflection)
+ end()
+ hair(c,B,t,swing,true,masked)
+ if(!masked)shades(c,B,t,swing)
  c.globalCompositeOperation='screen'
- light(-144,-145,147,'#f0895833')
+ light(-144,-145,147,masked?'#3859ff20':'#f0895833')
  const streak=sin(t*2.7)*155
- light(streak,-260,65,'#ed937846')
- light(236,-130,263,'#ed141436');light(-198,6,195,'#ff854e30');light(23,146,224,'#ff8b6520')
+ light(streak,-260,65,masked?'#6888e219':'#ed937846')
+ light(236,-130,263,'#ed141436');light(-198,6,195,masked?'#c3296626':'#ff854e30')
+ if(!masked)light(23,146,224,'#ff8b6520')
  end()
  panel(c,B,t,m,W/scale)
  end()
  if(dim>0){
-  c.globalAlpha=.68*dim;c.fillStyle='#08051b';c.fillRect(0,0,W,H);c.globalAlpha=1
+  c.globalAlpha=.74*dim;c.fillStyle='#08051b';c.fillRect(0,0,W,H);c.globalAlpha=1
  }
  c.globalCompositeOperation='screen'
  light(X+scale*m.door,Y+scale*m.gripY,172*scale,'#ff693534')
- light(W*.61,H*1.14,H*.69,'#d609147d')
- for(let j=0;j<51;j++){
-  const u=(j*319.31+sin(2*t+j)*24*scale)%W,v=H-((j*471.45+t*scale*(18+(j%8)*5))%H)
-  c.fillStyle=j%4?'#ff8b614e':'#ffecd3a1'
-  if(j%5===1)light(u,v,scale*(4+j%13),'#ff3e314f')
-  c.fillRect(u,v,scale*(1+j%2),scale*(1+j%4))
+ light(W*.61,H*1.14,H*.69,'#d6091462')
+ embers(c,B,W,H,t,scale,gust,reduced)
+ if(gust>.01){
+  c.globalAlpha=gust
+  light(W*.84,H*.30,H*.58,'#ff492448')
+  c.fillStyle=grad(0,0,W,0,'#ff735100','#ff735122','#ffeed995','#ff735100')
+  c.fillRect(0,.29*H,W,1.3*scale)
+  c.globalAlpha=1
  }
  c.globalCompositeOperation='source-over'
  c.fillStyle=grad(0,H*.68,0,H,'#0d000400','#13000930','#0c0209ae')
@@ -378,8 +505,19 @@ export function drawActor(c,W,H,t,m,reduced){
   c.globalAlpha=reduced?1-ease((t-5.1)*5.3):1-ease((t-5.13)*6.25)
   c.fillStyle=reduced?'#220614':'#ea020d';c.fillRect(0,0,W,H)
  }
- if(t>17.72){
-  c.globalAlpha=ease((t-17.72)/.39);c.fillStyle='#0c0206';c.fillRect(0,0,W,H)
+ if(t>16.62){
+  const sparkle=ease((t-16.62)*3.45),go=ease((t-17.26)/.84)
+  const X0=X+scale*(chestX+(175*cos(turn)-359*sin(turn))*z)
+  const Y0=Y+scale*(chestY+(359*cos(turn)+175*sin(turn))*z)
+  const x=X0+(W*.5-X0)*go,y=Y0+(H*.451-Y0)*go
+  const arc=reduced?0:sin(PI*go)*min(W,H)*.14
+  c.globalAlpha=ease((t-17.36)/.75)
+  c.fillStyle='#0c0206';c.fillRect(0,0,W,H);c.globalAlpha=1
+  if(!reduced){
+   c.globalCompositeOperation='screen'
+   light(x+arc,y-arc,scale*(66+190*go),'#00ef9426')
+   jewel(c,B,x+arc,y-arc,scale*(.41+.63*go),-.24+go*1.85,sparkle)
+  }
  }
  c.restore()
 }
