@@ -3,6 +3,7 @@
 import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
+import {royalNames,royalIcon,makeRoyalGame} from './desktop-royal.mjs?v=33';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
 import {makePeel,warmVisitor} from './desktop-peel.mjs?v=25.1';
 import {makeScore} from './desktop-sound.mjs?v=19';
@@ -43,20 +44,22 @@ const greenIcon=smallKey('#18e8a4','#d4ffde','#013d2f',`
   <path d="M13 1 17 6 24 5 21 12 26 17 19 19 17 26 12 21 5 24 6 17 1 13 6 9 5 5 9 6Z" fill="#20df9c" stroke="#004432" stroke-width="2"/>
   <path d="M9 6H17L21 11V16L16 21H11L6 17V10Z" fill="#006057" stroke="#fff2a1" stroke-width="1.7"/>
   <path d="M9 9 16 8 19 12 14 19 8 14Z" fill="#20efa8"/><path d="M8 14 9 9 16 8 12 11Z" fill="white"/>`);
-const apps = {
+const baseApps = {
   computer:'Computer',bin:'Recycle Bin',notes:'Read me.txt',photo:'Cabin.jpg',game:'Cube Rush',folder:'Archive'
 };
-const titles = {...apps,notes:'Read me.txt - Notepad',photo:'Cabin.jpg - Windows Photo Viewer',game:'Cube Rush  •  Farland_game'};
-const symbol = name => '<span class="pc-symbol">'+icon(name)+'</span>';
+const symbol = name => '<span class="pc-symbol">'+(royalIcon(name)||icon(name))+'</span>';
 const button = (action,label,content,cls='') =>
   `<button type="button" class="${cls}" data-do="${action}" aria-label="${label}" title="${label}">${content}</button>`;
-const desktopIcon = (name,cls='')=>button('open-'+name,apps[name],symbol(name)+'<span>'+apps[name]+'</span>',cls);
 const frameButtons = button('min','Minimize','<i></i>')+button('max','Maximize','<i></i>')+button('close','Close','×');
 const folderButton = ch => button('dir-'+ch,ch,symbol('folder')+'<span>'+ch+'</span>','pc-file');
-const pin = name=>button('pin-'+name,apps[name],symbol(name),'pc-pin');
 const focus = el => el?.focus({preventScroll:true});
 
 export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,shortcut,mute,memory,cabin,lang,inventory}) {
+  const bonus=memory.crowned?royalNames(lang):{},cartridges=Object.keys(bonus);
+  const apps={...baseApps,...bonus};
+  const titles={...apps,notes:'Read me.txt - Notepad',photo:'Cabin.jpg - Windows Photo Viewer',game:'Cube Rush  •  Farland_game'};
+  const desktopIcon=(name,cls='')=>button('open-'+name,apps[name],symbol(name)+'<span dir="auto">'+apps[name]+'</span>',cls);
+  const pin=name=>button('pin-'+name,apps[name],symbol(name),'pc-pin');
   const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
   const score=makeScore(context,sound,reduced),music=makeMusic(context,sound),fx=makeAudio(context,sound,reduced);
   let quest=null;
@@ -74,7 +77,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   root.innerHTML=`
     <div class="pc-desk">
       <canvas class="pc-sky" aria-hidden="true"></canvas>
-      <div class="pc-icons">${['computer','bin','notes','photo','game'].map(n=>desktopIcon(n,'pc-icon')).join('')}</div>
+      <div class="pc-icons">${['computer','bin','notes','photo','game',...cartridges].map(n=>desktopIcon(n,'pc-icon')).join('')}</div>
       ${desktopIcon('folder','pc-icon pc-archive')}
       <div class="pc-work">
         <div class="pc-window pc-glass" hidden role="dialog" aria-labelledby="pc-caption">
@@ -83,7 +86,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
         </div>
       </div>
       <div class="pc-menu pc-glass" hidden>
-       <div>${['folder','notes','photo','game','computer','bin'].map(n=>desktopIcon(n)).join('')}</div>
+       <div>${['folder','notes','photo','game',...cartridges,'computer','bin'].map(n=>desktopIcon(n)).join('')}</div>
        <div>${symbol('game')}<strong>Farland_game</strong>
         ${button('cabin',goBack,goBack)}
        </div>
@@ -111,6 +114,13 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     <div class="pc-escape" hidden>${button('mute','Mute','')}${button('exit',themesLabel,themesLabel)}</div>
     <span role="status" class="sr"></span>`;
   const $=q=>root.querySelector(q),cmd=s=>$('[data-do="'+s+'"]');
+  if(memory.crowned){
+    // Reserve the Archive column even when seven icons wrap on short screens.
+    Object.assign($('.pc-icons').style,{right:'100px',overflowX:'auto',touchAction:'pan-x'});
+    for(const name of cartridges){
+      for(const item of root.querySelectorAll('[data-do="open-'+name+'"]'))item.lang=lang;
+    }
+  }
   const desk=$('.pc-desk'),sky=$('.pc-sky'),win=$('.pc-window'),title=$('#pc-caption'),page=$('.pc-page'),
     film=$('.pc-film'),menu=$('.pc-menu'),running=$('.pc-running'),alert=$('.pc-error'),escapeBar=$('.pc-escape');
   let width=0,height=0,age=0,app='',phase='desktop',dead=false,drag=null,game=null,frame=null,prevFrame=-1;
@@ -319,18 +329,21 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     c.setTransform(2,0,0,2,370,790);cabin.inside(c,2.3,false);
   }
   function open(name,pinned=false) {
+    if(!Object.hasOwn(apps,name))return;
     launcher(false);
     if (app===name) {
       if(pinned&&!win.hidden){minimize();return}
       win.hidden=false;task();focus(game?$('.pc-arcade'):win);return;
     }
-    close();app=name;win.dataset.app=name;win.hidden=false;win.tabIndex=-1;caption(titles[name]);focus(win);
+    const royal=cartridges.includes(name);
+    close();app=name;win.dataset.app=royal?'game':name;win.hidden=false;win.tabIndex=-1;caption(titles[name]);focus(win);
     if(!cmd('pin-'+app)) running.innerHTML=pin(app);
     task();
     if (name==='folder')explorer();
-    else if(name==='game'){
-      page.innerHTML='<canvas class="pc-arcade" tabindex="0" aria-label="Cube Rush"></canvas>';
-      game=makeGame($('.pc-arcade'),(f,len)=>score.play('beep',[f,f,len,.095,0,'triangle']));
+    else if(name==='game'||royal){
+      page.innerHTML='<canvas class="pc-arcade" tabindex="0"></canvas>';
+      const tone=(f,len)=>score.play('beep',[f,f,len,.095,0,'triangle']);
+      game=royal?makeRoyalGame($('.pc-arcade'),name,lang,tone,reduced):makeGame($('.pc-arcade'),tone);
     } else if (name==='notes'){
       page.innerHTML='<textarea spellcheck="false" aria-label="Read me" dir="auto"></textarea>';
       const note=$('textarea');
@@ -364,6 +377,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     escapeBar.hidden=false;lastInput=-3;focus(root);
     clip.onended=()=>{
       if(reel!==clip)return;
+      if(memory.crowned){stopCut();return}
       change('emerald');sizeCut();lastInput=-3;escapeBar.hidden=true;
       film.setAttribute('aria-label',greenLabel(lang));
       // Playback completed. One award per visit, even if the player skips the flourish.
@@ -415,7 +429,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     else music.play('peel');
   }
   function endSecret(){
-    const complete=age>=21.2&&memory.violetKey;
+    const complete=!memory.crowned&&age>=21.2&&memory.violetKey;
     music.play('');
     for(const cue of ['cipher','prism'])fx.stop(cue);
     film.hidden=true;film.style.opacity='';film.width=film.height=1;frame=null;
@@ -539,6 +553,12 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     }
     if(age-lastInput>1.3)escapeBar.classList.remove('pc-visible');
     if(reel){cutFrame(last);return}
+    // The film ends at 19s. The separate key animation must never render
+    // or issue a reward in the crowned world, including after a long frame.
+    if(phase==='secret'&&memory.crowned){
+      if(age>=19){endSecret();return}
+      if(age>18.6)film.style.opacity=String((19-age)/.4);
+    }
     const n=Math.floor(age*30);
     if(n!==prevFrame){
       if(phase==='bloom'){
@@ -557,7 +577,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
         desk.inert=false;focus(root);clock();score.play('fault');
         if (!reduced) desk.animate?.([{filter:'brightness(.3)',transform:'scaleY(.01)'},{transform:'scaleY(1.02)',filter:'brightness(1.3)'},{transform:'none',filter:'none'}],{duration:240});
       }
-    }else if(phase==='secret'){
+    }else if(phase==='secret'&&!memory.crowned){
       if(last<19&&age>=19){music.play('');fx.play('cipher')}
       if(last<21.2&&age>=21.2){
         fx.play('prism');memory.violetKey=true;refreshKeys();

@@ -608,7 +608,7 @@ export function makeBurningCabin(cabin){
  }
 }
 
-export function makeFire(canvas,cabin,road){
+export function makeFire(canvas,cabin,road,crowned=false){
  const c=canvas.getContext('2d'),flame=hearth();
  const casework=shell(),mirror=reflection(),cracks=fracture(mirror);
  let mesh,hero;
@@ -650,7 +650,7 @@ export function makeFire(canvas,cabin,road){
   if(t<.32)fill(c,'rgba(1,0,5,'+(1-ease(.03,.32,t))+')',0,0,w,h)
  }
  return function draw(t,reduced=false,clock=t){
-  if(!hero&&t>=2.28)hero=makeHero();
+  if(!hero&&t>=2.28)hero=makeHero(crowned);
   if(t>=3.1){
    // Integrate a short acceleration, constant stride and deceleration.
    // Road progress is authoritative even when frames are dropped.

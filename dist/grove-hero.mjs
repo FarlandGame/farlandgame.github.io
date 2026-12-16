@@ -1,7 +1,8 @@
 // Every piece of the traveller is a surface of glyphs, posed in local XYZ.
 // X is lateral, Y height, Z forward. A small software depth buffer keeps
 // cloth, coif and limbs correctly interleaved as the traveller turns.
-export function makeHero() {
+import {diadem,armPose,goldMotion} from './grove-regalia.mjs';
+export function makeHero(crowned=false) {
  const {cos,sin,max,min,sqrt,PI,abs,hypot,round}=Math, tau=2*PI;
  const mix=(a,b,f)=>a+(b-a)*f;
  const ease=(a,b,x)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
@@ -120,18 +121,21 @@ export function makeHero() {
  const collar=[[12,10],[15,11],[15,11],[14,11],[12,10],[10,9]];
  const hood=[[10,9],[11,9],[11,10],[11,10],[11,10],[11,10],[11,10],[10,9],[9,8],[7,6],[4,4],[1.7,1.7]];
  const boot=[[4,3],[5,3.2,1],[4.8,3.6],[4,4],[4,3],[3,2.5,1]];
- const eyes=[];let gaze,blink;
- function pose(t,angle,stride,speed,wake){
+ const eyes=[];let gaze,blink,regalia;
+ function pose(t,angle,stride,speed,wake,royal,swing){
   left=W;right=0;top=H;bottom=0;ca=cos(angle);sa=sin(angle);count=0;eyes.length=0;
   const sit=ease(.07,.53,wake),fold=ease(.36,.73,wake),rise=ease(.69,1,wake);
   const step=sin(stride)*speed;
   const sway=cos(stride)*speed,breath=sin(t*2.6)*.78;
   const hip=[sway*1.2,9+3*sit+12*fold+28*rise-(2.3*step*step),-10-6*sit+12*fold+4*rise];
-  const pitchBody=-1.53+1.46*sit+.68*fold-.61*rise+.13*speed;
+  const pitchBody=-1.53+1.46*sit+.68*fold-.61*rise+.13*speed+.145*(ease(.18,.48,swing)-ease(.48,.92,swing));
   const C=cos(pitchBody),S=sin(pitchBody);
   const spine=(v,f=0,x=0)=>[hip[0]+x,hip[1]+v*C-f*S+breath*rise*v/45,hip[2]+v*S+f*C];
   const neck=spine(36),head=pitchBody+.35*ease(0,.35,wake)-.33*rise+.04*sin(t*2.4);
   const headPt=(v,f=0,x=0)=>[neck[0]+x,neck[1]+v*cos(head)-f*sin(head),neck[2]+v*sin(head)+f*cos(head)];
+  if(royal){
+   regalia={base:proj(...headPt(17)),axis:proj(0,cos(head),sin(head)),azimuth:Math.atan2(sa*up,ca*up*cos(head)-pitch*sin(head))};
+  }
   for(const side of [-1,1]){
    // As the heel plants, switch to a nearly linear backsweep. While
    // the other foot swings through, lift the toe then extend the knee.
@@ -150,7 +154,12 @@ export function makeHero() {
    const upper=-.17-.61*reach-.18*speed,lower=.23-.52*reach+.54*speed;
    const elbow=[side*(20+7*(1-rise)),mix(6,arm[1]-17*cos(upper),sit),mix(-23,arm[2]+17*sin(upper),sit)];
    const wrist=[side*(18+9*(1-rise)),mix(5,elbow[1]-19*cos(lower),rise),mix(-17+8*sit+12*fold,elbow[2]+19*sin(lower),rise)];
-   tube(elbow,[arm[0],arm[1]+4,arm[2]],shoulder,2);tube(wrist,elbow,bracer,2);
+   if(royal&&side===-1){
+    const sword=regalia.sword=armPose(arm,elbow,wrist,rise,step,swing,proj,t);
+    tube(sword.hinge,[arm[0],arm[1]+4,arm[2]],shoulder,2);tube(sword.wrist,sword.hinge,bracer,2);
+   }else{
+    tube(elbow,[arm[0],arm[1]+4,arm[2]],shoulder,2);tube(wrist,elbow,bracer,2);
+   }
   }
   tube(spine(-11),spine(31),coat,0);
   tube(spine(23),spine(37),collar,1);
@@ -194,16 +203,22 @@ export function makeHero() {
    for(let j=0;j<2;j++)put(p[0]-q*(18+b*8+V*5)+j*2,max(1,p[1]+6*V*q),p[2]-q*(14+speed*30),6,.7+.195*V,i+b+j);
   }
  }
- let renderedAt=-1,lastWake=-1,lastAngle=-1,lastStride=-1,lastSpeed=-1;
- return function draw(ctx,t,angle=0,stride=0,speed=0,wake=1){
+ let renderedAt=-1,lastWake=-1,lastAngle=-1,lastStride=-1,lastSpeed=-1,lastCrown=false,lastSwing=0;
+ return function draw(ctx,t,angle=0,stride=0,speed=0,wake=1,gear){
+  const royal=gear?.crowned??crowned,swing=royal?gear?.swing||0:0;
   // Reuse poses across reflection passes, high refresh and still moments.
   if(wake!==lastWake||angle!==lastAngle||speed!==lastSpeed||
-     speed>0&&stride!==lastStride||abs(t-renderedAt)>.042){
-   pose(t,angle,stride,speed,wake);paint();
+     speed>0&&stride!==lastStride||abs(t-renderedAt)>.042||lastCrown!==royal||lastSwing!==swing){
+   pose(t,angle,stride,speed,wake,royal,swing);paint();
+   lastCrown=royal;lastSwing=swing;
    renderedAt=t;lastWake=wake;lastAngle=angle;lastStride=stride;lastSpeed=speed;
   }
   ctx.save();
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
+  if(royal){
+   diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,false);
+   goldMotion(ctx,regalia.sword,t,false)
+  }
   const w=right-left,h=bottom-top;
   ctx.drawImage(frame.canvas,3,3,w,h,(left-O)/K,(top-P)/K,w/K,h/K);
   if(blink>.02&&gaze>-.3)for(let i=0;i<2;i++){
@@ -217,6 +232,10 @@ export function makeHero() {
    ctx.fillStyle='#fffaff';
    ctx.beginPath();ctx.ellipse(x,y,1.54,1.13,i?-.3:.3,0,tau);ctx.fill();
    ctx.globalAlpha=previous;
+  }
+  if(royal){
+   diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,true);
+   goldMotion(ctx,regalia.sword,t,true)
   }
   ctx.restore();
  };

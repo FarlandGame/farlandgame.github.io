@@ -1,6 +1,8 @@
 // Violet, Chapter II · The Glasswood
 import {makeInventory} from './quest-inventory.mjs?v=30';
-import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=18';
+import {beginVisit,resetCycle} from './grove-cycle.mjs';
+import {makeCourt} from './grove-court.mjs';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=18';
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=15.1';
@@ -19,19 +21,23 @@ const lines={
  ko:['등불을 따라 오두막으로 가세요','컴퓨터 찾기','들어가기','전원 켜기','나가기','이동','달리기','또는 클릭','탭하거나 드래그해 이동','빛 따라가기','연결됨','사이트로','돌아가기','정지','컴퓨터 사용'],
  zh:['沿着灯光找到小屋','找到电脑','进入小屋','开机','离开小屋','移动','奔跑','或点击地面','轻触或拖动移动','跟随灯光','连接成功','进入网站','返回小屋','停止','使用电脑']
 };
+// A trip out of this document also clears the return if the browser restores
+// the cube screen from its back-forward cache, with no grove currently mounted.
+globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
 export function* prepare(desktop=false){
+ const memory=beginVisit();
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
- if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin()})};
+ if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};
  const hero=makeHero(),cabin=makeCabin();yield;
  const water=makeWater();yield;
- const woods=makeForest(water),nav=makeNavigation(woods);yield;
+ const woods=makeForest(water,memory.crowned),nav=makeNavigation(woods);yield;
  while(!woods.prepare())yield;
  cabin.warmOutside();yield;
  cabin.warmInside();yield;
- return {mount:options=>play(options,{hero,cabin,water,woods,nav})}
+ return {mount:options=>play(options,{hero,cabin,water,woods,nav,memory})}
 }
-function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop},{hero,cabin,water,woods,nav}){
+function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop},{hero,cabin,water,woods,nav,memory}){
  const ui=document.createElement('div'),secret=mazeWords(lang),labels=[...(lines[lang]||lines.en),...secret];
  ui.className='grove-ui';ui.dataset.room='woods';
  ui.innerHTML=`<div class="grove-mission"><button type="button" data-grove-guide>
@@ -48,12 +54,16 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  screen.append(ui);
  const $=s=>ui.querySelector(s),verb=$('[data-grove-verb]'),action=$('[data-grove-action]'),guide=$('[data-grove-guide]'),goal=$('[data-grove-goal]'),startup=$('.grove-startup'),stick=$('.grove-stick'),thumb=$('.grove-stick i'),retry=$('[data-retry-pc]');
  const audio=makeSound(context),scope=new AbortController(),opts={signal:scope.signal};
- const p={x:0,y:0,angle:1.1,stride:0,speed:0},cam={x:-10,y:-21,k:1},keys=new Set();
+ const p={x:0,y:0,angle:1.1,stride:0,speed:0,crowned:memory.crowned,swing:0},cam={x:-10,y:-21,k:1},keys=new Set();
  let age=0,t=0,wake=0,inside=false,computer=false,boot=0,used=false,intent='',busy=null,zoom=1;
  let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
  const navBar=screen.querySelector('.violet-nav');
  let station=null,computerModule=null;
- const memory={path:'',note:null,goldenKey:false,violetKey:false,greenKey:false},crest=$('[data-grove-key]'),message=$('.grove-relic');
+ const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,getNav:()=>nav}):null;
+ if(court){ui.classList.add('crowned');labels[0]=court.guide;labels[23]=court.speak}
+ let pursuit=null;
+ const canFindGold=()=>!memory.crowned&&!memory.goldenKey;
+ const crest=$('[data-grove-key]'),message=$('.grove-relic');
  let maze=null,lost=false,atlas=false,picking=0,notice=0;
  // Discard the two legacy saves. Keys now live only in this playthrough.
  try{
@@ -68,12 +78,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }});
  // History navigation can restore an entire page without mounting a new game.
  window.addEventListener('pageshow',e=>{
-   if(!e.persisted||!(memory.goldenKey||memory.violetKey||memory.greenKey))return;
+   if(!e.persisted)return;
+   if(memory.crowned){onThemes();return}
+   if(!(memory.goldenKey||memory.violetKey||memory.greenKey))return;
    memory.goldenKey=memory.violetKey=memory.greenKey=false;
    notice=picking=0;message.hidden=true;
    station?.resetKeys();inventory.refresh();display()
  },opts);
- const bagReady=()=>computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas;
+ const bagReady=()=>computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas&&!court?.talking;
  let bagVisible=false;
  function syncBag(){
    const value=bagReady();
@@ -111,7 +123,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=31').catch(err=>{
+  computerModule=import('./desktop.mjs?v=33').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -133,16 +145,17 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  const distance=(x,y)=>hypot(p.x-x,p.y-y);
  function nearby(){
   if(lost)return distance(...heart)<84?17:distance(...threshold)<71?16:0;
-  if(!inside&&!memory.goldenKey&&distance(...west)<214)return 15;
+  if(!inside&&canFindGold()&&distance(...west)<214)return 15;
+  if(!inside&&court?.near())return 23;
   if(!inside)return abs(p.x-440)<103&&p.y< -1640?2:0;
   if(distance(125,-73)<137)return used?14:3;
   if(abs(p.x)<95&&p.y>135)return 4;
   return 0
  }
  function cancel(){
-  walking=[];intent='';follow=false;pointer=null;stick.hidden=true
+  walking=[];intent='';pursuit=null;follow=false;pointer=null;stick.hidden=true
  }
- function reset(){cancel();keys.clear()}
+ function reset(){cancel();keys.clear();court?.stop()}
  function warp(where){
   inside=where==='cabin';lost=where==='maze';atlas=false;zoom=1;
   ui.dataset.room=where==='clearing'?'woods':where;
@@ -155,18 +168,19 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    camera(0,width,height,true);return
   }
   if(!inside&&!woods){
-   water=makeWater();woods=makeForest(water);nav=makeNavigation(woods)
+   water=makeWater();woods=makeForest(water,memory.crowned);nav=makeNavigation(woods)
   }
   p.x=inside?0:440;p.y=inside?103:-1622;p.angle=inside?PI:0;p.speed=0;
   door=inside?0:1;camera(1,width,height,true)
  }
  function interact(){
-  if(busy||computer||wake<1||picking)return;
+  if(busy||computer||wake<1||picking||court?.talking)return;
   if(atlas){changeMaze(false);return}
   const n=nearby();if(!n)return;
   reset();p.speed=0;
+  if(n===23){court.showDialogue(court.near());display();return}
   if(n===15||n===16){changeMaze(n===15);return}
-  if(n===17){
+  if(n===17&&canFindGold()){
    picking=.001;memory.goldenKey=true;p.angle=PI;
    audio.cue('ready');display();return
   }
@@ -188,13 +202,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   ui.inert=false;navBar.hidden=false;computer=false;audio.enable(sound);ui.dataset.room='cabin';display();action.focus({preventScroll:true})
  }
  function guideWalk(){
-  if(busy||computer||wake<1)return;
+  if(busy||computer||wake<1||court?.talking)return;
   if(lost){if(!picking)map(!atlas);return}
   if(follow){cancel();display();return}
-  if(nearby()&&nearby()!==4&&nearby()!==15){interact();return}
+  if(nearby()&&![4,15,23].includes(nearby())){interact();return}
   reset();follow=true;
   if(inside)walking=nav.walk(p.x,p.y,125,-65,true);
   else{
+   const {trail,nearest}=woods;
    const [d,n]=nearest(p.x,p.y),next=min(trail.length-1,Math.ceil(n+(d<60?.24:0)));
    walking=nav.walk(p.x,p.y,...trail[next],false);
    walking.push(...trail.slice(next+1))
@@ -202,11 +217,12 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   display()
  }
  function display(){
-  const n=busy||computer||wake<1||picking?0:atlas?16:nearby();
+  court?.setActive(wake>=1&&!inside&&!lost&&!busy&&!computer);
+  const n=busy||computer||wake<1||picking||court?.talking?0:atlas?16:nearby();
   if(verbIndex!==n){
    verbIndex=n;action.hidden=!n;if(n)verb.textContent=labels[n]
   }
-  const label=labels[lost?(atlas?19:18):follow?13:inside?1:0];
+  const label=court&&!inside&&age<6&&!follow?court.title:labels[lost?(atlas?19:18):follow?13:inside?1:0];
   if(goal.textContent!==label){
    goal.textContent=label;guide.title=labels[lost?(atlas?19:22):follow?13:9];guide.setAttribute('aria-label',lost&&!atlas?label+' · '+secret[7]:label);
    if(lost)guide.setAttribute('aria-expanded',String(atlas));else guide.removeAttribute('aria-expanded')
@@ -226,17 +242,30 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(!walking.length)intent='';
    return
   }
-  if(!inside&&!memory.goldenKey&&hypot(a-west[0],b-west[1]+45)<111){[a,b]=west;intent='maze'}
+  if(!inside&&court){
+   const target=court.target(a,b);
+   if(target){
+    const {o,reach,talk}=target;
+    if(distance(o.x,o.y)<reach){if(talk)court.showDialogue(o);else court.attack();return}
+    const k=(reach-10)/distance(o.x,o.y);
+    a=lerp(o.x,p.x,k);b=lerp(o.y,p.y,k);pursuit=target
+   }
+  }
+  if(!inside&&canFindGold()&&hypot(a-west[0],b-west[1]+45)<111){[a,b]=west;intent='maze'}
   if(!inside&&abs(a-hut[0])<260&&b>hut[1]-389&&b<hut[1]+36){a=440;b=-1747;intent='enter'}
   if(inside&&a>0&&a<246&&b< -98&&b> -287){a=125;b=-65;intent='pc'}
   if(inside&&abs(a)<103&&b>150){a=0;b=171;intent='exit'}
   if(!inside&&woods.depth(a,b)>=0&&!reduced)water.ripple(a-lake[0],b-lake[1],false);
-  walking=nav.walk(p.x,p.y,clamp(a,-1900,1540),clamp(b,-2100,680),inside)
+  walking=nav.walk(p.x,p.y,clamp(a,-1900,woods?.maxX??1540),clamp(b,-2100,680),inside)
  }
  const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  window.addEventListener('keydown',e=>{
   if(inventory.opened||computer||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
+  if(court?.talking){if(k==='KeyE'&&!e.repeat){e.preventDefault();court.goodbye()}return}
+  if(court&&!inside&&wake>=1&&!busy&&(k==='KeyJ'||k==='Space'&&!e.target?.closest?.('button:focus-visible:not(.sun-slash)'))){
+   e.preventDefault();if(!e.repeat){cancel();court.hold(true)}return
+  }
   if(k==='KeyE'||((k==='Enter'||k==='Space')&&!e.target?.closest?.('button'))){
    e.preventDefault();if(!e.repeat)interact();return
   }
@@ -244,13 +273,17 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   if(lost&&k==='KeyM'){e.preventDefault();if(!e.repeat)map(!atlas);return}
   if(atlas&&moves.includes(k))map(false);
   if(moves.includes(k)||k==='ShiftLeft'||k==='ShiftRight'){
-   e.preventDefault();if(moves.includes(k))cancel();keys.add(k)
+   e.preventDefault();if(moves.includes(k)){
+    cancel();
+    if(court&&!inside&&e.target?.closest?.('button'))screen.closest('#farland-opening-v4')?.focus({preventScroll:true})
+   }
+   keys.add(k)
   }
  },opts);
- window.addEventListener('keyup',e=>keys.delete(e.code),opts);
+ window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'||e.code==='KeyJ')court?.hold(false)},opts);
  window.addEventListener('blur',reset,opts);document.addEventListener('visibilitychange',reset,opts);
  ui.addEventListener('pointerdown',e=>{
-  if(e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
+  if(court?.talking||e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
   e.preventDefault();if(atlas){map(false);return}cancel();ui.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
   stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px'
@@ -269,7 +302,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  },opts);
  for(const event of ['pointercancel','lostpointercapture'])ui.addEventListener(event,e=>{if(pointer?.id===e.pointerId)cancel()},opts);
  ui.addEventListener('wheel',e=>{
-  if(computer||busy||wake<1||atlas||picking)return;e.preventDefault();
+  if(court?.talking||computer||busy||wake<1||atlas||picking)return;e.preventDefault();
   zoom=clamp(zoom*exp(-clamp(e.deltaY,-220,220)*.001),.77,2.2)
  },{...opts,passive:false});
  action.addEventListener('click',interact,opts);guide.addEventListener('click',guideWalk,opts);
@@ -280,10 +313,23 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   const wet=!inside&&!lost&&woods.depth(p.x,p.y)>=0,navField=lost?maze:nav;
   let run=down('ShiftLeft','ShiftRight')?1.62:1,amount=1,limit=1e5;
   if(pointer?.drag){dx=pointer.dx;dy=pointer.dy;amount=min(1,hypot(dx,dy)*1.65);if(hypot(dx,dy)>.95)run=1.35}
+  if(pursuit){
+   const {o,reach,talk}=pursuit;
+   if(o.dead)cancel();
+   else if(distance(o.x,o.y)<reach){
+    cancel();
+    if(talk){court.showDialogue(o);return}
+    court.attack()
+   }else if(!walking.length){
+    // A hopping slime may have moved during a long approach.
+    walking=nav.walk(p.x,p.y,o.x,o.y,false);
+    if(!walking.length)cancel()
+   }
+  }
   if(walking.length){
    const [a,b]=walking[0];dx=a-p.x;dy=(b-p.y)/.85;limit=hypot(dx,dy)
   }
-  const len=hypot(dx,dy),s=min(limit,196*dt*run*amount*(inside?.78:wet?.7:1));
+  const len=hypot(dx,dy),s=min(limit,196*dt*run*amount*(inside?.78:wet?.7:court?.slowing ? .63 : 1));
   let moved=0;
   if(len>.025&&s>0){
    p.angle+=atan2(sin(atan2(dx,dy)-p.angle),cos(atan2(dx,dy)-p.angle))*min(1,dt*17);
@@ -306,7 +352,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }
   if(moved>.01){
    if(lost)maze.remember(p);
-   if(!lost&&!inside&&!busy&&!memory.goldenKey&&!follow&&distance(...west)<57){changeMaze(true);return}
+   if(!lost&&!inside&&!busy&&canFindGold()&&!follow&&distance(...west)<57){changeMaze(true);return}
    p.stride+=moved*.084;moveTime+=dt;
    if(p.stride-lastStep>PI){
     lastStep=p.stride;audio.cue(inside?'wood':wet?'splash':'step');
@@ -378,7 +424,10 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }else if(computer){
    const previous=boot;boot+=dt;
    if(previous<1.32&&boot>=1.32&&retry.hidden)connect()
-  }else if(wake===1&&!atlas)move(dt);
+  }else if(wake===1&&!atlas&&!court?.talking){
+   move(dt);
+   if(!inside&&!busy)court?.update(dt)
+  }
   camera(dt,w,h);
   const near=inside?distance(125,-60):distance(440,-1750);
   door=lerp(door,busy&&!inside?1:0,min(1,dt*9));
@@ -390,7 +439,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   c.save();c.translate(p.x,p.y);
   if(wet){
    c.save();c.scale(1,-.59);c.globalAlpha=.27;
-   hero(c,clock,p.angle,p.stride,p.speed,wake);c.restore()
+   hero(c,clock,p.angle,p.stride,p.speed,wake,p);c.restore()
   }else{
    light(c,0,-2,lerp(98,55,wake),'#020316f5',.34);
    c.fillStyle='#07041ace';c.beginPath();c.ellipse(-7*(1-wake),-1,lerp(59,22,wake),8,0,0,TAU);c.fill()
@@ -398,7 +447,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   const glow=93+5*sin(clock*2.7);
   light(c,0,-42*wake,glow,inside?'#ad50fc57':'#9b48ff71');
   c.save();if(wet){c.beginPath();c.rect(-110,-161,220,162);c.clip()}
-  c.translate(0,sink);hero(c,clock,p.angle,p.stride,p.speed,wake);c.restore();
+  c.translate(0,sink);hero(c,clock,p.angle,p.stride,p.speed,wake,p);c.restore();
   if(wet){
    c.strokeStyle='#d6dcff99';c.lineWidth=1.1;c.beginPath();c.ellipse(0,-1,24+sin(clock*4),6,0,0,PI);c.stroke()
   }
@@ -422,6 +471,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(!computer){target(c,125,-297,clock,'#bcfff2');if(p.y>40)target(c,0,186,clock,'#dbbdff')}
    return
   }
+  const {nearest,point}=woods;
   const [d,pos]=nearest(p.x,p.y);
   if(distance(440,-1750)<min(435,height/(2*cam.k))){target(c,440,-1929,clock,'#ffda99');return}
   const end=point(pos+min(1.5,.85+d/230));
@@ -486,7 +536,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }else if(inside){
    light(c,0,-86,730,'#42284191',.76);cabin.inside(c,clock,used||computer);drawPlayer(c,clock)
   }else{
-   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,memory.goldenKey);
+   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,!canFindGold(),court?.actors);
    if(!reduced&&age<4.25){
     const diss=ease((age-1)/3.25);c.save();c.font='bold 8px monospace';c.fillStyle='#edc7ff';
     for(let i=0;i<89;i++){
@@ -515,11 +565,11 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('pointerup',unlock,{...opts,once:true});
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
- if(shortcut==='maze'){
+ if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()
  }else if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
  return {draw,step,
-  handleEscape(){if(inventory.opened){inventory.toggle();return true}if(!computer)return escapeMaze();if(station)station.escape();else back();return true},
+  handleEscape(){if(court?.talking){court.goodbye();return true}if(inventory.opened){inventory.toggle();return true}if(!computer)return escapeMaze();if(station)station.escape();else back();return true},
   setSound(value){sound=value;if(station)station.setSound(value);else audio.enable(value)},
   destroy(){scope.abort();inventory.destroy();station?.destroy();audio.destroy();fastCanvas?.remove();ui.remove()}
  }

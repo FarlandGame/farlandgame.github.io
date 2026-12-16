@@ -134,7 +134,24 @@ export function makeSound(context) {
   function cue(name) {
     if (!master || ac.state === 'closed') return;
     const at = ac.currentTime + .008;
-    if (name === 'wake') {
+    if (name === 'slash') {
+      hit(at, 560, 3900, .166, .34, -.22, .044, .85);
+      hit(at + .066, 3300, 620, .22, .28, .18, .016, .74);
+      hit(at + .114, 1320, 990, .29, .046, .1, .003);
+    } else if (name === 'gel' || name === 'burst') {
+      hit(at, 275, 52, .23, .17, .18, .009);
+      hit(at + .022, 220, 1740, .18, .24, -.1, .024, 1.2);
+      if (name === 'burst') {
+        for(let i=0;i<4;i++) hit(at+.044*i,289+i*114,578+i*228,.13,.055,i*.1-.18,.004);
+        glass(at+.17,987.77,.044,.16);
+      }
+    } else if (name === 'bump') {
+      hit(at, 162, 62, .28, .11, -.16, .01);
+      hit(at+.05, 96, 235, .16, .07, .16, .03);
+    } else if (name === 'greet') {
+      glass(at,493.88,.059,-.19);
+      glass(at+.12,739.99,.048,.12);
+    } else if (name === 'wake') {
       hit(at, 75, 82.41, 3.7, .104, 0, .55);
       hit(at, 660, 2780, 1.6, .13, -.4, .42, .9);
       glass(at + .18, 329.63, .075, -.27, .12);

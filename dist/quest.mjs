@@ -46,7 +46,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  const keys=new Set(),held=(...k)=>Number(k.some(v=>keys.has(v))),sight=$('.q-sight');
  let scene='',age=0,time=0,skip=0,dirty=true,closed=false,drag=null,look=null,auto=false;
  let frame,horse,hero,bank,ending,position,avatar,relic,shaft,garden,road;
- let line=0,progress=0,stride=0,speed=0,face=1,x=0,z=0,near=false;
+ let coronationComplete=false,line=0,progress=0,stride=0,speed=0,face=1,x=0,z=0,near=false;
  let shaftStart=0,yaw=0,pitch=0,avatarTurn=0,cap=0,cameFromRoad=false;
  const bearing=()=>atan2(4-x,24-z);
  const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas)};
@@ -82,10 +82,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(!controls.hidden)label();
    if(ROAD.includes(name)&&!horse){
      frame=road||makeRoad(canvas,cabin);road=null;
-     horse=makeHorse();hero=makeHero();bank=makeBank(horse,hero)
+     horse=makeHorse(memory.crowned);hero=makeHero(memory.crowned);bank=makeBank(horse,hero)
    }
    switch(name){
-     case 'fire':road=makeRoad(canvas,cabin);frame=makeFire(canvas,cabin,road);fx.play('fire');break;
+     case 'fire':road=makeRoad(canvas,cabin);frame=makeFire(canvas,cabin,road,memory.crowned);fx.play('fire');break;
      case 'escape':progress=-.69;face=1;speed=stride=0;break;
      case 'mount':progress=speed=stride=0;face=1;break;
      case 'saddle':fx.play('mount');break;
@@ -120,7 +120,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(id==='bin'&&scene==='bin')return enter('spider');
    if(scene==='talk'){
      if(line<L.dialogue.length-1){if(id==='next'||id==='action'){line++;say()}}
-     else if(id==='yes'||id==='no')enter(id==='yes'?'dissolve':'shock');
+     else if(id==='yes'||id==='no'){
+       if(id==='no'&&coronationComplete)memory.refuseAfterCoronation();
+       enter(id==='yes'?'dissolve':'shock')
+     }
      return
    }
    if(id!=='action'&&id!=='mark')return;
@@ -314,7 +317,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        center(dt);
        if(age>=1.26&&age-dt<1.26)fx.play('key');
        if(age>=3.76&&age-dt<3.76)fx.play('key');
-       if(age>=5.75)enter('talk');break;
+       if(age>=5.75){coronationComplete=true;enter('talk')}break;
      case 'talk':center(dt);break;
      case 'shock':if(age>=SHOCK_END)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;

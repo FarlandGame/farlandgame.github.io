@@ -1,3 +1,4 @@
+import {diadem,blade} from './grove-regalia.mjs'
 // A side-on gallop, drawn in the same alphabet as the Glasswood.
 // One sample per letter. Separate glyph and cloth colours keep the joints
 // connected even when the display is narrower than the source raster.
@@ -40,7 +41,7 @@ function at(keys,idx,t) {
  if(i<2&&idx===1)return 0
  return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*b-3*c+d-a)))
 }
-export function makeHorse(){
+export function makeHorse(crowned=false){
  const a=canvas(W,H),frame=canvas(W*CW,H*CH),out=frame.createImageData(W*CW,H*CH)
  const atlas=canvas(CW*glyphs.length,CH)
  atlas.font='bold 10px monospace';atlas.fillStyle='#fff';atlas.textAlign='center';atlas.textBaseline='middle'
@@ -110,7 +111,7 @@ export function makeHorse(){
   dot(x,y,rx,rx,col);dot(u,v,rv,rv,col)
  }
  const feet=Array.from({length:4},()=>[0,0])
- let flow,time,speed,rise,roll,phase,wave,mount,glint,eye,blink
+ let flow,time,speed,rise,roll,phase,wave,mount,glint,eye,blink,regalia
  function leg(front,near) {
   const X=front?43:-50
   const offset=front?(near?.61:.455):(near?.16:0)
@@ -322,6 +323,11 @@ export function makeHorse(){
   line('#a438e3',3.2,-9,-10,4,-13,15,-11)
   a.restore()
   glint=[hx+5,hy-2]
+  if(crowned){
+   const tilt=lean*.42-.035*wave
+   regalia={head:[hx+8*sin(tilt),-hy-8*cos(tilt)],axis:[sin(tilt),-cos(tilt),.23],
+     grip:[hipX+4,-hipY-6],tip:[hipX-57,-hipY+17+3*wave]}
+  }
  }
  function pose(t,stride,motion,m){
   time=t;speed=motion;mount=m
@@ -359,10 +365,19 @@ export function makeHorse(){
    last=t;lastSpeed=motion;lastMount=m;lastStride=stride
   }
   c.save();c.translate(x,y);c.scale(scale,-scale)
+  function royal(front){
+   c.save();c.translate(0,rise);c.rotate(roll);c.scale(1,-1)
+   if(front)blade(c,regalia.grip,regalia.tip,t)
+   c.translate(...regalia.head);c.scale(1.25,1.25)
+   diadem(c,[0,0],regalia.axis,Math.PI/2,t,front);c.restore()
+  }
+  if(crowned&&mount>0)royal(false)
   c.save();c.scale(1,-1)
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='low'
   c.drawImage(frame.canvas,-OX*CW/S,-OY*CH/S,W*CW/S,H*CH/S)
-  c.restore();c.globalCompositeOperation='lighter'
+  c.restore()
+  if(crowned&&mount>0)royal(true)
+  c.globalCompositeOperation='lighter'
   c.save();c.translate(0,rise);c.rotate(roll)
   if(blink>.2)halo(c,eye[0],eye[1],5,'#ffe091')
   if(mount>0)halo(c,glint[0],glint[1],7,'#c438ff')

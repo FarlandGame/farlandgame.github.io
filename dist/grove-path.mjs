@@ -1,6 +1,7 @@
 // The same collision field is used for direct control and tap-to-walk.
 export function makeNavigation(forest){
  const {abs,hypot,round,min,max,ceil}=Math;
+ const maxX=(forest.maxX??1540)+10;
  const furniture=[[-395,-200,-218,-100],[-202,-200,-82,-134],[0,-200,255,-92],[275,-200,423,-135],[316,-130,424,103],[-425,10,-312,143]];
  const grid=new Map(),chunk=(x,y)=>Math.floor(x/160)+100*Math.floor(y/160);
  for(const o of forest.obstacles){
@@ -13,7 +14,7 @@ export function makeNavigation(forest){
  function pass(x,y,inside){
   if(inside)return abs(x)<395&&y>=-162&&y<186&&!furniture.some(r=>x>r[0]-10&&x<r[2]+10&&y>r[1]&&y<r[3]+7);
   // Stop at the south wall or the eaves. Keep the walkable landing clear.
-  if(x<-1910||x>1550||y>689||y< -2108||x>185&&x<695&&y< -1784||forest.depth(x,y)>.74)return false;
+  if(x<-1910||x>maxX||y>689||y< -2108||x>185&&x<695&&y< -1784||forest.depth(x,y)>.74)return false;
   const nearby=grid.get(chunk(x,y));
   if(nearby)for(const o of nearby){
    if((x-o.x)**2+((y-o.y)*1.31)**2<(o.r+10)**2)return false
