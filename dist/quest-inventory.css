@@ -22,11 +22,8 @@
  width:18px;height:18px;border:1px solid #e8cfaaad;border-radius:4px;
  color:#f8e6c6;background:#22162c;box-shadow:0 2px 0 #070612;font:600 11px/1 monospace
 }
-/* Keep the handle clear of the cabin's archive shortcut and open applications. */
+/* Leave the desktop clear. F still opens the inventory outside Explorer. */
 #farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"]) .kq-open {
- top:max(16px,env(safe-area-inset-top));right:calc(97px + clamp(5px,1.8vw,28px))
-}
-#farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"] :is(.pc-window,.pc-menu):not([hidden])) .kq-open {
  display:none
 }
 #farland-opening-v4 .kq-veil {
@@ -92,12 +89,6 @@
 .kq-float {filter:drop-shadow(0 4px 5px #000b)}
 @media(max-width:700px){
  #farland-opening-v4 .kq .kq-open {top:calc(var(--top) + 98px)}
-}
-@media(max-width:390px){
- #farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"]) .kq-open {
-  top:calc(max(10px,env(safe-area-inset-top)) + clamp(36px,6.3vh,54px) + 44px);
-  right:calc(16px + clamp(5px,1.8vw,28px))
- }
 }
 @media(max-height:440px){
  #farland-opening-v4 .kq-panel {width:min(470px,100%);padding-block:14px 17px}

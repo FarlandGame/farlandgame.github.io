@@ -22,7 +22,7 @@ const FIELD=['meadow','relic','talk'];
 const PLAY=['escape','mount','ride','dismount','stone','jump','meadow'];
 const forward=['KeyD','KeyW','ArrowUp','ArrowRight'],moves=[...forward,'KeyA','KeyS','ArrowDown','ArrowLeft'];
 const speaker='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="q-on" d="M16 9q3 3 0 6m2-9q6 6 0 12"/><path class="q-off" d="m16 10 5 5m0-5-5 5"/></svg>';
-export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,goldenKey=false}){
+export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,memory}){
  const L=words(lang),stage=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
  stage.lang=lang;stage.dir=lang==='fa'?'rtl':'ltr';stage.className='crossing';stage.tabIndex=-1;
  stage.innerHTML=`
@@ -123,7 +123,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    else if(scene==='dismount')enter('alight');
    else if(scene==='stone')enter('toss');
    else if(scene==='jump')enter('leap');
-   else if(scene==='meadow'&&near)enter(goldenKey?'relic':'talk');
+   else if(scene==='meadow'&&near)enter(memory.goldenKey?'relic':'talk');
    else if(['escape','ride','meadow'].includes(scene)){resetInput();focus();auto=id==='mark'||!auto;label()}
  }
  stage.addEventListener('click',e=>{
@@ -238,7 +238,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  }
  function drawField(W,H,w){
    const t=reduced?0:time;
-   position=frame(time,x,z,reduced,(c,u,v,r)=>avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),goldenKey),yaw,pitch);
+   position=frame(time,x,z,reduced,(c,u,v,r)=>avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),memory.goldenKey),yaw,pitch);
    const a=position;
    if(scene==='meadow'){
      mark.hidden=!near&&a.visible&&a.h<H*.21;
@@ -251,7 +251,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        if(mark.textContent!==text)mark.textContent=text
      }
      if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32)
-   }else if(goldenKey){
+   }else if(memory.goldenKey){
      const c=canvas.getContext('2d'),anchor={x:a.x,y:a.y-.915*a.h,width:.33*a.h};
      if(scene==='relic')relic(c,age,reduced,anchor);
      else crown(c,anchor.x,anchor.y,anchor.width,t,reduced)

@@ -9,11 +9,10 @@ import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm} from './desktop-heart.mjs?v=20';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
-import {makeQuest} from './quest.mjs?v=20';
+import {makeQuest} from './quest.mjs?v=21';
 import {makeAudio} from './quest-audio.mjs?v=20';
 
 const WORD = 'FLOWER', SECRET = 'FARLAND_GAME', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const keySlot='farland-violet-key-v1';
 const keyNames={
   fa:['کلید بنفش','کلید بنفش رو گرفتی'],en:['Violet key','Violet key acquired'],
   ru:['Фиолетовый ключ','Получен фиолетовый ключ'],es:['Llave violeta','Has conseguido la llave violeta'],
@@ -45,7 +44,6 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   let quest=null;
   const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow'})[shortcut];
   const [keyName,keyWon]=keyNames[lang]||keyNames.en;
-  try{memory.violetKey||=localStorage.getItem(keySlot)==='1'}catch{}
   if(!preview){music.warm('flower');warmVisitor()}
   const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
@@ -292,7 +290,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     else music.play('peel');
   }
   function endSecret(){
-    const complete=age>=21.2;
+    const complete=age>=21.2&&memory.violetKey;
     music.play('');
     for(const cue of ['cipher','prism'])fx.stop(cue);
     film.hidden=true;film.style.opacity='';film.width=film.height=1;frame=null;
@@ -313,7 +311,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   function enterQuest(initial='fire'){
     change('quest');$('.sr').textContent='';root.setAttribute('aria-label','Farland_game');frame=null;film.hidden=true;film.width=film.height=1;
     desk.inert=true;desk.hidden=true;escapeBar.hidden=true;alert.hidden=true;
-    quest=makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,goldenKey:memory.goldenKey});
+    quest=makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initial,onExit,onThemes,memory});
   }
   function escape(){
     if(quest){quest.escape();return}
@@ -431,7 +429,6 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       if(last<19&&age>=19){music.play('');fx.play('cipher')}
       if(last<21.2&&age>=21.2){
         fx.play('prism');memory.violetKey=true;badge.hidden=false;
-        try{localStorage.setItem(keySlot,'1')}catch{}
       }
       if(age>=24)film.style.opacity=String(Math.max(0,(24.4-age)/.4));
       if(age>=24.4)endSecret();
@@ -456,6 +453,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(shortcut==='flower'){memory.path=WORD;open('folder')}
   }
   return {step,escape,setSound:volume,
+    resetKeys(){badge.hidden=reward.hidden=true},
     interactive:()=>phase==='desktop'||!!quest?.interactive(),
     spelling:()=>phase==='desktop'&&app==='folder'&&!win.hidden&&menu.hidden,
     pause(){drag=null;quest?.pause();fx.play('keys')},
