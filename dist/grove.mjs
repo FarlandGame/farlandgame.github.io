@@ -1,5 +1,5 @@
 // Violet, Chapter II · The Glasswood
-import {makeInventory} from './quest-inventory.mjs?v=29';
+import {makeInventory} from './quest-inventory.mjs?v=30';
 import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=18';
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
@@ -111,7 +111,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=29').catch(err=>{
+  computerModule=import('./desktop.mjs?v=30').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })

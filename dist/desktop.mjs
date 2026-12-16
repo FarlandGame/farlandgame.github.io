@@ -12,8 +12,8 @@ import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
 import {makeQuest} from './quest.mjs?v=27';
 import {makeAudio} from './quest-audio.mjs?v=27';
 
-import {drawCut} from './desktop-anime.mjs?v=29';
-import {greenLabel} from './quest-inventory.mjs?v=29';
+import {drawCut,drawEmerald} from './desktop-anime.mjs?v=30';
+import {greenLabel} from './quest-inventory.mjs?v=30';
 const ANIME='ANIME';
 const WORD = 'FLOWER', SECRET = 'FARLAND_GAME', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const keyNames={
@@ -97,8 +97,11 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   let forward='',wrong='',minutes=-1,nextTime=0,errors=0,lastInput=0,alertTime=-1;
   let maximized=false,rewardUntil=0;
   const badge=cmd('jewel'),reward=$('.pc-reward');
-  let reel=null, sheet=null, versions=false;
+  let reel=null,cutMode='',versions=false;
+  const emerald='<img alt="" src="assets/violet/emerald30.webp">';
   function setPrize(green){
+    badge.innerHTML=green?emerald:jewel;
+    reward.innerHTML=(green?emerald:jewel)+'<span></span>';
     badge.hidden=!memory.violetKey&&!memory.greenKey;
     badge.classList.toggle('emerald',green);reward.classList.toggle('emerald',green);
     badge.title=green?greenLabel(lang):keyName;badge.setAttribute('aria-label',badge.title);
@@ -137,7 +140,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     const d=Math.min(window.devicePixelRatio||1,1.8,Math.sqrt(1800000/(w*h)));
     sky.width=Math.max(1,Math.round(w*d));sky.height=Math.max(1,Math.round(h*d));
     wallpaper(sky);
-    if(frame) setupFilm();
+    if(reel)sizeCut();else if(frame) setupFilm();
   }
   function launcher(open) {
     menu.hidden=!open;cmd('start').setAttribute('aria-expanded',String(open));
@@ -186,8 +189,8 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
          ${button('run','Run it',symbol('run')+'<span>Run it</span>','pc-file pc-run')}
          ${button('anime','Anime',symbol('folder')+'<span>Anime</span>','pc-file pc-run pc-anime')}
          <div class="pc-cuts" hidden>
-          ${button('skin','Farland_game • Skin',symbol('game')+'<span>Skin.mp4</span>','pc-file pc-run')}
-          ${button('cel','Farland_game • Anime',symbol('run')+'<span>Anime.mp4</span>','pc-file pc-run')}
+          ${button('cel','Farland_game • Anime','<img alt="" src="assets/violet/anime30.webp"><span>Farland_game<br>Anime.mp4</span>','pc-file')}
+          ${button('skin','Farland_game • Skin','<img alt="" src="assets/violet/skin30.webp"><span>Farland_game<br>Skin.mp4</span>','pc-file')}
          </div>
          ${button('secret','FARLAND_GAME.exe',symbol('run')+'<span>FARLAND_GAME.exe</span>','pc-file pc-run pc-unlisted')}
          <div class="pc-empty" hidden>No items match your search.</div>
@@ -242,7 +245,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     const info=versions?'2 items':wrong?'0 items':done||path==='FARLAND'?'1 item':'26 items';
     $('.pc-count').textContent=info;
     $('.sr').textContent='Archive '+[...here].join(' ')+', '+info;
-    focus(wrong?$('.pc-lost button'):done?cmd(path===ANIME?(versions?'skin':'anime'):path===WORD?'run':'secret'):cmd(path==='FARLAND'?'dir-_':here?'dir-A':'dir-F'));
+    focus(wrong?$('.pc-lost button'):done?cmd(path===ANIME?(versions?'cel':'anime'):path===WORD?'run':'secret'):cmd(path==='FARLAND'?'dir-_':here?'dir-A':'dir-F'));
     if(reduced)return;
     const secret=path.startsWith('FA')&&!wrong;
     if(secret){
@@ -316,31 +319,62 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     frame=phase==='bloom'?makeBloom(film):phase==='secret'?makeHeartFilm(film):makePeel(film);
     prevFrame=-1;
   }
+  function sizeCut(){
+    const limit=phase==='emerald'?1080000:1800000;
+    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(limit/Math.max(1,width*height)));
+    film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));prevFrame=-1;
+  }
   function playCut(mode){
-    const clip=document.createElement('video');
-    reel=clip;clip.playsInline=true;clip.muted=!sound;
-    clip.src='assets/violet/door29.mp4';
-    const failed=()=>{if(reel===clip){finishCut(false);showKey('Playback error · Retry')}};
-    if(mode==='cel'){
-      sheet=new Image();sheet.onerror=failed;sheet.src='assets/violet/cels29.webp';
-    }
+    const clip=new Audio('assets/violet/threshold30.m4a');
+    reel=clip;cutMode=mode;clip.muted=!sound;
+    const failed=()=>{if(reel===clip){stopCut();showKey('Playback error · Retry')}};
+    width=width||screen.clientWidth;height=height||screen.clientHeight;
     close();change('anime');desk.inert=true;desk.hidden=true;reward.hidden=true;
-    film.width=540;film.height=720;film.hidden=false;film.setAttribute('aria-label','Farland_game • '+mode);
+    sizeCut();film.hidden=false;film.setAttribute('aria-label','Farland_game • '+(mode==='cel'?'Anime':'Skin'));
     const leave=escapeBar.querySelector('[data-do=exit]');
     leave.title=leave.textContent='Desktop';leave.setAttribute('aria-label',leave.title);
     escapeBar.hidden=false;lastInput=-3;focus(root);
-    clip.onended=()=>{if(reel===clip)finishCut(true)};
+    clip.onended=()=>{
+      if(reel!==clip)return;
+      change('emerald');sizeCut();lastInput=-3;escapeBar.hidden=true;
+      film.setAttribute('aria-label',greenLabel(lang));
+      // Playback completed. One award per visit, even if the player skips the flourish.
+      memory.greenKey=true;setPrize(true);
+    };
     clip.onerror=failed;clip.play().catch(failed);
+    fx.warm('cipher');
   }
-  function stopCut(){
-    const clip=reel;reel=null;sheet=null;
+  function releaseCut(){
+    const clip=reel;reel=null;
     if(clip){clip.onended=clip.onerror=null;clip.pause();clip.removeAttribute('src');clip.load()}
   }
-  function finishCut(won){
-    stopCut();film.hidden=true;escapeBar.hidden=true;escapeBar.classList.remove('pc-visible');
+  function stopCut(){
+    const won=phase==='emerald';
+    releaseCut();film.hidden=true;film.width=film.height=1;
+    escapeBar.hidden=true;escapeBar.classList.remove('pc-visible');
     desk.hidden=false;desk.inert=false;change('desktop');open('folder');
-    if(won){if(!memory.greenKey)fx.play('prism');memory.greenKey=true;setPrize(true);showKey(greenLabel(lang)+' ✓')}
+    if(won)showKey(greenLabel(lang)+' ✓');
   }
+  function cutFrame(last){
+    const award=phase==='emerald', t=award?age:reel.currentTime;
+    if(award){
+      if(last<1.05&&t>=1.05)fx.play('prism');
+      if(last<3.66&&t>=3.66)fx.play('keys');
+      if(t>=4.1){stopCut();return}
+    }
+    const n=Math.floor(t*30);
+    if(n===prevFrame)return;
+    const c=film.getContext('2d'),w=film.width,h=film.height;
+    if(award)drawEmerald(c,w,h,t,greenLabel(lang),reduced);
+    else drawCut(c,w,h,t,cutMode,reduced);
+    prevFrame=n;
+  }
+  document.addEventListener('visibilitychange',()=>{
+    const active=reel;
+    if(!active||phase!=='anime')return;
+    if(document.hidden)active.pause();
+    else active.play().catch(()=>{if(reel===active)stopCut()});
+  },opts);
   function project(which){
     close();alert.hidden=true;reward.hidden=true;change(which);desk.inert=true;
     film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A one-armed automaton reaches out from behind the wallpaper');
@@ -378,7 +412,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   }
   function escape(){
     if(quest){quest.escape();return}
-    if(reel)return finishCut(false);
+    if(reel)return stopCut();
     if(phase==='secret')return endSecret();
     if(!alert.hidden){alert.hidden=true;focus(root)}
     else if(phase!=='desktop')onThemes();
@@ -388,7 +422,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   }
   function command(action) {
     if(action==='mute'){mute();return}
-    if(action==='exit'){if(reel)return finishCut(false);if(phase==='secret')endSecret();else if(phase!=='desktop')onThemes();return}
+    if(action==='exit'){if(reel)return stopCut();if(phase==='secret')endSecret();else if(phase!=='desktop')onThemes();return}
     if(action==='ok'){alert.hidden=true;focus(root);return}
     if(phase==='fault'){fault(age>2.55);return}
     if(phase!=='desktop')return;
@@ -476,14 +510,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       return;
     }
     if(age-lastInput>1.3)escapeBar.classList.remove('pc-visible');
-    if(reel){
-      const t=reel.currentTime,n=Math.floor(t*30);
-      if(n===prevFrame||reel.readyState<2)return;
-      const c=film.getContext('2d');
-      if(t<5.1)c.drawImage(reel,0,0,540,720);
-      else if(!sheet||sheet.naturalWidth)drawCut(c,sheet,t);
-      prevFrame=n;return;
-    }
+    if(reel){cutFrame(last);return}
     const n=Math.floor(age*30);
     if(n!==prevFrame){
       if(phase==='bloom'){
@@ -534,9 +561,9 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   return {step,escape,setSound:volume,
     resetKeys(){badge.hidden=reward.hidden=true},
     interactive:()=>phase==='desktop'||!!quest?.interactive(),
-    spelling:()=>phase==='desktop'&&app==='folder'&&!win.hidden&&menu.hidden,
+    spelling:()=>phase==='desktop'&&!versions&&app==='folder'&&!win.hidden&&menu.hidden,
     pause(){drag=null;quest?.pause();fx.play('keys')},
     destroy(){
-    dead=true;stopCut();scope.abort();game?.destroy();quest?.destroy();music.destroy();fx.destroy();score.destroy();frame=null;root.remove();
+    dead=true;releaseCut();scope.abort();game?.destroy();quest?.destroy();music.destroy();fx.destroy();score.destroy();frame=null;root.remove();
   }};
 }

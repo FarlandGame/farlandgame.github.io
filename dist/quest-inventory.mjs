@@ -122,7 +122,7 @@ export function makeInventory({screen,lang,memory,onChange}){
   if(held&4)keys.push(['green',greenLabel(lang)])
   total.textContent=count(keys.length)
   if(!keys.length)keys.push(['empty',empty])
-  tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}">${type==='empty'?ring():cut(type)}<span>${name}</span></div>`).join('')
+  tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}">${type==='empty'?ring():type==='green'?'<img alt="" class="kq-float" src="assets/violet/emerald30.webp">':cut(type)}<span>${name}</span></div>`).join('')
  }
  function change(show){
   if(opened===show)return
