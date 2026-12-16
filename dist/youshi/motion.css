@@ -1,0 +1,85 @@
+/* Tangible targets on phones. Leave room for longer English slide labels. */
+@media(max-width:760px) {
+  .hero .art{touch-action:pan-y pinch-zoom}
+  .hero .hero-nav{
+    top:calc(var(--artH) - 80px);
+    max-width:calc(100% - var(--edge) * 2);
+    gap:clamp(.38rem,2.4vw,.78rem)
+  }
+  .hero-nav button{flex:none;width:44px;height:44px}
+  .hero-nav .meter{flex:0 1 54px;min-width:12px}
+  .hero-nav .count,.hero-nav .slide-title{white-space:nowrap;letter-spacing:normal}
+  .hero-nav .slide-title{padding-left:.6rem}
+  .hero .photograph path{vector-effect:non-scaling-stroke;stroke-width:1.32px}
+  .hero .photograph circle{transform:scale(1.22)}
+  .hero-copy .hero-summary,.hero-copy h2,.guide h3{ text-wrap:balance }
+  .hero-copy .hero-summary{line-height:1.8}
+  .tour-entry button{min-height:44px}
+  .walkbar{
+    bottom:calc(.75rem + env(safe-area-inset-bottom,0px));
+    padding:.3rem .46rem;gap:.32rem
+  }
+  .walkbar button{width:42px;height:42px}
+  .walk-name{min-width:0;overflow-wrap:anywhere}
+  .services .service .anatomy{height:56px}
+  .services .service .service-arrow{flex:none}
+}
+@media(max-width:400px) {
+  [lang=en] .hero .lead-ctas .btn{min-width:0;padding-inline:.72em}
+  [lang=en] .hero .lead-ctas .icon{display:none}
+}
+@media(max-width:355px) {
+  .hero .hero-nav{gap:.35rem}
+  .hero-nav .meter{margin:0}
+  .hero-nav .slide-title,.hero-nav .count{font-size:.8rem}
+  .walkbar button{width:38px;height:38px}
+}
+
+@keyframes clinic-ink {
+  from{stroke-dasharray:var(--ink-length);stroke-dashoffset:var(--ink-length)}
+  to{stroke-dasharray:var(--ink-length);stroke-dashoffset:0}
+}
+@keyframes clinic-focus {
+  from{transform:scale(1.026)}
+  to{transform:none}
+}
+@media (max-width:760px), (pointer:coarse) {
+  .hero-nav button,.tour-entry button,.service,.lead-ctas .btn,.walkbar button{touch-action:manipulation}
+  .hero .picture{transition:opacity .48s ease,transform .92s var(--curve)}
+  .hero .picture:not(.on){transform:translate(-50%,-50%) scale(1.025)}
+  .hero .picture:first-child .photograph{transform-origin:50% 34%;animation:clinic-focus 1.24s var(--curve)}
+  /* Keep the trace and the photo on the same transform as the slide comes into focus. */
+  .hero .picture.on .photograph path{animation-duration:1.45s;animation-delay:.2s}
+  .hero .picture.on .photograph g{animation-duration:.46s;animation-delay:.2s}
+  .hero .picture.on .photograph g:nth-of-type(2){animation-delay:.72s}
+  .hero .picture.on .photograph g:nth-of-type(3){animation-delay:1.05s}
+  .hero-copy>*{animation-duration:.58s}
+  .hero .hero-copy .tour-entry{animation-delay:.35s}
+  .hero-nav button .icon,.service .anatomy{transition:transform .23s var(--curve)}
+  .hero-nav button[data-action=prev]:active .icon{transform:translateX(-3px)}
+  .hero-nav button[data-action=next]:active .icon{transform:translateX(3px)}
+  .service:active .anatomy{transform:scale(.94)}
+  .service.draw-service .anatomy path{
+    animation:clinic-ink .93s cubic-bezier(.27,.58,.35,1) var(--delay,0s) backwards
+  }
+  .service.draw-service .anatomy path + path{animation-delay:calc(var(--delay,0s) + .21s)}
+  .guide li>span::after{transform-origin:right;transition:transform .82s .12s var(--curve)}
+  [dir=ltr] .guide li>span::after{transform-origin:left}
+  .guide li.waiting>span::after{transform:scaleX(0)}
+  .guide li.reveal,.faq details.reveal,.services .service.reveal{transition-duration:.54s,.62s}
+}
+@media (hover:none) {
+  .service:hover:not(:active) .service-arrow{transform:none}
+}
+/* CSS-only fallbacks keep the final illustration visible even with animations off. */
+html[data-motion=reduce] .hero :is(.photograph,.photograph path,.photograph g){animation:none}
+html[data-motion=reduce] .hero .on .photograph path{stroke-dashoffset:0}
+html[data-motion=reduce] .hero .on .photograph g{opacity:1}
+html[data-motion=reduce] .service.draw-service .anatomy path{animation:none}
+html[data-motion=reduce] .guide li>span::after{transition:none;transform:none}
+@media(prefers-reduced-motion:reduce) {
+  .hero .on .photograph path{stroke-dashoffset:0}
+  .hero .on .photograph g{opacity:1}
+  .service.draw-service .anatomy path{animation:none}
+  .guide li>span::after{transition:none;transform:none}
+}

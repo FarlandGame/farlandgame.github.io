@@ -1,9 +1,9 @@
 'use strict';
 let photoIndex=0,lightbox=null,appearObserver,scrollFrame=0;
-const portraits=['assets/doctor.jpg','assets/ai-window.webp','assets/consult.webp','assets/ai-reading.webp','assets/studio.webp'];
+const portraits=['assets/studio.webp','assets/ai-window.webp','assets/consult.webp','assets/ai-reading.webp','assets/doctor.jpg'];
 const officePhotos=['assets/door.webp','assets/reception.webp','assets/waiting.webp'];
 const locator='https://nshn.ir/?destination=35.7259505,51.4269979&vehicle=d';
-const movementOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const movementOK=clinicPreferences.smooth;
 paths.zoom='<path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/><path d="m3 3 6 6m6 6 6 6"/>';
 paths.zoomIn='<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>';
 paths.route='<path d="m12 2 10 10-10 10L2 12z"/><path d="M8.5 15v-3a1 1 0 0 1 1-1H16m-2.5-2.5L16 11l-2.5 2.5"/>';
@@ -15,8 +15,7 @@ const registry='https://membersearch.irimc.org/member/profile?id=6ac85996-21da-4
 paths.files='<path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4M7 9l5-5 5 5m-5-5v12"/>';
 function photoLabels(office=false){
  if(office)return t(['ورودی ساختمان','پذیرش مطب','سالن انتظار'],['Building entrance','Reception','Waiting room']);
- const concepts=t(['کنار پنجره','پشت میز','در حال مطالعه','پرترهٔ رسمی'],['By the window','At the desk','Reading','Studio portrait']);
- return [t('عکس اصلی دکتر یوشی · داروها','Original portrait · Darooha'),...concepts.map(label=>label+t(' · ساختهٔ هوش مصنوعی',' · AI generated'))]
+ return t(['پرترهٔ روبه‌رو','کنار پنجره','پشت میز','در حال مطالعه','عکس اصلی دکتر یوشی · داروها'],['Front portrait','By the window','At the desk','Reading','Original portrait · Darooha'])
 }
 function bioSection(){
  const info=photoLabels();
@@ -32,14 +31,42 @@ function bioSection(){
  </div>
  <figure class="doctor-album reveal">
  <div class="album-main"><button class="album-open" data-action="doc-zoom" aria-label="${t('بزرگ‌نمایی عکس پزشک','Open portrait')}">
- ${portraits.map((src,i)=>`<img src="${src}" alt="${info[i]}" aria-hidden="${i!==photoIndex}" class="album-page ${i===photoIndex?'active':''} page-${i}" loading="lazy" />`).join('')}
+ ${portraits.map((src,i)=>`<img src="${src}" alt="${info[i]}" aria-hidden="${i!==photoIndex}" class="album-page ${i===portraits.length-1?'official-photo':''} ${i===photoIndex?'active':''} page-${i}" loading="lazy" />`).join('')}
  <span class="expand">${icon('zoom')}</span></button>
  <div class="photo-meta"><span class="doctor-caption" aria-live="polite">${info[photoIndex]}</span><bdi dir="ltr">${num('0'+(photoIndex+1)+' / 0'+portraits.length)}</bdi></div>
- <div class="thumbs">${portraits.map((src,i)=>`<button data-action="portrait" data-index="${i}" aria-label="${info[i]}" aria-pressed="${i===photoIndex}"><img alt="" src="${src}" loading="lazy"><small>${i?'AI':t('اصلی','Original')}</small></button>`).join('')}</div>
+ <div class="thumbs">${portraits.map((src,i)=>`<button data-action="portrait" data-index="${i}" aria-label="${info[i]}" aria-pressed="${i===photoIndex}"><img alt="" src="${src}" loading="lazy"></button>`).join('')}</div>
  </div>
 
  </figure>
  </div></section>`
+}
+function enableAlbumGestures(){
+ const frame=$('.album-open');
+ let gesture=null,skipClick=false;
+ function advance(by){changePortrait((photoIndex+portraits.length+by)%portraits.length)}
+ frame.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary){gesture=null;return}
+  skipClick=false;
+  gesture={x:e.clientX,y:e.clientY,id:e.pointerId};
+  frame.setPointerCapture?.(e.pointerId)
+ });
+ frame.addEventListener('pointercancel',()=>{gesture=null});
+ frame.addEventListener('pointerup',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;
+  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+  gesture=null;
+  if(Math.abs(dx)>32&&Math.abs(dx)>1.25*Math.abs(dy)){
+   skipClick=true;advance((dx<0?1:-1)*(en?1:-1))
+  }
+ });
+ frame.addEventListener('click',ev=>{
+  if(skipClick&&ev.detail){ev.preventDefault();ev.stopPropagation()}
+  skipClick=false
+ });
+ frame.addEventListener('keydown',ev=>{
+  if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight')return;
+  ev.preventDefault();advance((ev.key==='ArrowRight'?1:-1)*(en?1:-1))
+ });
 }
 function changePortrait(i){
  photoIndex=i;$$('.album-page').forEach((el,j)=>{el.classList.toggle('active',i===j);el.setAttribute('aria-hidden',String(i!==j))});
@@ -61,7 +88,7 @@ function openMedia(office,n,autoplay=false){
  const images=office?officePhotos:portraits;
  modal(office?t('گالری مطب','Office gallery'):nameOfDoctor(),`<div class="light-content">
  <div class="media-stage">
- ${images.map((url,i)=>`<img src="${url}" alt="${photoLabels(office)[i]}" class="media-${i} ${!i&&!office?'original-headshot':''}">`).join('')}
+ ${images.map((url,i)=>`<img src="${url}" alt="${photoLabels(office)[i]}" class="media-${i} ${!office&&i===portraits.length-1?'original-headshot':''}">`).join('')}
  <button data-action="media-back" aria-label="${t('تصویر قبلی','Previous image')}">${icon(en?'left':'right')}</button>
  <button data-action="media-forward" aria-label="${t('تصویر بعدی','Next image')}">${icon(en?'right':'left')}</button>
  </div>
@@ -70,6 +97,7 @@ function openMedia(office,n,autoplay=false){
  lightbox={office,n,autoplay,timer:null};paintMedia(0);
  let swipe;
  const stage=$('.media-stage');stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;swipe=e.clientX;stage.setPointerCapture?.(e.pointerId)});
+ stage.addEventListener('pointercancel',()=>{swipe=undefined});
  stage.addEventListener('pointerup',e=>{if(swipe!==undefined&&Math.abs(e.clientX-swipe)>40)paintMedia((e.clientX<swipe?1:-1)*(en?1:-1));swipe=undefined})
 }
 function paintMedia(by){
@@ -81,6 +109,7 @@ function paintMedia(by){
  const ctl=$('[data-action="slideshow"]');ctl.innerHTML=icon(b.autoplay?'pause':'play');
  ctl.setAttribute('aria-label',b.autoplay?t('توقف تور','Pause slides'):t('پخش تور','Play slides'));
  const holder=$('.media-time');holder.innerHTML=b.autoplay?'<i></i>':'';
+ if(!b.office&&b.n!==photoIndex)changePortrait(b.n);
  if(b.autoplay)b.timer=setTimeout(()=>{if(lightbox===b)paintMedia(1)},4400);
 }
 function streetMap(){
@@ -116,9 +145,12 @@ function guideSection(){
  <ol>${steps.map(([title,detail,cta],i)=>`<li class="reveal"><span>${num('0'+(i+1))}</span><h3>${title}</h3><p>${detail}</p>${cta}</li>`).join('')}</ol>
  </div></section>`
 }
-function initExperience(){
-
+function observeSections(firstRender){
  appearObserver?.disconnect();
+ if(!movementOK()){
+   for(const node of $$('.reveal.waiting'))node.classList.remove('waiting');
+   return;
+ }
  if('IntersectionObserver' in window&&movementOK()){
    appearObserver=new IntersectionObserver(entries=>{
      for(const entry of entries)if(entry.isIntersecting){
@@ -126,13 +158,18 @@ function initExperience(){
      }
    },{rootMargin:'0px 0px 36px 0px',threshold:.016});
    for(const node of $$('.reveal, .service, .faq details')){
+     if(!firstRender&&node.getBoundingClientRect().top<=innerHeight+18){node.classList.remove('waiting');continue}
      node.classList.add('reveal','waiting');appearObserver.observe(node);
    }
  }
+}
+function initExperience(){
+ observeSections(true);
+ enableAlbumGestures();
  $$('.service').forEach((el,i)=>{
    el.style.setProperty('--delay',i*.09+'s');
-   el.addEventListener('pointerenter',()=>{
-    if(!movementOK())return;
+   el.addEventListener('pointerenter',e=>{
+    if(e.pointerType==='touch'||!movementOK())return;
     $$('path',el).forEach(path=>{let l=path.getTotalLength();path.animate([{strokeDasharray:l,strokeDashoffset:l},{strokeDasharray:l,strokeDashoffset:0}],{duration:930,easing:'cubic-bezier(.15,.55,.3,1)'})})
    })
  });
@@ -148,7 +185,7 @@ function paintScroll(){
  scrollFrame=0;
  $('.to-top')?.classList.toggle('visible',scrollY>innerHeight*.85);
  const photo=$('.hero .art');
- if(photo&&scrollY<innerHeight*1.6&&movementOK()){
+ if(photo&&innerWidth>760&&scrollY<innerHeight*1.6&&movementOK()){
    photo.style.setProperty('--drift',Math.min(scrollY*.046,32)+'px')
  }
 }
@@ -213,9 +250,9 @@ function startWalk(){
  [4300,t('جراحی گوش','Ear surgery'),()=>changeSlide(1-slide)],
  [8200,t('مشاورهٔ جراحی','Consultations'),visit('#services')],
  [11700,t('معرفی پزشک','Meet the doctor'),()=>{changePortrait(0);visit('#about','.about-copy')()}],
- [15100,t('عکس اصلی پزشک','Original portrait'),visit('#about','.doctor-album')],
- [18600,t('پرترهٔ پیشنهادی','AI portrait'),()=>changePortrait(1)],
- [21500,t('پرترهٔ پیشنهادی','AI portrait'),()=>changePortrait(3)],
+ [15100,t('پرترهٔ روبه‌رو','Front portrait'),visit('#about','.doctor-album')],
+ [18600,t('کنار پنجره','By the window'),()=>changePortrait(1)],
+ [21500,t('در حال مطالعه','Reading'),()=>changePortrait(3)],
  [24400,t('ورودی مطب','Entrance'),()=>{changePortrait(0);visit('#office','.scene')();$('.office-reel').scrollTo({left:0,behavior:'instant'})}],
  [27400,t('پذیرش','Reception'),()=>{if(narrow())jumpTo($$('.scene')[1])}],
  [29900,t('سالن انتظار','Waiting room'),()=>{if(narrow())jumpTo($$('.scene')[2])}],

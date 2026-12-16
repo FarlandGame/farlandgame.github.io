@@ -34,6 +34,7 @@ function faqItems(){return [
 ]}
 function mapLink(cl='outline'){return `<a class="btn ${cl}" href="${mapURL}" target="_blank" rel="noopener noreferrer">${icon('pin')}${t('نمایش روی نقشه','View on map')}</a>`}
 function brand(){return `<a class="brand" dir="rtl" href="#home" aria-label="${nameOfDoctor()}"><img src="assets/mark.svg" alt="" width="58" height="74"><span>دکتر یوشی<small dir="ltr">DR. YOUSHI</small></span></a>`}
+paths.adjust='<path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/>';
 function build(){
  
  document.documentElement.lang=en?'en':'fa';
@@ -43,8 +44,9 @@ function build(){
  <a class="skip" href="#main">${t('رفتن به محتوا','Skip to content')}</a>
  <header id="bar"><div class="wrap top">
  ${brand()}
- <nav id="links" aria-label="${t('منوی اصلی','Main menu')}">${navItems().map(([id,title])=>`<a href="#${id}" class="${id==='home'?'current':''}">${title}</a>`).join('')}</nav>
+ <nav id="links" aria-label="${t('منوی اصلی','Main menu')}">${navItems().map(([id,title])=>`<a href="#${id}" class="${id==='home'?'current':''}">${title}</a>`).join('')}<button class="menu-lang" data-action="locale">${icon('globe')}${t('English','فارسی')}</button></nav>
  <div class="actions">
+ ${clinicPreferences.control()}
  <button class="locale" data-action="locale" aria-label="${t('English','فارسی')}">${icon('globe')}${t('EN','فا')}</button>
  ${btn('book',t('دریافت نوبت','Book a visit'),'calendar')}
  <button class="hamburger" aria-controls="links" aria-label="${t('فهرست','Menu')}" aria-expanded="false" data-action="menu">${icon('menu')}</button>
@@ -78,10 +80,11 @@ function build(){
  <div class="footer-start">${brand()} <div class="foot-middle">${tel()}<small>${street()}</small></div>
  ${btn('book',selectText(),'calendar','light')}</div>
  <div class="meta"><div><p>${t('طرح پیشنهادی و غیررسمی مطب. اسلایدهای بالای صفحه عکس مدل هستند. نوبت‌گیری آزمایشی است.','Independent demonstration. The slides show models. The booking calendar is a demo.')}</p>
- <button data-action="credits">${t('منابع تصاویر','Photo credits')}</button> <span dir="ltr">Quadrant Studio</span> <button class="private-view" data-action="own-images">${t('مقایسهٔ خصوصی دو عکس','Private photo comparison')}</button></div><div class="meta-buttons">
- ${btn('vcard',t('کارت ویزیت','Contact card'),'license','foot-action')}${btn('history',t('درخواست‌های من','My requests'),'calendar','foot-action')}${btn('desk',demoDesk(),'desk','foot-action')}${btn('game',gameText(),'grid','foot-action')}</div></div>
+ <button data-action="credits">${t('منابع تصاویر','Photo credits')}</button> <button class="private-view" data-action="own-images">${t('مقایسهٔ خصوصی دو عکس','Private photo comparison')}</button></div><div class="meta-buttons">
+ ${btn('vcard',t('کارت ویزیت','Contact card'),'license','foot-action')}${btn('history',t('درخواست‌های من','My requests'),'calendar','foot-action')}${btn('desk',demoDesk(),'desk','foot-action')}${btn('game',gameText(),'grid','foot-action')}${btn('up',t('بازگشت به بالا','Back to top'),'backTop','foot-action mobile-up')}</div></div>
+ <p class="designer">${t('طراحی و توسعه توسط بردیا علیزاده، ملقب به کبیر، با نام هنری','Design and development by Bardiya Alizadeh, known as Kabir, under the name')} <bdi dir="ltr">Farland_game</bdi></p>
  </div></footer>`;
- initExperience(); setMeter();syncNav();
+ initExperience(); setupClinicMotion();setMeter();syncNav();
  const art=$('.art');let pt;
  art.addEventListener('pointerdown',e=>{pt=[e.clientX,e.clientY];art.setPointerCapture?.(e.pointerId)});
  art.addEventListener('pointerup',e=>{if(!pt)return;const d=e.clientX-pt[0];if(Math.abs(d)>40&&Math.abs(d)>Math.abs(e.clientY-pt[1]))changeSlide(d<0?1:-1);pt=null});
@@ -94,7 +97,7 @@ function changeSlide(by){
  const count=topics().length;slide=(slide+by+count)%count;
  $$('.picture').forEach((el,i)=>el.classList.toggle('on',i===slide));
  $('.count').textContent=slideLabel();$('.slide-title').textContent=topics()[slide][0];setMeter();
- let p=$('.hero-summary');p.textContent=topics()[slide][2];if(!matchMedia('(prefers-reduced-motion: reduce)').matches)p.animate([{opacity:.15,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480});
+ let p=$('.hero-summary');p.textContent=topics()[slide][2];if(movementOK())p.animate([{opacity:.15,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:480});
 }
 function syncNav(){
  const progress=scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight);$('.readline')?.style.setProperty('--progress',Math.min(1,progress));
@@ -147,7 +150,7 @@ function service(i){
  ${btn('contact',contactText(),'phone','text')}</div>`);
 }
 function credits(){
- modal(t('منابع تصاویر و اطلاعات','Images and information'),`<div class="info"><p>${t('پرترهٔ اصلی و اطلاعات مطب از نمایه‌های عمومی دکتر هستند. چهار پرترهٔ پیشنهادی با هوش مصنوعی ساخته شده‌اند.','The original headshot and details come from public medical profiles. Four proposed portraits are AI generated.')}</p>
+ modal(t('منابع تصاویر و اطلاعات','Images and information'),`<div class="info"><p>${t('چهار پرترهٔ اول آلبوم، تصویرهای پیشنهادی ساخته‌شده با هوش مصنوعی‌اند. عکس پنجم از نمایهٔ اصلی دکتر در داروهاست.','The first four portraits are AI-generated concepts. The fifth is the original photograph from the doctor’s Darooha profile.')}</p>
  <div class="sources" dir="ltr"><a href="${registry}" target="_blank" rel="noopener noreferrer">IRIMC · 23186</a><a href="https://www.darooha.com/doctors/mohammadreza-youshi" target="_blank" rel="noopener noreferrer">Darooha · Dr. Youshi</a>
  <a href="https://axon.me/hcps/23186-mohammad-reza-yoshi/" target="_blank" rel="noopener noreferrer">Axon · 23186</a></div>
  <p>${t('عکس‌های ورودی، پذیرش و سالن انتظار از صفحهٔ مطب در گوگل مپس، فوریهٔ ۲۰۲۴ هستند.','Office photographs are from the Google Maps listing, February 2024.')}</p>
@@ -167,6 +170,8 @@ document.addEventListener('click',e=>{
  if(!target)return;
  if(extraAction(a,target))return;
  switch(a){
+ case 'settings':clinicPreferences.show();break;
+ case 'pref-reset':clinicPreferences.reset();break;
  case 'close':panel.close();break;
  case 'prev':changeSlide(-1);break;
  case 'next':changeSlide(1);break;
