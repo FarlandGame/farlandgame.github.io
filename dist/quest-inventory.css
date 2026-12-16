@@ -1,0 +1,119 @@
+/* A single case above the foreground scene, with no hit box outside its handle. */
+#farland-opening-v4 .kq {
+ position:absolute;inset:0;z-index:10;pointer-events:none;color:#fff4d8;
+ font:500 16px/1.5 Georgia,"Times New Roman",serif;text-align:center;user-select:none
+}
+#farland-opening-v4 .kq:lang(fa){font-family:Vazirmatn,Tahoma,sans-serif}
+#farland-opening-v4 .kq button {
+ display:grid;place-items:center;pointer-events:auto;color:inherit;font:inherit;cursor:pointer;
+ border:0;margin:0;padding:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+#farland-opening-v4 .kq .kq-open {
+ position:absolute;right:var(--edge);top:calc(var(--top) + 52px);height:44px;width:44px;
+ border:1px solid #d5b0828c;border-radius:50%;background:radial-gradient(circle at 55% 9%,#3e2e50,#0f0b1bef 80%);
+ box-shadow:inset 0 0 0 3px #100a1c,0 2px 9px #0805138a;transition:border-color .2s,box-shadow .2s
+}
+#farland-opening-v4 .kq .kq-open:hover {
+ color:white;border-color:#f6d79d;box-shadow:inset 0 0 0 3px #27143a,0 0 15px #ae60f9a3
+}
+#farland-opening-v4 .kq-open svg {width:27px;height:27px}
+#farland-opening-v4 .kq-open kbd {
+ position:absolute;bottom:-3px;right:-4px;display:grid;place-items:center;
+ width:18px;height:18px;border:1px solid #e8cfaaad;border-radius:4px;
+ color:#f8e6c6;background:#22162c;box-shadow:0 2px 0 #070612;font:600 11px/1 monospace
+}
+/* Keep the handle clear of the cabin's archive shortcut and open applications. */
+#farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"]) .kq-open {
+ top:max(16px,env(safe-area-inset-top));right:calc(97px + clamp(5px,1.8vw,28px))
+}
+#farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"] :is(.pc-window,.pc-menu):not([hidden])) .kq-open {
+ display:none
+}
+#farland-opening-v4 .kq-veil {
+ position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;overscroll-behavior:contain;
+ padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at center,#1d0e35a6,#060310db 78%);backdrop-filter:blur(5px)
+}
+#farland-opening-v4 .kq-panel {
+ position:relative;isolation:isolate;width:min(544px,100%);max-height:100%;min-height:0;
+ border:1px solid #be945f;border-radius:6px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+ padding:clamp(15px,4.2vh,33px) clamp(13px,3vw,26px) clamp(17px,5.2vh,34px);
+ background:
+  radial-gradient(ellipse 75% 48% at 50% 0%,#6c458245,transparent),
+  repeating-linear-gradient(124deg,transparent 0 9px,#e6a3ff04 9px 10px,transparent 10px 12px),
+  linear-gradient(160deg,#1d142c,#0d091a 51%,#130e20);
+ box-shadow:0 18px 70px #000b,0 0 40px #4e256a40,inset 0 0 0 4px #0e0a16,inset 0 0 0 5px #8c68464f
+}
+.kq-rim {position:absolute;inset:6px;pointer-events:none}
+.kq-rim svg {position:absolute;width:clamp(38px,9vw,66px);height:auto;opacity:.86}
+.kq-rim svg:nth-child(1){left:0;top:0}
+.kq-rim svg:nth-child(2){right:0;top:0;transform:rotate(90deg)}
+.kq-rim svg:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
+.kq-rim svg:nth-child(4){left:0;bottom:0;transform:rotate(270deg)}
+#farland-opening-v4 .kq .kq-close {
+ position:absolute;top:10px;inset-inline-end:11px;width:44px;height:44px;
+ border-radius:50%;background:none;color:#dfc8a9
+}
+.kq-close svg {height:23px;width:23px}
+#farland-opening-v4 .kq .kq-close:hover {color:#fff;filter:drop-shadow(0 0 5px #ba73fc)}
+#farland-opening-v4 #kq-title {
+ color:#eed7b4;font-size:clamp(17px,min(5vw,4vh),22px);font-weight:500;
+ margin-inline:36px;text-shadow:0 2px 8px #170914
+}
+#kq-title:lang(en),#kq-title:lang(es),#kq-title:lang(ru){font-variant:small-caps;letter-spacing:.13em}
+.kq-divider {height:19px;display:flex;justify-content:center;align-items:center;gap:12px}
+.kq-divider::before,.kq-divider::after {
+ content:"";width:31%;height:1px;background:linear-gradient(90deg,transparent,#ddaf71)
+}
+.kq-divider::after {transform:scaleX(-1)}
+.kq[dir=rtl] .kq-divider {direction:ltr}
+.kq-divider i {
+ display:block;width:8px;height:8px;transform:rotate(45deg);background:linear-gradient(125deg,#fff1f7,#dc79ff 50%,#641dc1 51%);
+ border:1px solid #e6b98a;box-shadow:0 0 12px #9f55ff
+}
+#farland-opening-v4 #kq-total {
+ font-size:clamp(24px,min(7.7vw,5.2vh),35px);line-height:1.55;font-weight:600;
+ text-shadow:0 0 26px #e8a7ff54,0 2px 3px #070210
+}
+.kq-tray {display:flex;align-items:flex-start;justify-content:center;gap:clamp(5px,1vw,22px);margin-top:clamp(3px,1.4vh,14px)}
+.kq-piece {min-width:0;display:flex;flex-flow:column;align-items:center;position:relative;flex:1}
+.kq-piece svg {
+ display:block;width:min(100%,36vh,224px);height:auto;aspect-ratio:1;overflow:visible;
+ background:radial-gradient(ellipse,var(--aura),transparent 69%)
+}
+.kq-piece:only-child svg {width:min(100%,36vh,242px)}
+.kq-gold {--aura:#de86363b;color:#ffdd97}
+.kq-violet {--aura:#8024e655;color:#dfc0ff}
+.kq-empty {--aura:#9651b726;color:#ddccec}
+.kq-piece span {
+ display:block;max-width:100%;font-size:clamp(13px,min(4vw,3vh),19px);font-weight:500;
+ text-wrap:balance;line-height:1.5;margin-top:clamp(3px,1vh,12px);text-shadow:0 1px 5px #000
+}
+.kq-float {filter:drop-shadow(0 4px 5px #000b)}
+@media(max-width:700px){
+ #farland-opening-v4 .kq .kq-open {top:calc(var(--top) + 98px)}
+}
+@media(max-width:390px){
+ #farland-opening-v4 .violet-screen:has(.pc7[data-scene="desktop"]) .kq-open {
+  top:calc(max(10px,env(safe-area-inset-top)) + clamp(36px,6.3vh,54px) + 44px);
+  right:calc(16px + clamp(5px,1.8vw,28px))
+ }
+}
+@media(max-height:440px){
+ #farland-opening-v4 .kq-panel {width:min(470px,100%);padding-block:14px 17px}
+ .kq-divider {height:13px}
+ .kq-piece svg,.kq-piece:only-child svg {width:min(100%,35vh,155px)}
+ #farland-opening-v4 #kq-total{font-size:21px}
+}
+@media(max-height:300px){
+ .kq-piece svg,.kq-piece:only-child svg {width:min(100%,28vh)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .kq-veil {animation:kq-veil .16s ease-out both}
+ .kq-panel {animation:kq-lift .23s cubic-bezier(.15,.65,.3,1) both}
+ .kq-float {animation:kq-hover 4.1s ease-in-out infinite alternate}
+ .kq-violet .kq-float {animation-delay:-2.3s}
+ @keyframes kq-hover {from{transform:translateY(-2px)}to{transform:translateY(3px)}}
+ @keyframes kq-veil {from{opacity:0}}
+ @keyframes kq-lift {from{transform:translateY(8px) scale(.98);opacity:.2}}
+}

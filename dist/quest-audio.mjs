@@ -2,7 +2,7 @@
 // of windows needs just one Web Audio source, locked to the scene clock.
 const rate=24000, tau=Math.PI*2;
 const durations={
-  tear:1.99,lunge:1.16,heart:19,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
+  infect:5.48,tear:1.99,lunge:1.16,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
   mount:1.44,hoof:.31,dismount:1.4,throw:.85,depth:3.9,jump:3.1,key:2,talk:.23,
   dissolve:3.05,shock:1.24,spider:12.57,white:2.52
 };
@@ -107,7 +107,86 @@ function* render(cue,variant){
       if(i%6===0)tone(a,.035,f,f*.21,.122*m,p,.001,4);
     }
   }
+  // The throat is a separate source from the Foley. A glottal cycle
+  // with alternating pulse widths drives three moving formants. Tiny
+  // changes in pressure and pitch break up the periodic vocal buzz.
+  function* throat(at,points,level,pan,crush=0){
+    const base=round(at*rate),end=min(length-base,round(points.at(-1)[0]*rate));
+    const bands=[[255,558,134,1],[836,506,157,.71],[2010,675,353,.44]]
+      .map(([hz,range,width,gain])=>({hz,range,r:exp(-Math.PI*width/rate),gain,a:0,b:0,y:0,z:0}));
+    let segment=1,phase=.8,rough=1,cycle=0,pressure=1,previous=0,held=0;
+    for(let i=0;i<end;i++){
+      if(i&&!(i&1023))yield;
+      const t=i/rate;
+      while(t>points[segment][0])segment++;
+      // Time, pitch, jaw opening, air pressure.
+      const a=points[segment-1],b=points[segment],v=(t-a[0])/(b[0]-a[0]);
+      const pitch=(a[1]+(b[1]-a[1])*v)*(1+.045*sin(t*67)+.03*sin(t*129));
+      const jaw=a[2]+(b[2]-a[2])*v,volume=a[3]+(b[3]-a[3])*v;
+      phase+=pitch*rough/rate;
+      if(phase>=1){
+        phase--;rough=1+.14*spread();
+        pressure=(.92+spread()*.17)*(++cycle%2?1:.53+.17*sin(37*t));
+      }
+      const open=phase<.43?phase/.43:phase<.59?(.59-phase)/.16:0;
+      const air=pressure*open*open;
+      const excitation=(air-previous)*15+spread()*(.13+.48*air);
+      previous=air;
+      let y=0;
+      for(const band of bands){
+        if(!(i&31)){
+          const f=tau*(band.hz+band.range*jaw)/rate;
+          band.a=2*band.r*cos(f);
+          band.b=sin(f)*(1-band.r)*band.gain;
+        }
+        const sample=band.b*excitation+band.a*band.y-band.r*band.r*band.z;
+        band.z=band.y;band.y=sample;
+        y+=sample;
+      }
+      // A damaged speaker holds short blocks on the voxel scare.
+      if(crush){
+        if(i%crush===0)held=round(y*34)/34;
+        y=.6*held+.4*y;
+      }
+      const sample=y*level*volume*(.84+.16*sin(171*t));
+      left[base+i]+=sample*(.72-.28*pan);
+      right[base+i]+=sample*(.72+.28*pan);
+    }
+  }
   switch(cue){
+    case 'keys':
+      // The soft double clink of a ring of keys.
+      for(const [t,f,p,g] of [[0,1344,-.17,.085],[.06,1801,.16,.065],[.081,916,-.21,.059]]){
+        glass(t,f,g,p,.47);
+        hiss(t,.033,2880,810,g*1.1,p,.001,4);
+      }
+      tone(.038,.46,293.66,293.63,.042,0,.03,2);
+      break;
+    case 'infect': {
+      // Begins 1.6s into the peel. In the first half, movement behind
+      // the glass is more audible than the muffled alert windows.
+      hiss(.08,4.96,128,280,.092,.29,3.8,.22,2);
+      tone(.91,4.24,49,82,.088,-.21,3.12,.15);
+      tone(1.47,3.77,73,78,.065,.31,2.95,.15);
+      for(const [i,t] of [1.90,2.81,3.52,4.12,4.61,4.93,5.13].entries()){
+        const p=(i%2?-.67:.65)*(1-i*.116);
+        const f=584-i*18+(i%3)*15,g=.082+.006*i;
+        // The two-note alert sinks in pitch as its copies crowd the centre.
+        for(const [lag,w] of [[0,1],[.069,.34]]){
+          tone(t+lag,.139,f,f*.996,g*w,lag?-p:p,.008,.78);
+          tone(t+.102+lag,.18,f*.742,f*.72,g*w*.72,p,.007,.93);
+          tone(t+.1+lag,.216,f*.37,f*.31,g*w*.59,-p,.009,1.71);
+        }
+        hiss(t,.078,1520,590,.047,p,.001,3);
+      }
+      for(let i=0;i<29;i++){
+        const d=rand(),t=.37+4.94*sqrt(d),p=spread();
+        hiss(t,.044+rand()*.05,590+rand()*769,272,.07,p,.003,2.4);
+        tone(t,.042,426+rand()*214,152,.052,p);
+      }
+      hiss(5.28,.162,164,470,.13,-.05,.14,.12);
+      break;
+    }
     case 'tear': {
       hiss(0,1.5,280,910,.17,.43,.33,0);
       tone(.03,1.66,80,43,.17,.13,.28,1);
@@ -132,158 +211,36 @@ function* render(cue,variant){
       break;
     }
     case 'lunge': {
-      // Breath reverses as the face closes in. The first knuckle hits the
-      // glass at 7.97, the mask shuts at 8.19 and the last shout cuts at 8.78.
-      hiss(0,.248,167,1987,.31,-.34,.235,.1,1.31);
+      // A short inrush after the silence, impact at 7.97s, then a second
+      // open-jaw syllable. Ringing stops when the picture cuts at 8.78s.
+      hiss(0,.248,121,1720,.315,-.34,.235,.1,1.31);
       tone(.01,.241,42,110,.25,.21,.217,.22);
-      impact(.25,.96);
-      for(const [t,p,g] of [[.25,-.58,1],[.279,.62,.7],[.298,-.17,.54],[.461,.04,.89],[.482,.29,.45]]){
+      impact(.25,.87);
+      for(const [t,p,g] of [[.25,-.58,1],[.277,.62,.7],[.296,-.17,.48],[.468,.04,.89],[.49,.29,.45]]){
         tone(t,.093,248,81,.37*g,p,.002,3);
         tone(t,.041,913,397,.115*g,p,.001,4);
         hiss(t,.061,2950,430,.385*g,p,.001,3.8);
       }
-      // A rough pair of glottal pulses, exciting three vocal resonances.
-      // The first syllable drops to a rattle. The second pitches upwards.
-      for(const [start,len] of [[.249,.217],[.528,.539]]){
-        const rising=start>.5;
-        for(let dt=0,i=0;dt<len;i++){
-          const u=dt/len,t=start+dt;
-          const jaw=rising?.23+.77*sqrt(u):1-.92*u*u;
-          const raw=rising?82+148*u:164-89*u;
-          const pitch=raw*(1+.095*sin(63*dt)+.11*spread());
-          const g=min(1,dt*51,(len-dt)*113)*(.88+.12*spread())*(i%2?.41:1)*(.78+.22*sin(dt*138));
-          const pan=.17*sin(dt*17);
-          tone(t,.036,268+514*jaw,214+482*jaw,.571*g,pan,.0008,5);
-          tone(t,.019,942+353*jaw,882+301*jaw,.352*g,-pan,.0006,4.2);
-          tone(t,.009,2116+213*jaw,1950,.127*g,pan,.0003,3.4);
-          tone(t,.071,151+jaw*257,95+jaw*198,.368*g,0,.0007,4.6);
-          tone(t,.084,pitch*.5,pitch*.4,.218*g,0,.002,3.8);
-          dt+=1/pitch;
-        }
-        hiss(start,len,820,rising?1620:244,.214,.38,.015,.074,2.1);
-        hiss(start,len,2270,611,.125,-.33,.038,.35,1.76);
+      for(const p of [-.6,.6]){
+        glass(.26+.016*p,1025+49*p,.084,p,.49);
+        glass(.275,1933+20*p,.049,p,.29);
+        hiss(.298,.237,1570,386,.127,p,.003,2.7,1.9);
       }
-      for(let i=0;i<11;i++){
-        const u=i/11,at=.512+.503*sqrt(u);
-        tone(at,.064,356+82*rand(),131,.186,.48,.001,4);
-        hiss(at+.002,.058,2391+844*rand(),227,.201,-.21,.002,4.3);
+      for(let i=0;i<15;i++){
+        const p=spread(),t=.279+.49*rand()**2;
+        hiss(t,.032,2910+696*rand(),1136,.118,p,.001,3.9);
+        tone(t,.046,1171+rand()*510,567,.053,p,.001,3.7);
       }
-      // Cut to black sharply with a short taper so there is no digital click.
-      tone(.581,.484,49,139,.209,0,.456,.2);
+      yield* throat(.181,[
+        [0,87,.09,0],[.072,151,.91,.46],[.11,222,1,.95],[.198,167,.81,.71],
+        [.26,75,.22,.35],[.285,64,.08,0],[.332,71,.12,0],[.406,117,.43,.57],
+        [.503,153,.82,.8],[.637,246,1,1],[.691,222,.78,.72],
+        [.788,277,1,.98],[.864,244,.91,.96],[.879,219,.91,0]
+      ],3.75,.12);
+      hiss(.245,.224,801,165,.214,.38,.015,.074,2.1);
+      hiss(.531,.527,836,1448,.185,-.33,.285,.13,1.76);
+      tone(.531,.533,55,137,.242,0,.448,.13);
       hiss(.684,.381,181,1376,.179,-.07,.343,.1);
-      break;
-    }
-    case 'heart': {
-      // Eight bars at 100 BPM. Both sprites play the same shape, a third
-      // apart, on opposite sides until their halves of the heart meet.
-      const hz=n=>440*pow(2,(n-69)/12);
-      function synth(t,n,d,g,p){
-        const f=hz(n);
-        tone(t,d,f,f*.999,g,p,.008,1.53);
-        tone(t+.007,d*.89,f*.993,f*1.003,g*.48,-p,.025,1.13);
-        tone(t,d*.67,f*2.013,f*1.997,g*.31,p,.003,2.52);
-        tone(t+.012,d*.49,f*3,f*3.01,g*.19,p,.011,2.91);
-      }
-      function kick(t,g){
-        tone(t,.32,97,36,.481*g,0,.005,3.8);
-        tone(t,.088,163,53,.257*g,0,.002,2.47);
-        hiss(t,.048,2460,162,.173*g,.05,.002,4.1);
-      }
-      function handclap(t,g){
-        tone(t,.136,216,137,.162*g,0,.004,3.8);
-        for(let i=0;i<3;i++)hiss(t+i*.011,.102+i*.071,2170-i*320,816,
-          g*(.143-i*.021),i%2?.41:-.43,.001,4);
-      }
-      const bass=[35,31,28,30,31,33,35,38];
-      for(const [bar,n] of bass.entries()){
-        const base=bar*2.4,f=hz(n),fall=bar===2||bar===3,duet=bar===4||bar===5;
-        if(bar===6)continue;
-        // A sparse skipped kick grows into a four-on-the-floor tunnel rush.
-        for(let beat=0;beat<4;beat++){
-          const t=base+beat*.6;
-          if(t>18.48)break;
-          if(!(beat%2)||fall||bar===7)kick(t,fall?1:duet?.52:.83);
-          if(beat%2&&!duet)handclap(t,bar===0?.73:1);
-          if(!duet&&t<18.22){
-            hiss(t+.3,.127,5830,3300,.077,.32,.001,4.3);
-            if(fall){
-              hiss(t+.15,.048,5220,3450,.064,-.21,.001,5);
-              hiss(t+.45,.043,5550,3351,.052,-.19,.001,4);
-            }
-          }
-          if(duet)continue;
-          tone(t+.06,.481,f,f,.208,0,.076,1.1);
-          tone(t+.07,.362,f*2.012,f*2,.104,.19,.042,1.58);
-          tone(t+.08,.28,f*3.027,f*3,.088,-.13,.027,2.42);
-          if(fall||beat%2===0)synth(t+.318,n+12,.204,.088,.19);
-        }
-        // The small answering voice stays audible on phone speakers.
-        if(duet){
-          tone(base,2.33,f,f,.163,0,.146,.11);
-          tone(base,2.28,f*3,f*3,.081,.21,.23,.22);
-          continue;
-        }
-        const intervals=bar===0||bar===2?[0,3,7,10]:bar===3?[0,4,7,10]:[0,4,7,11];
-        for(let i=0;i<16;i++){
-          const t=base+.15*i;
-          if(t>=18.67||(!fall&&i%2===0))continue;
-          const note=n+24+intervals[[0,2,1,3,2,0,2,3][i%8]]+(i%8===7||i%8===4?12:0);
-          synth(t,note,fall?.226:.372,fall?.083:.063,.59*sin(i*1.49));
-        }
-      }
-      // Spider legs ticking along the edge, taut silk and a tearing servo.
-      for(let i=0;i<8;i++){
-        const pan=.86-i*.106;
-        hiss(.59+i*.061,.058,1825,409,.131,pan,.001,4);
-        tone(.58+i*.061,.074,891-i*61,301,.112,pan,.001,5);
-      }
-      hiss(1.129,.241,3310,881,.219,.21,.002,3);
-      tone(1.15,.269,1862,256,.156,.06,.003,3);
-      tone(1.27,1.28,218,429,.076,-.26,.46,.31);
-      for(let j=0;j<14;j++){
-        const u=j/14,t=2.379+.926*sqrt(u);
-        hiss(t,.074,1940,530,.126,-.64+u,.004,3);
-        tone(t,.081,113+126*u,92,.129,-.56+u,.001,3);
-      }
-      impact(3.38,.54);
-      tone(3.472,.986,722,184,.067,.4,.136,.3);
-      metal(4.451,-.43,.66);impact(4.49,.74);pixels(4.54,.56);
-      // A rising delay arpeggio throws the fall into double time.
-      for(const p of [-.88,.88]){
-        hiss(4.8,4.59,231,1650,.112,p,3.97,.23,.81);
-        tone(4.91,4.36,88,674+p*9,.039,p,3.62,.11);
-      }
-      for(const [i,n] of [71,74,78,76,71,74,79,78,73,76,78,81,73,70,78,82].entries()){
-        const t=4.8+i*.3,p=sin(i*1.031)*.34;
-        synth(t,n,.413,.094,p);
-        tone(t+.227,.26,hz(n),hz(n)*.994,.039,-p,.01,1.61);
-      }
-      hiss(9.26,.49,1573,131,.217,.13,.171,.6);
-      // Two interlocking voices, each accompanied by its own pulse.
-      for(const [i,n] of [71,74,76,78,78,76,73,71].entries()){
-        const t=9.6+i*.6;
-        synth(t,n,.98,.109,-.66);
-        synth(t+.249,n-(i===2||i===5?4:3),.82,.094,.66);
-        tone(t+.136,.246,116,53,.193,-.12,.01,3);
-      }
-      hiss(12.88,1.67,258,2298,.111,.04,1.47,.062);
-      // The split cuts most of the beat. Both panned halves drift apart.
-      impact(14.573,.81);
-      for(const p of [-1,1]){
-        pixels(14.607,.89*p);
-        tone(14.628,1.23,495,495+p*19,.104,p,.094,.73);
-        hiss(14.65,.994,2792,212,.143,p,.08,1.45);
-      }
-      for(const t of [15.39,15.98,16.58]){
-        kick(t,.67);tone(t+.144,.21,116,64,.212,0,.008,3.2);
-      }
-      tone(15.96,1.364,123.47,146.83,.121,-.14,.86,.27);
-      hiss(16.023,1.31,186,1641,.114,.36,1.17,.29);
-      for(const [i,n] of [74,76,78,81,86,81].entries()){
-        const t=16.82+.3*i;
-        synth(t,n,.704,.113,0);
-        glass(t+.045,hz(n)*.5,.063,i%2?.43:-.43,.88);
-      }
       break;
     }
     case 'cipher': {
@@ -505,14 +462,38 @@ function* render(cue,variant){
       tone(.04,2.83,146.83,146.83,.123,0,.28,1.5);
       break;
     }
-    case 'shock':
-      impact(0,.73);
-      hiss(.08,.87,730,120,.28,-.19,.07,2);
-      for(const p of [-1,1]){
-        tone(.02,.9,516+17*p,118,.125,.58*p,.036,1.68);
-        tone(.06,.53,449,184+p*13,.082,.51*p);
+    case 'shock': {
+      // The eye pixels flick on separately. The arms part the air before
+      // the block hits, and the voice skips a beat as the jaw closes.
+      for(const p of [-.7,.7]){
+        const t=.114+p*.028;
+        tone(t,.117,650,292,.076,p,.003,1.77);
+        hiss(t,.042,2130,630,.089,p,.002,3);
+        hiss(.206,.193,406,1292,.194,p,.177,.111);
+        tone(.235,.176,71,207+p*11,.129,p,.132,.53);
+      }
+      impact(.39,.75);
+      for(let i=0;i<20;i++){
+        const p=spread(),t=.389+.216*rand()**2;
+        tone(t,.036,288+482*rand(),131,.091,p,.001,4);
+        hiss(t,.039,2341+1102*rand(),394,.144,p,.001,4);
+      }
+      yield* throat(.376,[
+        [0,76,.18,0],[.055,104,.55,.72],[.141,182,1,.97],[.192,175,1,.85],
+        [.264,81,.43,.68],[.299,65,.1,0],[.342,72,.19,0],
+        [.398,123,.74,.77],[.467,231,1,.93],[.561,117,.97,.72],[.61,86,.49,0]
+      ],4.6,-.12,6);
+      tone(.39,.275,77,32,.248,.18,.017,1.96);
+      hiss(.636,.11,1840,172,.237,.16,.002,3.8);
+      tone(.655,.104,315,68,.239,-.33,.005,3);
+      hiss(.718,.236,216,1305,.219,-.29,.109,.57);
+      tone(.767,.232,73,137,.278,.21,.012,1.31);
+      for(let i=0;i<9;i++){
+        const t=.862+.013*i;
+        tone(t,.014,i%2?247:493,236,.124,.7*sin(i*1.17),.002,.95);
       }
       break;
+    }
     case 'spider':
       // Cursor clicks sweep across the stereo field and gather in the centre.
       for(let i=0;i<136;i++){
@@ -544,6 +525,20 @@ function* render(cue,variant){
       tone(9,2.81,62,119,.185,0,2.33,.45);
       hiss(11.29,.81,320,1250,.19,.5,.38,1.6);
       tone(11.46,.7,335,98,.16,-.24,.14,1.7);
+      // A paired scrape passes from the edges to the lens. The rattle
+      // lands just before the separate whiteout cue.
+      for(const s of [-1,1]){
+        hiss(12.11,.276,243,2355,.23,.69*s,.234,.14,1.37);
+        tone(12.136,.235,110+s*12,419+s*17,.128,s*.42,.212,.48);
+        for(let i=0;i<11;i++){
+          const u=i/10,t=12.119+.24*sqrt(u)+.008*s;
+          hiss(t,.046,2380+841*rand(),720,.104+.061*u,s*(.88-.76*u),.001,3.8);
+        }
+      }
+      hiss(12.386,.163,2520,385,.42,.19,.002,3.8);
+      tone(12.389,.166,327,76,.45,-.08,.002,2.27);
+      glass(12.391,1263,.096,.27,.15);
+      glass(12.408,1651,.063,-.41,.148);
       break;
     case 'white':
       impact(0,.72);
@@ -586,7 +581,7 @@ export function makeAudio(context,enabled,reduced){
   // The desktop is usually visible well before the first cue. Prepare PCM in
   // small slices, without opening the audio device or blocking the first frame.
   const jobs=new Map(),ready=new Map();
-  const queue=['tear','lunge','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider','white'];
+  const queue=['infect','tear','lunge','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider','white'];
   function prepare(name,variant=0,deadline=Infinity){
     const id=name+variant;
     if(ready.has(id)||bank.has(id))return;
@@ -601,13 +596,13 @@ export function makeAudio(context,enabled,reduced){
   }
   const defer=globalThis.requestIdleCallback
     ? fn=>requestIdleCallback(fn,{timeout:120}) : fn=>setTimeout(fn,36);
-  // This long cue is used by only one hidden path. Start work as soon
+  // The two key cues are used by only one hidden path. Start work as soon
   // as the path branches, without increasing the normal desktop footprint.
   let hiddenQueued=false;
   function warm(cue){
-    if(cue==='heart'&&!hiddenQueued){
+    if(cue==='cipher'&&!hiddenQueued){
       hiddenQueued=true;
-      queue.unshift('heart','cipher','prism');
+      queue.unshift('cipher','prism');
     }
     if(dead||!enabled||idle!==null||!queue.length)return;
     if(!globalThis.AudioContext&&!globalThis.webkitAudioContext)return;

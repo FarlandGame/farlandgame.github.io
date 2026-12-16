@@ -2,7 +2,8 @@ export const flowerDuration=17.553991;
 export function makeMusic(context,enabled){
   const cache=new Map(),abort=new AbortController(),opts={signal:abort.signal};
   let wanted='',source=null,volume=null,player=null,dead=false,elapsed=0,started=0,wait=0,epoch=0;
-  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+'?v=19',document.baseURI).href;
+  const lengths={heart:18.942708,peel:11.924042,flower:flowerDuration};
+  const url=(key,ext)=>new URL('assets/violet/'+key+'.'+ext+(key==='heart'||key==='peel'?'?v=20':'?v=19'),document.baseURI).href;
   // Stream three minutes of stereo without decoding the entire track to RAM.
   let garden=null,generation=0;
   function warmSong(){
@@ -74,6 +75,7 @@ export function makeMusic(context,enabled){
   function start(){
     if(loop())return playSong();
     if(!wanted||!enabled||source||player||dead||document.hidden)return;
+    if(elapsed>=lengths[wanted])return;
     const entry=cache.get(wanted);
     if(entry?.pending&&wait<1.2)return;
     const a=context?.(),buffer=entry?.buffer;
@@ -110,6 +112,7 @@ export function makeMusic(context,enabled){
   }
   return {
     warm,play,prime,
+    playing:()=>!!(source&&source.context.state==='running'||player&&!player.paused&&player.readyState>=2),
     tick(dt){
       if(!wanted||dead)return elapsed;
       if(loop())return garden?.currentTime||0;
@@ -121,8 +124,8 @@ export function makeMusic(context,enabled){
       if(enabled){
         const pos=source&&source.context.state==='running'?source.context.currentTime-started:
           player&&!player.paused&&player.readyState>=2?player.currentTime:null;
-        if(pos!==null&&pos>elapsed+.00005)next=pos;
-        if(player?.ended)next=flowerDuration;
+        if(pos!==null&&pos>elapsed+.00005)next=Math.min(next+.4,pos);
+        if(player?.ended)next=Math.max(next,lengths[wanted]);
       }
       elapsed=Math.max(elapsed,next);
       return elapsed;

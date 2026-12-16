@@ -1,0 +1,42 @@
+{
+  "heart.m4a": {
+    "slices": [
+      "heart.m4a.0.bin",
+      "heart.m4a.1.bin"
+    ],
+    "sha256": "89611d9961dc5324cca017ff0a85c83dfc9058fea7191720d6c95188e717fc86"
+  },
+  "heart.mp3": {
+    "slices": [
+      "heart.mp3.0.bin",
+      "heart.mp3.1.bin"
+    ],
+    "sha256": "374127856a65cf7b9a55de4978451837b429049284771d0be24dc79bec2ba9c5"
+  },
+  "visitor.webp": {
+    "slices": [
+      "visitor.webp.0.bin",
+      "visitor.webp.1.bin",
+      "visitor.webp.2.bin"
+    ],
+    "sha256": "4db0bad8c8094557e0b6affc780ea3d7a1f6db416dbf400ed8f9c4be274e31f9"
+  },
+  "grip.webp": {
+    "slices": [
+      "grip.webp.0.bin"
+    ],
+    "sha256": "9900e0c963c9edd7c663f7aeea985ce095c5c1222f6dd5de068a8b3804877cf2"
+  },
+  "peel.m4a": {
+    "slices": [
+      "peel.m4a.0.bin"
+    ],
+    "sha256": "380e6ddeb794a1e20dd2fd651fe3f844e976fc0a7b42e590022c226140ea4605"
+  },
+  "peel.mp3": {
+    "slices": [
+      "peel.mp3.0.bin"
+    ],
+    "sha256": "7e1bc9f1eb82ecc197c1c520ddcb9a8218879f0be876fbace06e505da42b4360"
+  }
+}

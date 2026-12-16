@@ -114,6 +114,14 @@ function pieces(tint){
    stamp(bag[rand()*bag.length|0],(rand()-.5)*r*.62,y,size,(rand()-.55)*2.8)
   }
   for(const [id,x,y,s,a] of details)stamp(id,x,y,s,a)
+  // Bevel lives in the same bone texture as the icons so lighting tracks
+  // the ridged silhouette, including the little overhanging corners.
+  const rim=c.createLinearGradient(-width*.55,0,width*.55,0)
+  rim.addColorStop(0,'#000210cd');rim.addColorStop(.15,'#15192165')
+  rim.addColorStop(.39,'#fffffd08');rim.addColorStop(.77,'#eaffff1f')
+  rim.addColorStop(.94,'#08142854');rim.addColorStop(1,'#000612c2')
+  c.globalCompositeOperation='source-atop';c.fillStyle=rim;c.fillRect(-mid,-pad,2*mid,length+2*pad)
+  c.globalCompositeOperation='source-over' 
   parts.push({v:c.canvas,pad:pad*k,mid:mid*k,length})
  }
  bone(116,202,39,.63,[[8,-65,4,85,-.22],[6,56,4,81,.16],[4,40,73,65,-.2],[1,-28,90,67,.4],[3,-13,110,58,-.3],[10,24,105,39,.2],[7,-37,83,59,.55]])
@@ -136,6 +144,36 @@ function pieces(tint){
 // Pairs are hips, heart, neck, head top. Then each shoulder / elbow /
 // wrist / fingertip, then each hip / knee / ankle / toe.
 const poses={
+ // A weight shift, catch on the clavicle, two-handed struggle and recoil.
+ // The cable follows the chest, then attaches to the index fingertip.
+ brace:[
+  -31,-50,-15,-266,6,-346,47,-452,
+  -91,-291,-167,-174,-54,-211,5,-243, 57,-287,158,-180,64,-157,37,-191,
+  -78,-37,-94,175,-150,413,-188,471,19,-34,115,184,158,419,206,469],
+ clutch:[
+  -39,-46,24,-248,32,-330,81,-425,
+  -43,-281,30,-151,145,-244,160,-299,85,-267,186,-174,116,-265,155,-317,
+  -77,-29,-126,187,-196,409,-237,462,4,-35,129,161,146,416,186,461],
+ wrest:[
+  -60,-62,0,-262,-12,-345,-62,-433,
+  -61,-299,-87,-149,35,-207,60,-252,54,-303,174,-244,111,-353,85,-327,
+  -103,-43,-151,189,-224,422,-261,472,-5,-45,72,177,154,410,191,471],
+ strain:[
+  -23,-48,85,-219,128,-290,137,-398,
+  34,-259,192,-230,280,-322,312,-360,155,-243,282,-217,339,-350,368,-396,
+  -70,-36,-120,205,-186,438,-218,478,16,-24,160,197,174,443,229,472],
+ recoil:[
+  16,-52,-2,-255,-39,-338,-89,-421,
+  -58,-283,-44,-140,86,-80,124,-38,58,-295,214,-232,309,-352,347,-386,
+  -34,-25,-107,187,-129,427,-158,471,75,-40,209,154,162,425,183,476],
+ gather:[
+  -14,-43,0,-260,0,-344,-15,-457,
+  -72,-299,-155,-163,-65,-221,-29,-243, 71,-297,160,-163,68,-222,30,-238,
+  -59,-36,-100,177,-92,427,-143,469,38,-55,74,191,91,427,137,470],
+ swim:[
+  -32,-16,9,-235,-7,-331,-18,-431,
+  -86,-289,-214,-238,-363,-234,-394,-268, 85,-277,238,-287,340,-412,373,-433,
+  -78,-35,-191,128,-87,311,-97,375, 22,-15,157,175,261,283,318,301],
  idle:[
    0,-51,0,-260,0,-350,0,-465,
    -80,-302,-141,-145,-170,7,-184,54, 80,-300,136,-147,170,1,196,47,
@@ -172,7 +210,7 @@ export function makeFigure(){
   const weight=p=>(from===p?1-f:0)+(to===p?f:0)
   const scale=h*.001
   for(let i=0;i<q.length;i++)q[i]=source[i]+f*(target[i]-source[i])
-  const fall=weight('fall'),lift=weight('pull')+weight('reach'),still=weight('down')
+  const fall=weight('fall')+weight('swim'),lift=weight('pull')+weight('reach')+weight('clutch')+weight('strain')+weight('wrest'),still=weight('down')
   const breath=sin(t*3.2)*(1-.68*still),sway=sin(2.3*t)*(1-still)
   for(const i of [2,4,6,8,16]){
    q[i]+=sway*6;q[i+1]+=breath*5
@@ -192,6 +230,10 @@ export function makeFigure(){
   // shoulder instead of taking a shortcut through the elbow.
   const wind=weight('idle')*lift
   q[18]+=wind*218;q[20]+=wind*436;q[22]+=wind*500
+  // Shoulders always travel along an arc. Accentuate a tug for two frames.
+  const brace=weight('brace'),bend=weight('clutch')+weight('wrest')+weight('strain')
+  q[10]-=55*brace*weight('idle');q[18]+=57*brace*weight('idle')
+  q[19]+=47*bend*weight('recoil')
   const chest=[x+scale*q[2],y+scale*q[3]],hand=[x+scale*q[22],y+scale*q[23]]
   if(h<1)return {chest,hand}
   c.save();c.translate(x,y);c.scale(scale,scale);c.imageSmoothingEnabled=false

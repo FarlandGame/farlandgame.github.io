@@ -1,4 +1,5 @@
 // Violet, Chapter II · The Glasswood
+import {makeInventory} from './quest-inventory.mjs?v=20';
 import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=18';
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
@@ -52,8 +53,38 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
  const navBar=screen.querySelector('.violet-nav');
  let station=null,computerModule=null;
- const memory={path:'',note:null,goldenKey:false},crest=$('[data-grove-key]'),message=$('.grove-relic');
- let maze=null,lost=false,atlas=false,picking=0,notice=0;
+ const memory={path:'',note:null,goldenKey:false,violetKey:false},crest=$('[data-grove-key]'),message=$('.grove-relic');
+ let maze=null,lost=false,atlas=false,picking=0,notice=0,claimed=false;
+ const goldSlot='farland-golden-key-v1';
+ try{
+  memory.goldenKey=localStorage.getItem(goldSlot)==='1';
+  memory.violetKey=localStorage.getItem('farland-violet-key-v1')==='1'
+ }catch{}
+ const inventory=makeInventory({screen,lang,memory,onChange(open){
+   if(!open)return;
+   reset();p.speed=0;
+   if(station)station.pause();
+   else if(sound)audio.cue('ready')
+ }});
+ const bagReady=()=>computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas;
+ let bagVisible=false;
+ function syncBag(){
+   const value=bagReady();
+   if(value!==bagVisible){bagVisible=value;inventory.available(value)}
+ }
+ // Keep the keyboard in Explorer while the player is spelling a path.
+ window.addEventListener('keydown',e=>{
+   if(inventory.opened){
+     if(e.code==='KeyF'||e.key==='Escape'){
+       e.preventDefault();if(!e.repeat)inventory.toggle()
+     }
+     if(e.key!=='Tab')e.stopImmediatePropagation?.();
+     return
+   }
+   if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.defaultPrevented)return;
+   if(!bagReady()||station?.spelling()||e.target?.closest?.('input,textarea,[contenteditable=true]'))return;
+   e.preventDefault();e.stopImmediatePropagation?.();syncBag();inventory.toggle()
+ },{...opts,capture:true});
  function changeMaze(inward){
   reset();p.speed=0;atlas=false;
   busy={age:0,to:inward?'maze':'clearing',swapped:false};
@@ -73,7 +104,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=19').catch(err=>{
+  computerModule=import('./desktop.mjs?v=20').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -82,7 +113,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   warmComputer();boot=Infinity;
   computerModule.then(module=>{
    if(!module||!computer||station||scope.signal.aborted)return;
-   station=module.makeDesktop({screen,sound,reduced,context,onExit,onThemes,shortcut,back,memory,cabin,lang,
+   station=module.makeDesktop({screen,sound,reduced,context,onExit,onThemes,shortcut,back,memory,cabin,lang,inventory,
     mute:()=>screen.querySelector('[data-violet-mute]').click()});
    shortcut=null;startup.hidden=true;used=true;ui.inert=true;navBar.hidden=true;audio.enable(false)
   }).catch(err=>{
@@ -95,7 +126,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  const distance=(x,y)=>hypot(p.x-x,p.y-y);
  function nearby(){
   if(lost)return distance(...heart)<84?17:distance(...threshold)<71?16:0;
-  if(!inside&&!memory.goldenKey&&distance(...west)<214)return 15;
+  if(!inside&&!claimed&&distance(...west)<214)return 15;
   if(!inside)return abs(p.x-440)<103&&p.y< -1640?2:0;
   if(distance(125,-73)<137)return used?14:3;
   if(abs(p.x)<95&&p.y>135)return 4;
@@ -113,7 +144,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    [p.x,p.y]=lost?threshold:[west[0]+263,0];
    p.speed=door=0;p.angle=PI/2;
    if(lost)maze.remember(p);
-   if(memory.goldenKey){notice=4;message.hidden=false;maze=null}
+   if(claimed){notice=4;message.hidden=false;maze=null}
    camera(0,width,height,true);return
   }
   if(!inside&&!woods){
@@ -129,7 +160,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   reset();p.speed=0;
   if(n===15||n===16){changeMaze(n===15);return}
   if(n===17){
-   picking=.001;memory.goldenKey=true;p.angle=PI;
+   picking=.001;claimed=memory.goldenKey=true;p.angle=PI;
+   try{localStorage.setItem(goldSlot,'1')}catch{}
    audio.cue('ready');display();return
   }
   if(n===2||n===4){
@@ -188,7 +220,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(!walking.length)intent='';
    return
   }
-  if(!inside&&!memory.goldenKey&&hypot(a-west[0],b-west[1]+45)<111){[a,b]=west;intent='maze'}
+  if(!inside&&!claimed&&hypot(a-west[0],b-west[1]+45)<111){[a,b]=west;intent='maze'}
   if(!inside&&abs(a-hut[0])<260&&b>hut[1]-389&&b<hut[1]+36){a=440;b=-1747;intent='enter'}
   if(inside&&a>0&&a<246&&b< -98&&b> -287){a=125;b=-65;intent='pc'}
   if(inside&&abs(a)<103&&b>150){a=0;b=171;intent='exit'}
@@ -197,7 +229,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }
  const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  window.addEventListener('keydown',e=>{
-  if(computer||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(inventory.opened||computer||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
   if(k==='KeyE'||((k==='Enter'||k==='Space')&&!e.target?.closest?.('button'))){
    e.preventDefault();if(!e.repeat)interact();return
@@ -268,7 +300,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }
   if(moved>.01){
    if(lost)maze.remember(p);
-   if(!lost&&!inside&&!busy&&!memory.goldenKey&&!follow&&distance(...west)<57){changeMaze(true);return}
+   if(!lost&&!inside&&!busy&&!claimed&&!follow&&distance(...west)<57){changeMaze(true);return}
    p.stride+=moved*.084;moveTime+=dt;
    if(p.stride-lastStep>PI){
     lastStep=p.stride;audio.cue(inside?'wood':wet?'splash':'step');
@@ -305,7 +337,9 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  // pixel budget on slower ones. All UI remains at native resolution.
  let fastCanvas,fastContext,slow=0,scale=1,pixelLimit=770000;
  function step(dt,w,h){
-  if(station){station.step(dt,w,h);return}
+  if(inventory.opened)return;
+  syncBag();
+  if(station){station.step(dt,w,h);syncBag();return}
   if(!computer&&dt>0){
    slow=dt>.058?slow+1:max(0,slow-1);
    if(slow>=4&&!fastCanvas){
@@ -446,7 +480,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }else if(inside){
    light(c,0,-86,730,'#42284191',.76);cabin.inside(c,clock,used||computer);drawPlayer(c,clock)
   }else{
-   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,memory.goldenKey);
+   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,claimed);
    if(!reduced&&age<4.25){
     const diss=ease((age-1)/3.25);c.save();c.font='bold 8px monospace';c.fillStyle='#edc7ff';
     for(let i=0;i<89;i++){
@@ -479,8 +513,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()
  }else if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
  return {draw,step,
-  handleEscape(){if(!computer)return escapeMaze();if(station)station.escape();else back();return true},
+  handleEscape(){if(inventory.opened){inventory.toggle();return true}if(!computer)return escapeMaze();if(station)station.escape();else back();return true},
   setSound(value){sound=value;if(station)station.setSound(value);else audio.enable(value)},
-  destroy(){scope.abort();station?.destroy();audio.destroy();fastCanvas?.remove();ui.remove()}
+  destroy(){scope.abort();inventory.destroy();station?.destroy();audio.destroy();fastCanvas?.remove();ui.remove()}
  }
 }

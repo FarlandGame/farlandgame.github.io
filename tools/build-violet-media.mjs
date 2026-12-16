@@ -16,4 +16,12 @@ export async function buildVioletMedia(){
    if(audio.length!==size||createHash('sha256').update(audio).digest('hex')!==sha256)throw Error('Incomplete violet track: '+type);
    await writeFile(new URL('keyhole-instrumental.'+type,out),audio)
  }
+ // Rebuild each game asset before the static site goes live.
+ const base=new URL('../media/violet-visitor/',import.meta.url);
+ const assets=JSON.parse(await readFile(new URL('manifest.json',base),'utf8'));
+ for(const [name,{slices,sha256}] of Object.entries(assets)){
+   const data=Buffer.concat(await Promise.all(slices.map(file=>readFile(new URL(file,base)))));
+   if(createHash('sha256').update(data).digest('hex')!==sha256)throw Error('Incomplete asset: '+name);
+   await writeFile(new URL(name,out),data)
+ }
 }

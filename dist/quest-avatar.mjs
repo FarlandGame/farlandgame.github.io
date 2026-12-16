@@ -48,17 +48,28 @@ export function makeAvatar(){
     if(u<-.00001||v<-.00001||u>1.00001||v>1.00001)continue
     const depth=z+u*uz+v*vz
     if(depth<zbuf[k])continue
-    const ink=atlas[idx+min(w-1,u*w|0)+min(h-1,v*h|0)*64]
+    const u0=u*w,v0=v*h,ix=min(w-1,u0|0),iy=min(h-1,v0|0)
+    const p=idx+ix+64*iy,ink=atlas[p]
     if(!ink)continue
     zbuf[k]=depth
-    const reflected=light*(1-ao*max(0,1-v*4.5))
-    if(ink===2)shades[k]=255*reflected
-    else{
-     // Sky glints along upward-facing edges, while the sides pick up
-     // a little of the meadow's light toward the feet.
-     const sky=max(0,1-v*6),edge=max(0,1-u*16),ground=max(0,v*3-2)
-     shades[k]=reflected*(15+sky*sky*8+edge*8+ground*3)
+    // Keep individual pixels square at a distance. In close-up a texel
+    // touching a white mark is integrated across its subpixel footprint,
+    // so a slight tilt no longer punches notches in the eyes and mouth.
+    let white=ink-1
+    if(light>.45&&tx===8&&ty===8){
+     const x0=u0-ix,y0=v0-iy
+     if(x0<.08||x0>.92||y0<.08||y0>.92){
+      const U=x0<.5?-1:1,V=y0<.5?-64:64
+      const m=max(0,.5-6.25*min(x0,1-x0)),n=max(0,.5-6.25*min(y0,1-y0))
+      if(ix+U>=0&&ix+U<8&&iy+V/64>=0&&iy+V/64<8)
+       white=(ink*(1-m)+atlas[p+U]*m)*(1-n)+(atlas[p+V]*(1-m)+atlas[p+U+V]*m)*n-1
+     }
     }
+    const reflected=light*(1-ao*max(0,1-v*4.5))
+    const sky=max(0,1-v*5),edge=max(0,1-u*14),ground=max(0,v*3-2)
+    const side=max(0,u*10-9)
+    const black=15+sky*sky*13+edge*11+ground*3+side*4
+    shades[k]=reflected*(black+white*(255-black))
    }
   }
  }
@@ -148,7 +159,7 @@ export function makeAvatar(){
    }
    c.restore()
   }
-  c.imageSmoothingEnabled=false
+  c.imageSmoothingEnabled=h<235
   c.drawImage(sprite,-W*.5/S,-base/S,W/S,H/S);c.restore()
  }
 }

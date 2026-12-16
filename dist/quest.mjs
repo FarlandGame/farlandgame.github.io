@@ -7,11 +7,11 @@ import {makeRoad} from './quest-road.mjs?v=19';
 import {makeHorse} from './quest-horse.mjs?v=17';
 import {makeBank} from './quest-bank.mjs?v=18';
 import {makeShaft} from './quest-shaft.mjs?v=18';
-import {makeAvatar} from './quest-avatar.mjs?v=19';
+import {makeAvatar} from './quest-avatar.mjs?v=20';
 import {makeRelic,crown} from './quest-relic.mjs?v=18';
 import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
-import {makeSpider} from './quest-spider.mjs?v=17';
-import {makeEnding,curtain} from './quest-effects.mjs?v=18';
+import {makeSpider} from './quest-spider.mjs?v=20';
+import {makeEnding,curtain} from './quest-effects.mjs?v=20';
 import {words} from './quest-lines.mjs?v=18';
 
 const {min,max,hypot,round,PI,exp,floor,sin,cos,atan2,abs}=Math;
@@ -293,7 +293,11 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    time+=dt;age+=dt;skip+=dt;
    if(FIELD.includes(scene))music.tick(dt);
    switch(scene){
-     case 'fire':if(age>=8.5)enter('escape');break;
+     case 'fire':
+       // The tail of the desktop sound continues across the cut.
+       if(age<2.6)music.tick(dt);
+       else if(age-dt<2.6)music.play('');
+       if(age>=8.5)enter('escape');break;
      case 'escape':case 'ride':travel(dt);break;
      case 'saddle':if(age>=1.4)enter('ride');break;
      case 'alight':if(age>=2.9)enter('stone');break;
@@ -317,7 +321,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    skip=skip>=interval?skip%interval:0;render(w,h);dirty=false
  }
  setSound(sound);enter(initial);
- return {step,setSound,escape(){if(!closed)onThemes()},destroy(){
+ return {step,setSound,
+   interactive:()=>PLAY.includes(scene)||scene==='talk',
+   pause(){resetInput();auto=false;speed=0;label()},
+   escape(){if(!closed)onThemes()},destroy(){
    closed=true;scope.abort();stage.remove();frame=road=garden=shaft=horse=hero=bank=avatar=ending=relic=null
  }}
 }

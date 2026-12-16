@@ -135,6 +135,257 @@ const limbs=[
   [.062, .058,.210, .155,.261, .371]
 ]
 
+// The swarm sheds its white cursor shell on the way out of the glass.
+// Geometry is in 1/1000 of the short screen side. The lids, chitin, hairs
+// and lens maps are baked incrementally under the earlier desktop action.
+const sockets=[[36,-26,31.8],[85,-37,14.8],[71,-71,10.8],[30,-80,13.8]]
+function orb(c,x,y,u,v,fill){
+  c.beginPath();c.ellipse(x,y,u,v,0,0,tau);c.fillStyle=fill;c.fill()
+}
+function thread(c,k,r,x,y,i,j,u,v){
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(i,j,u,v)
+  c.lineWidth=r;c.strokeStyle=k;c.stroke()
+}
+function pelt(c,r,x,y,dx,dy,n,scale,warm=false){
+  const light=warm?'#fd937a':'#cad8f0',dark='#040409'
+  for(let i=0;i<n;i++){
+    const a=dx*(.52+.55*r())+dy*(r()-.5)*.49,b=dy*(.44+.64*r())-dx*(r()-.5)*.49
+    const sx=x+(r()-.5)*scale,sy=y+(r()-.5)*scale
+    const width=.15+.58*r()**5
+    thread(c,dark,width*1.35,sx,sy,sx+a*.31,sy+b*.56,sx+a,sy+b)
+    if(i%3===0)thread(c,light+(i%9?'4b':'88'),width*.66,sx+a*.11,sy+b*.22-.34,sx+a*.31,sy+b*.56-.34,sx+a,sy+b)
+  }
+}
+function* shell(){
+  const scale=2.5,width=320*scale,height=284*scale
+  const p=surface(width,height),img=p.createImageData(width,height),data=img.data
+  const rnd=random(7931),zmap=new Float32Array(width*height)
+  const sq=x=>x*x,root=Math.sqrt
+  // A continuous height field under the socket ridges. The broken edges
+  // of the brow catch cold light on one side and monitor red on the other.
+  function relief(j){
+    const y=j/scale-140
+    if(y< -120||y>115)return
+    for(let i=75;i<width-75;i++){
+      const x=i/scale-160,u=abs(x),edge=1-sq(x/(123-9*sq(y/110)))-sq((y+6)/110)
+      if(edge<=0)continue
+      const shell=root(edge)
+      const brow=abs(y+58-u*.014+6*cos(u*.163)+.33*sin(x*2.7))
+      const hinge=abs(u-54-y*.56+4*sin(y*.11))
+      const fold=abs(u-6-3*sin(y*.18))
+      const lip=abs(y+5-u*.155)
+      let z=84*shell
+      if(y<-24)z+=max(0,1-brow/13)**2*6
+      if(y>4)z+=max(0,1-hinge/12)**2*4.5
+      if(y<18)z+=max(0,1-fold/7)**2*3.4
+      z+=max(0,1-lip/15)**2*3
+      const grub=sin(y*1.57+u*.88+sin(u*.52+y*.32))*sin(x*1.8-y*.185)
+      const lines=cos(y*.54+u*.4+.5*cos(y*.24+x*.29))
+      zmap[j*width+i]=z+.32*grub+.34*lines+.26*(rnd()-.5)+.2*sin(x*3.52+cos(y*.83)+sin(x*.6+y*.42))
+    }
+  }
+  for(let j=0;j<height;j++){relief(j);if(j%12===0)yield}
+  function light(j){
+    for(let i=74;i<width-74;i++){
+      const a=j*width+i,z=zmap[a];if(z<=0)continue
+      const dx=(zmap[a-1]-zmap[a+1])*1.14,dy=(zmap[a-width]-zmap[a+width])*1.14
+      const nz=1/root(1+dx*dx+dy*dy),nx=dx*nz,ny=dy*nz
+      const cool=max(0,-nx*.611-ny*.73+nz*.31),hot=max(0,nx*.93-ny*.356-nz*.04)
+      const rim=max(0,.82-nz)*.95,val=2+7*cool+4*rim+3*rnd()
+      const a1=max(0,-nx*.433-ny*.676+nz*.591)
+      const a2=max(0,nx*.772-ny*.32+nz*.549)
+      const u1=sq(sq(sq(a1))),u2=sq(sq(sq(a2)))
+      const blue=4*rim+14*cool+28*sq(sq(cool))+116*sq(u1)*u1
+      const red=16*rim+32*hot+53*sq(sq(hot))+94*sq(u2)*a2
+      const m=a*4,bump=.56+.57*rnd()
+      data[m]=val+(red+blue*.68)*bump
+      data[m+1]=val+(red*.23+blue*.87)*bump
+      data[m+2]=val+(red*.22+blue*1.25)*bump
+      data[m+3]=255*min(1,z*.082)
+    }
+  }
+  for(let j=1;j<height-1;j++){light(j);if(j%14===0)yield}
+  p.putImageData(img,0,0);p.scale(scale,scale);p.translate(160,140);yield
+  for(let j=0;j<960;j++){
+    if(j%96===0)yield
+    const a=rnd()*tau,f=.48+.51*root(rnd()),dir=cos(a),v=sin(a)
+    const x=dir*119*f,y=v*109*f-5
+    const len=(3+16*rnd()**3)*f
+    const slope=dir*.85+v*.49
+    pelt(p,rnd,x,y,len*dir,len*(v+.2*slope),4,5,x>0)
+  }
+  for(const s of [-1,1])for(const [x,y,r] of sockets){
+    const u=s*x
+    halo(p,u,y,r*1.62,r*1.56,'#000000fc')
+    orb(p,u,y,r*1.169,r*1.185,gradient(p,y-r,r*2,'#090407','#12070a','#401015','#060102'))
+    for(let j=0;j<260;j++){
+      const a=j*tau/260,v=sin(a),z=cos(a),d=r*(1.027+.15*rnd())
+      const tip=1+rnd()*.16
+      const color=v<-.42?z>0?'#ab575751':'#c6daed68':'#0a010498'
+      stroke(p,color,.17+.67*rnd()**3,u+z*d,y+v*d,u+z*d*tip,y+v*d*tip)
+    }
+    orb(p,u,y,r*1.095,r*1.106,gradient(p,y-r,r*2,'#020304','#241720','#0d0a11','#743734','#0e0006'))
+    orb(p,u,y,r*1.053,r*1.05,'#060007')
+    yield
+  }
+  // Bristled folds where the claw bases meet. Lighter spines cross the
+  // socket edge so the lenses feel embedded under the carapace.
+  halo(p,0,54,43,59,'#000000fc')
+  halo(p,0,53,38,47,'#000000fe')
+  for(const s of [-1,1]){
+    for(let i=0;i<285;i++){
+      const a=i/285*PI,curve=.42+.66*sin(a*.76)
+      const x=sin(a)*s*(23+5*cos(8*a)+rnd()*8),y=51+cos(a)*(34+rnd()*11)
+      const rad=4+rnd()**2*16
+      const f=i%8===0?'#97605a88':'#1b0b1196'
+      thread(p,f,.29+rnd()*.48,x,y,x*.75,y-rad*.44,x-.74*rad*s,y-.39*rad)
+      if(i%3===0)pelt(p,rnd,x,y,-rad*s*curve,5*cos(a)-4,3,7,s>0)
+    }
+    for(let i=0;i<95;i++){
+      const a=i/95*2.35-.46
+      const x=(36+36*sin(a))*s,y=-26-35*cos(a)
+      const reach=2+rnd()**3*10
+      const ex=x+.38*s*reach,ey=y+(1-rnd()*.48)*reach
+      thread(p,'#03020ad1',.27+rnd()*.48,x,y,x+s*reach*.54,y+reach*.49,ex,ey)
+      if(i%3===0)thread(p,'#c7cbe459',.22,x,y-.27,x+s*reach*.54,y+reach*.49-.27,ex,ey)
+    }
+  }
+  return p.canvas
+}
+function* lens(){
+  const n=232,p=surface(n,n),image=p.createImageData(n,n),d=image.data,r=random(381204)
+  function raysAt(j){
+    for(let i=0;i<n;i++){
+      const x=2*(i+.5)/n-1,y=2*(j+.5)/n-1,rad=hypot(x,y)
+      if(rad>1)continue
+      const a=atan2(y,x),edge=1-rad
+      // Fine irregular tapetal rays. A small off-axis light brings out
+      // the colour mostly below the central cavity, not an emissive iris.
+      const strand=sin(a*187+sin(a*32+rad*5)*5+sin(a*95+rad*11)*2)
+      const fleck=sin(542*a+21*rad+sin(a*57)*12)
+      const cells=cos(a*41.7+rad*17)*cos(a*83.3-rad*23)
+      const rays=1+.205*strand+.12*fleck+.22*cells+.28*(r()-.5)
+      const drow=.62+.033*sin(a*12)+.016*cos(a*7)
+      const pupil=ease(.46,drow,rad)
+      const ring=(1-ease(.64,.905,rad))*(.24+.76*ease(-.34,.74,y))
+      const color=pupil*ring*171*rays+8*(1-rad)+23*(1-ease(0,.10,edge))
+      const refl=ease(.85,.995,rad)*(1-ease(.995,1,rad))*(18+66*max(0,-y)+24*max(0,-x))
+      const white=2+refl+9*r()**9*rad
+      const idx=4*(j*n+i)
+      d[idx]=white+color
+      d[idx+1]=white+color*.174
+      d[idx+2]=white*1.34+color*.085+3
+      d[idx+3]=255*min(1,edge*190)
+    }
+  }
+  for(let j=0;j<n;j++){raysAt(j);if(j%14===0)yield}
+  p.putImageData(image,0,0)
+  return p.canvas
+}
+function shine(){
+  const p=surface(280,280);p.translate(140,140);p.scale(1.38,1.38)
+  p.beginPath();p.arc(0,0,99,0,tau);p.clip()
+  halo(p,-41,-55,114,90,'#ace3ff41');halo(p,80,-13,36,64,'#ff553b45')
+  // Project rectangular desktop windows on the curved corneal surface.
+  function point(a,b){
+    const f=1-.000027*(a*a+b*b)
+    return [a*f,b*f]
+  }
+  function patch(x,y,w,h,ink){
+    p.fillStyle=ink;p.beginPath()
+    for(let i=0;i<=6;i++)p.lineTo(...point(x+i*w/6,y))
+    for(let i=0;i<=4;i++)p.lineTo(...point(x+w,y+i*h/4))
+    for(let i=0;i<=6;i++)p.lineTo(...point(x+w-i*w/6,y+h))
+    for(let i=0;i<=4;i++)p.lineTo(...point(x,y+h-i*h/4))
+    p.closePath();p.fill()
+  }
+  p.rotate(-.16)
+  for(let k=0;k<4;k++){
+    const x=-100+k*9,y=-90+k*8
+    patch(x,y,62,39,'#9cc7eb29')
+    patch(x+2,y+2,58,8,'#daffffff')
+    patch(x+47,y+4,10,5,'#ff8b88')
+    patch(x+2,y+13,58,20,'#9fd9f054')
+    patch(x+7,y+16,8,7,'#ed4e54aa')
+    patch(x+18,y+17,35,3,'#21162452')
+    patch(x+18,y+22,17,2,'#1421464f')
+  }
+  patch(63,-77,14,39,'#ffffffaa');patch(81,-77,19,39,'#ffa099bb')
+  patch(-53,-119,70,6,'#ebffffcc')
+  halo(p,-55,-62,21,21,'#ffffffcd')
+  orb(p,-54,-64,5.1,3.8,'#ffffff')
+  orb(p,-45,-56,2,2,'#f3fcff')
+  orb(p,55,50,2.4,1.4,'#ff987a')
+  orb(p,47,55,1.3,1.4,'#ffd9a1')
+  for(let j=0;j<3;j++)thread(p,j?'#dca2a668':'#eec8b8b0',.7+j*.47,-44,70+j*3,-12,97+j*3,45,68+j*3)
+  thread(p,'#ffae8b9b',2.4,85,11,83,44,63,52)
+  return p.canvas
+}
+function* mandible(side){
+  const c=surface(336,436),r=random(side>0?3331:5533)
+  c.scale(3.2,3.2);c.translate(66,22)
+  // Basal cheliceral segment. Fibres flow lengthwise towards the hinge.
+  for(let i=0;i<91;i++){
+    const u=i/46-1,s=Math.sqrt(1-u*u)
+    const f=170*max(0,1-abs(u+.46*side))**16+24*(1-s)+r()*21
+    c.beginPath();c.moveTo(u*13,1);c.bezierCurveTo(u*32-15,9,u*29+6,52,u*12+4,62)
+    c.strokeStyle='rgb('+round(16+f)+','+round(5+.64*f)+','+round(9+.73*f)+')'
+    c.lineWidth=1.1;c.stroke()
+  }
+  for(let j=0;j<175;j++){
+    const f=r(),u=(r()*2-1),x=u*(14+6*sin(PI*f))-3+6*f
+    pelt(c,r,x,f*51,8*u-1,4+12*r(),3,4,side>0)
+  }
+  yield
+  for(let j=0;j<5;j++){
+    c.save();c.translate(4,58+j*.74);c.rotate(-.08)
+    orb(c,0,0,13-j,5.7,'#17050b')
+    thread(c,side>0?'#ab5d52':'#a0867a',.74,-11,0,1,7,10,-3)
+    c.restore()
+  }
+  // The pointed end is a single curved hook, bevelled across its width.
+  const cut=gradient(c,59,43,'#452224','#633322','#986448','#b4a08d','#f1f3eb')
+  for(let j=0;j<52;j++){
+    const u=j/26-1
+    const f=max(0,1-abs(u+.55*side))**19*.63+max(0,1-abs(u-.73*side))**12*.32+(.05+.18*u*u)+.07*r()
+    c.globalAlpha=clamp(f)
+    c.beginPath();c.moveTo(6+u*12,56);c.bezierCurveTo(10+u*11,84,-10+u*7,92,-49,106)
+    c.strokeStyle=cut;c.lineWidth=1.34;c.stroke()
+  }
+  c.globalAlpha=1
+  for(let j=0;j<6;j++){
+    c.beginPath();c.moveTo(13-r()*3,62);c.bezierCurveTo(16-r()*4,82,-13,95-r(),-49,106)
+    c.lineWidth=.25;c.strokeStyle='#ffe2c0a3';c.stroke()
+  }
+  for(let j=0;j<13;j++){
+    const x=-r()*11,y=73-x*.95
+    stroke(c,'#f2dfbe42',.42,x,y,x+1,y+1)
+  }
+  return c.canvas
+}
+function* limb(){
+  const p=surface(608,232),r=random(93721)
+  p.scale(3.2,3.2);p.translate(27,36)
+  const s=gradient(p,-19,38,'#44181a','#83443a','#241217','#08050e','#010308','#1b2332','#6e8494','#0a0a17')
+  orb(p,55,0,78,19,s)
+  for(let q=0;q<15;q++){
+    for(let i=0;i<80;i++){
+      const u=r(),y=(2*r()-1)*Math.sqrt(1-(2*u-1)**2)
+      const x=u*156-23,dist=2+r()**4*23
+      pelt(p,r,x,y*20,dist,y*(dist+4),2,3,y<0)
+    }
+    yield
+  }
+  return p.canvas
+}
+function* prepareMacro(art){
+  art.shell=yield* shell()
+  art.lens=yield* lens();yield
+  art.shine=shine();yield
+  art.fangs=[yield* mandible(-1),yield* mandible(1)]
+  art.limb=yield* limb()
+}
+
 export function makeSpider(canvas){
   const c=canvas.getContext('2d'),bits=glyphs()
   const rnd=random(64293),dialogs=[]
@@ -454,63 +705,111 @@ export function makeSpider(canvas){
     }
     c.restore()
   }
+  // Only allocate the macro plates for this ending and retire the
+  // pointer listener with the view. Aim moves the reflections a few mm.
+  const art={},bake=prepareMacro(art)
+  let ready=false,aimX=0,aimY=0
+  function aim(e){
+    const b=canvas.getBoundingClientRect()
+    aimX=clamp(2*(e.clientX-b.left)/b.width-1,-1,1)
+    aimY=clamp(2*(e.clientY-b.top)/b.height-1,-1,1)
+  }
+  canvas.addEventListener?.('pointermove',aim,{passive:true})
+  function warm(t){
+    if(ready||t<.3)return
+    const end=performance.now()+2.2
+    do{ready=bake.next().done}while(!ready&&(t>11.36||performance.now()<end))
+  }
   function stare(t,turn,fly) {
-    c.save()
+    if(!turn)return
+    if(t>12.42)canvas.removeEventListener?.('pointermove',aim)
+    const hunt=quiet?0:ease(11.84,12.11,t),open=quiet?.38:(.19+.88*ease(11.93,12.36,t)-.89*ease(12.365,12.46,t))
+    const dx=quiet?0:aimX*6+2.6*sin(16*t)-4*fly,dy=quiet?0:aimY*5+3*cos(18*t)+4*fly
+    c.save();c.scale(d*.001,d*.001)
     c.globalAlpha=turn
-    halo(c,0,-d*.012,d*.118,d*.117,'#010314fa')
+    halo(c,0,-12,193,192,'#000000fc')
     for(const side of [-1,1]){
-      // Eight polished eyes emerge between the same moving arrows.
-      for(const [xx,yy,rr] of [[.076,-.028,.010],[.055,-.058,.011],[.021,-.073,.009],[.031,-.012,.0235]]){
-        const x=side*xx*d,y=yy*d,r=rr*d*(.72+.28*turn)
-        const g=c.createRadialGradient(x-r*.17,y-r*.38,.05*r,x,y,r)
-        g.addColorStop(0,'#901737');g.addColorStop(.54,'#20091c');g.addColorStop(.95,'#030415')
-        c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,tau);c.fill()
-        c.strokeStyle='#170b22';c.lineWidth=.18*r;c.stroke()
-        halo(c,x,y,r*1.36,r*1.36,'#ff051295')
-        c.fillStyle='#ff082b';c.beginPath();c.arc(x,y,r*(.32+.15*fly),0,tau);c.fill()
-        c.fillStyle='#fffcf5';c.beginPath();c.arc(x-.08*r,y-.11*r,r*.17,0,tau);c.fill()
-        c.beginPath();c.arc(x+.39*r,y-.55*r,r*.094,0,tau);c.fill()
+      c.save();c.scale(side,1)
+      for(let j=0;j<4;j++){
+        const angle=[-.96,-.41,.4,.94][j]+(quiet?0:sin(t*16+j*1.27+side*2)*.061)+(.18-.11*j)*fly
+        c.save();c.translate(73,[-54,-22,5,39][j]);c.rotate(angle)
+        c.drawImage(art.limb,-27,-36,190,72)
+        c.restore()
       }
-      const bend=quiet?0:.006*sin(t*29)
-      // Short inward hooked chelicerae are chains of enlarged cursors.
-      for(let j=0;j<=11;j++){
-        const u=j/11
-        const k=side*(.049+.016*sin(u*PI)-(.037+bend)*u*u)
-        const x=k*d,y=d*(.036+(.047+fly*.023)*u)
-        c.fillStyle=u<.4?'#c0c8e4':'#fafcff'
-        c.strokeStyle='#040516'
-        arrow(x,y,PI+side*(u*1.74-.41),d*(.039-.018*u))
+      c.restore()
+    }
+    c.drawImage(art.shell,-160,-140,320,284)
+    for(const side of [-1,1]){
+      // Fine silk between the moving pedipalps, stretched during takeoff.
+      const k=open*13+12,shift=quiet?0:3.1*sin(t*24)
+      thread(c,side>0?'#bfd6db49':'#764749a4',.24,-k,62+shift,k*.17,79+6*side,k,55+shift)
+      thread(c,'#d7c9e459',.27,side*k,62+side*2,side*k*.62,56,side*12,32)
+      thread(c,'#e1e3ff70',.18,side*k,62+side*2,side*k*.6,66,side*8,82+shift)
+      for(let i=0;i<4;i++){
+        const [x,y,r]=sockets[i]
+        c.save();c.translate(side*x,y)
+        c.rotate(side*x*.0025)
+        c.scale(1-.1*(i===1),1-.072*(i>1))
+        const rx=dx*.014+side*x*.0022,ry=dy*.016+.055*sin(i*3+side)
+        c.drawImage(art.lens,-r,-r,r*2,r*2)
+        c.beginPath();c.arc(0,0,r*.992,0,tau);c.clip()
+        const power=quiet?1:(.38+.48*fly+.09*hunt)*(i===0?1:.53)
+        c.globalAlpha*=power
+        halo(c,0,.55*r,1.23*r,.45*r,quiet?'#ff2b12cc':'#ff2b1269')
+        const a=r*(.618-.088*hunt+.091*fly-.065*ease(12.32,12.44,t)+.056*(i>0))
+        c.globalAlpha=turn
+        orb(c,r*rx*.78,r*ry*.78,a,a,'#030307')
+        if(i>0)orb(c,0,0,r,r,'#02040b70')
+        c.globalAlpha=turn*(i===0?1:.76)
+        c.rotate(.004*side*x-.002*(y+26))
+        c.drawImage(art.shine,r*(rx-1),r*(ry-1),2*r,2*r)
+        c.restore()
       }
+      c.save();c.scale(side,1)
+      c.translate(40,8);c.rotate(-.33*open+(quiet?0:.036*cos(42*t+side)));c.scale(1,.86)
+      c.drawImage(art.fangs[(side+1)/2],-66,-22,105,136)
+      c.restore()
+      // Forward pedipalps brace and spread as the hooks snap shut.
+      c.save();c.scale(side,1);c.translate(72,34)
+      c.rotate(1.69-.58*open+(quiet?0:.101*sin(t*24+side)))
+      c.scale(.69,.85);c.drawImage(art.limb,-27,-36,190,72)
+      c.restore()
     }
     c.restore()
   }
   function leap(t){
-    const reveal=ease(11.41,quiet?12.32:11.76,t)
-    const turn=ease(11.60,quiet?12.46:12.08,t)
-    const jump=quiet?0:ease(11.94,12.41,t)
-    // Perspective projection accelerates the last portion of the flight.
-    const fly=.28*jump/(1-.72*jump)
-    const impact=quiet?0:ease(12.28,12.42,t)
+    const reveal=ease(11.41,quiet?12.32:11.74,t)
+    const turn=ease(11.48,quiet?12.42:11.86,t)
+    const jump=quiet?0:ease(11.99,12.34,t)
+    // The tiny retreat is the crouch. Perspective compresses the
+    // last part of the jump into a few frames before the glass goes white.
+    const fly=.37*jump/(1-.63*jump)
+    const impact=quiet?0:ease(12.25,12.34,t)
     const shake=quiet?0:impact*d*.012
-    const zoom=quiet?1.03:.72+.32*reveal+3.29*fly-.10*ease(12.44,12.62,t)
+    const zoom=quiet?1.72:.72+.62*reveal-.17*ease(11.85,12.04,t)+3.27*fly+.47*ease(12.35,12.46,t)
     c.save()
-    box(c,'#08051c'+(round(158*reveal)).toString(16).padStart(2,'0'),0,0,w,h)
+    box(c,'#08051c'+(round(169*reveal)).toString(16).padStart(2,'0'),0,0,w,h)
     rupture(t,reveal,fly)
     if(reveal>0){
-      c.translate(.5*w+shake*sin(88*t),.5*h+shake*cos(112*t)+(quiet?0:d*(.064*sin(PI*reveal)-.061*sin(PI*jump))))
-      c.rotate(quiet?0:(1-turn)*.59+sin(91*t)*impact*.028)
+      c.translate(.5*w+shake*sin(88*t),.5*h+shake*cos(112*t)+(quiet?0:d*(.064*sin(PI*reveal)-.093*sin(PI*jump)-.038*fly)))
+      c.rotate(quiet?0:(1-turn)*.59-.099*turn+.049*sin(91*t)*impact)
       c.scale(zoom,zoom)
       const p={x:0,y:0,angle:0,phase:quiet?0:t,strike:0,frantic:0,hit:0,side:0,turn,fly}
       c.globalAlpha=reveal
       halo(c,0,0,d*.20,d*.215,'#010011fe')
       legs(t,p)
-      arrival(t,p)
-      stare(t,turn,fly)
+      if(turn<1)arrival(t,p)
+      if(turn>0){
+        c.globalAlpha=turn
+        box(c,'#03020bcd',-w,-h,2*w,2*h)
+        stare(t,turn,fly)
+      }
     }
     c.restore()
   }
   return function draw(t,reduced=false) {
     if(canvas.width<1||canvas.height<1)return
+    warm(t)
     if(w!==canvas.width||h!==canvas.height||quiet!==reduced){
       quiet=reduced;build()
     }
