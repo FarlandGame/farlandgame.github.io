@@ -4,7 +4,7 @@ const rate=24000, tau=Math.PI*2;
 const durations={
   servo:6.45,infect:5.48,tear:1.99,lunge:1.16,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
   mount:1.44,hoof:.31,dismount:1.4,throw:.85,depth:3.9,jump:3.1,key:2,talk:.23,
-  dissolve:3.05,shock:2.42,spider:12.57,white:2.52
+  dissolve:3.05,shock:2.42,spider:15.66
 };
 const {sin,cos,sqrt,exp,round,min,max,pow}=Math;
 
@@ -623,7 +623,7 @@ function* render(cue,variant){
       tone(2.091,.163,106,38,.198,-.14,.005,3);
       break;
     }
-    case 'spider':
+    case 'spider': {
       // Cursor clicks sweep across the stereo field and gather in the centre.
       for(let i=0;i<136;i++){
         const u=rand(),p=(.52*spread()-.44)*(1-u);
@@ -653,29 +653,69 @@ function* render(cue,variant){
       hiss(9.04,2.7,140,1050,.17,-.24,2.45,.8);
       tone(9,2.81,62,119,.185,0,2.33,.45);
       hiss(11.29,.81,320,1250,.19,.5,.38,1.6);
-      tone(11.46,.7,335,98,.16,-.24,.14,1.7);
-      // A paired scrape passes from the edges to the lens. The rattle
-      // lands just before the separate whiteout cue.
-      for(const s of [-1,1]){
-        hiss(12.11,.276,243,2355,.23,.69*s,.234,.14,1.37);
-        tone(12.136,.235,110+s*12,419+s*17,.128,s*.42,.212,.48);
-        for(let i=0;i<11;i++){
-          const u=i/10,t=12.119+.24*sqrt(u)+.008*s;
-          hiss(t,.046,2380+841*rand(),720,.104+.061*u,s*(.88-.76*u),.001,3.8);
+
+      // Keep the original noise sequence for the clicks and alerts, then
+      // cut the whole bus at once as the connection drops.
+      for(let i=0;i<22;i++)rand();
+      for(const event of events){
+        yield* grain(...event);
+        yield;
+      }
+      events.length=0;
+      const cut=round(11.36*rate),end=round(11.44*rate);
+      for(let i=cut;i<end;i++){
+        const gain=((end-i)/(end-cut))**2;
+        left[i]*=gain;right[i]*=gain;
+      }
+      left.fill(0,end);right.fill(0,end);
+      tone(11.36,.159,674,202,.109,.04,.002,2.7);
+      tone(11.373,.131,330,99,.086,-.11,.002,3);
+      hiss(11.361,.138,876,143,.102,.06,.002,2.8);
+
+      // The orb falls from overhead. The air starts high and wide, then
+      // narrows into a low whistle as the orb drops into the centre.
+      for(const p of [-.74,.74]){
+        hiss(11.55,.451,2214+183*p,527,.103,p,.183,.82,3.7);
+      }
+      tone(11.55,.466,1204,316,.078,-.1,.357,.53);
+      tone(11.55,.466,2391,638,.031,.18,.283,.41);
+      hiss(11.681,.331,1130,176,.242,.02,.303,.44,1.26);
+
+      // One weighted landing, a lighter rebound and a last tiny tick.
+      // The same inharmonic modes ring out at each contact.
+      for(const [t,g,p] of [[12.02,1,-.09],[12.285,.41,.14],[12.395,.19,.08]]){
+        tone(t,.215,168,54,.471*g*g,p,.004,2.72);
+        hiss(t,.106,543,139,.344*g*g,p,.003,2.4);
+        hiss(t,.039,2210,526,.288*g,p,.0009,3.9);
+        for(const [f,v] of [[419,.176],[978,.127],[1657,.081],[2484,.039]]){
+          tone(t,.103+.249*g,f,f*.996,v*g,p,.0017,3.8);
         }
       }
-      hiss(12.386,.163,2520,385,.42,.19,.002,3.8);
-      tone(12.389,.166,327,76,.45,-.08,.002,2.27);
-      glass(12.391,1263,.096,.27,.15);
-      glass(12.408,1651,.063,-.41,.148);
+
+      // Two charging tones converge while the air pulls inward. Leave
+      // a short pocket of silence between the charge and the flash.
+      for(const p of [-.58,.58]){
+        hiss(12.358,.174,151,1086,.156,p,.149,.36,1.32);
+        tone(12.374,.158,632+51*p,1735+7*p,.069,p,.138,.36);
+      }
+      tone(12.404,.129,99,225,.154,0,.115,.38);
+      hiss(12.398,.136,619,2112,.152,.04,.118,.41,1.85);
+
+      // A single pulse. The air pop cuts off almost immediately, leaving
+      // a muffled low tail and the first thin trace of the aftertone.
+      const flash=12.635;
+      tone(flash,.341,141,42,.727,0,.006,2.21);
+      tone(flash+.027,.414,75,38,.416,.05,.024,1.92);
+      tone(flash,.103,312,87,.312,-.11,.002,3.12);
+      hiss(flash,.084,2470,406,.464,-.07,.0014,3.85);
+      hiss(flash,.239,764,137,.543,.1,.006,2.81);
+      hiss(flash+.024,.451,424,65,.248,-.14,.043,1.83,1.36);
+      // Keep the entire aftertone in this buffer. A scene change or a slow
+      // display frame cannot interrupt its phase or trigger a second hit.
+      tone(12.699,2.946,2304,1960,.032,.09,.122,1.02);
+      tone(12.741,2.407,2309,2013,.0067,-.19,.162,1.08);
       break;
-    case 'white':
-      impact(0,.72);
-      hiss(.04,1.31,635,122,.145,.22,.044,2);
-      // The falling pitch stays faint, short, and well below the first hit.
-      tone(.102,2.35,2260,1960,.031,.09,.109,.92);
-      tone(.17,1.85,2245,2004,.008,-.22,.19,1.05);
-      break;
+    }
   }
   for(const event of events){
     yield* grain(...event);
@@ -710,7 +750,7 @@ export function makeAudio(context,enabled,reduced){
   // The desktop is usually visible well before the first cue. Prepare PCM in
   // small slices, without opening the audio device or blocking the first frame.
   const jobs=new Map(),ready=new Map();
-  const queue=['servo','infect','tear','lunge','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider','white'];
+  const queue=['servo','infect','tear','lunge','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider'];
   function prepare(name,variant=0,deadline=Infinity){
     const id=name+variant;
     if(ready.has(id)||bank.has(id))return;
@@ -730,7 +770,7 @@ export function makeAudio(context,enabled,reduced){
   let hiddenQueued=false;
   function warm(cue){
     // The choice can also be opened directly, before the earlier sounds.
-    if(cue==='shock'&&queue.indexOf(cue)>0){
+    if((cue==='shock'||cue==='spider')&&queue.indexOf(cue)>0){
       queue.splice(queue.indexOf(cue),1);queue.unshift(cue);
     }
     if(cue==='cipher'&&!hiddenQueued){

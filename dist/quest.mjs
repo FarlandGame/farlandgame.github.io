@@ -10,7 +10,7 @@ import {makeShaft} from './quest-shaft.mjs?v=18';
 import {makeAvatar} from './quest-avatar.mjs?v=20';
 import {makeRelic,crown} from './quest-relic.mjs?v=18';
 import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
-import {makeSpider} from './quest-spider.mjs?v=20';
+import {makeSpider,SPIDER_END} from './quest-spider.mjs?v=27';
 import {makeEnding,curtain,SHOCK_END,prepareShock} from './quest-effects.mjs?v=26';
 import {words} from './quest-lines.mjs?v=18';
 
@@ -106,9 +106,11 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      case 'shock':case 'dissolve':
        music.play('');ending=makeEnding(canvas,position,name==='dissolve',reduced);
        frame=avatar=null;fx.play(name);break;
-     case 'bin':ending=null;b('bin').focus({preventScroll:true});break;
+     case 'bin':
+       ending=null;fx.warm('spider');
+       b('bin').focus({preventScroll:true});break;
      case 'spider':frame=makeSpider(canvas);fx.play('spider');break;
-     case 'white':frame=null;fx.play('white');break
+     case 'white':frame=null;break
    }
  }
  function trigger(id){
@@ -286,7 +288,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        break;
      case 'spider':
        if(resize){sky.width=W;sky.height=H;wallpaper(sky)}
-       frame(age,reduced);curtain(canvas,'#fff',reduced?(age-11.58)/1.05:(age-12.46)/.15);
+       frame(age,reduced);
        break;
      case 'white':if(resize||dirty)curtain(canvas,'#fff',1);break
    }
@@ -316,7 +318,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      case 'talk':center(dt);break;
      case 'shock':if(age>=SHOCK_END)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;
-     case 'spider':if(age>=12.63)enter('white');break;
+     case 'spider':if(age>=SPIDER_END)enter('white');break;
      case 'white':if(age>=2.55)return onThemes();break
    }
    const interval=1/(scene==='talk'?20:30);
