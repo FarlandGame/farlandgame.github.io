@@ -154,7 +154,13 @@ export async function reconcile(repos,cases,previous=[],today=new Date().toISOSt
   return {works:[...rows.values()].sort((a,b)=>a.id.localeCompare(b.id,'en')),reports:reports.map(x=>({repo:x.repo,native:x.native.length,manifest:x.custom.length})),notes:losses,withdrawn:[...withdrawn].sort(),withdrawnCases:cases.filter(p=>explicit.has(p.id)).map(p=>p.id).sort()};
 }
 export const encode=works=>prefix+JSON.stringify(works)+';\n';
-export const decode=s=>{assert(s.startsWith(prefix)&&s.trimEnd().endsWith(';'),'Unexpected index format');return JSON.parse(s.trimEnd().slice(prefix.length,-1));};
+export const decode=s=>{
+  // Pages minifies the assignment around the JSON in the deployed baseline.
+  const text=s.trimEnd();
+  const header=text.startsWith(prefix)?prefix:'window.STUDIO_WORKS=';
+  assert(text.startsWith(header)&&text.endsWith(';'),'Unexpected index format');
+  return JSON.parse(text.slice(header.length,-1));
+};
 export async function sync(){
   const ctx={window:{}};
   for(const f of ['catalog.js','repositories.js'])runInNewContext(await readFile(join(root,f),'utf8'),ctx);
