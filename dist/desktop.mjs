@@ -6,7 +6,7 @@ import {makeGame} from './desktop-arcade.mjs?v=16';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
 import {makePeel,warmVisitor} from './desktop-peel.mjs?v=20';
 import {makeScore} from './desktop-sound.mjs?v=19';
-import {makeHeartFilm} from './desktop-heart.mjs?v=20';
+import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
 import {makeQuest} from './quest.mjs?v=21';
@@ -224,7 +224,25 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     $('.pc-count').textContent=info;
     $('.sr').textContent='Archive '+[...here].join(' ')+', '+info;
     focus(wrong?$('.pc-lost button'):done?cmd(path===WORD?'run':'secret'):cmd(path==='FARLAND'?'dir-_':here?'dir-A':'dir-F'));
-    if(!reduced) $('.pc-files').animate?.([{opacity:.58,transform:'translateX(3px)'},{opacity:1,transform:'none'}],{duration:140});
+    if(reduced)return;
+    const secret=path.startsWith('FA')&&!wrong;
+    if(secret){
+      // Animate the artwork, leaving the buttons still for rapid clicks.
+      const current=address.lastElementChild;
+      current?.animate?.([{backgroundColor:'#dbbfff',color:'#341259'}, {backgroundColor:'transparent'}],{duration:480,easing:'ease-out'});
+      const target=done?cmd('secret'):path==='FARLAND'?cmd('dir-_'):null;
+      if(target){
+        target.querySelector('.pc-symbol')?.animate?.([
+          {opacity:.15,transform:'scale(.64) translateY(6px)'},
+          {opacity:1,transform:'scale(1.09)',filter:'drop-shadow(0 0 7px #b15dff)',offset:.64},
+          {opacity:1,transform:'none',filter:'drop-shadow(0 0 0 transparent)'}
+        ],{duration:410,easing:'ease-out'});
+      }else{
+        grid.querySelectorAll('.pc-symbol').forEach((el,i)=>el.animate?.([
+          {opacity:.58,transform:'translateY(3px)'},{opacity:1,transform:'none'}
+        ],{duration:135,delay:i*3,easing:'ease-out',fill:'backwards'}));
+      }
+    }else $('.pc-files').animate?.([{opacity:.58,transform:'translateX(3px)'},{opacity:1,transform:'none'}],{duration:140});
   }
   function choose(ch,again=false) {
     if (wrong||memory.path===WORD||memory.path===SECRET||ch.length!==1)return;
@@ -275,7 +293,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   function setupFilm(){
     const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt((phase==='peel'?740000:phase==='secret'?728000:1240000)/(width*height)));
     film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));
-    frame=phase==='bloom'?makeBloom(film):phase==='secret'?makeHeartFilm(film,sky):makePeel(film);
+    frame=phase==='bloom'?makeBloom(film):phase==='secret'?makeHeartFilm(film):makePeel(film);
     prevFrame=-1;
   }
   function project(which){
@@ -395,6 +413,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(width!==w||height!==h)resize(w,h);
     const last=age;age=phase==='bloom'||phase==='peel'||(phase==='secret'&&age<19)?music.tick(dt):age+dt;
     if(phase==='desktop'){
+      if(app==='folder'&&!win.hidden&&memory.path.startsWith('FA'))warmHeart();
       if(!reward.hidden&&age>=rewardUntil)reward.hidden=true;
       if(age>=nextTime){nextTime=age+1;clock()}
       if(game&&!win.hidden&&menu.hidden)game.step(dt);
