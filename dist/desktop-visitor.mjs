@@ -1,7 +1,7 @@
-// The broken player piano. Bind three separate rigid surfaces to one rest-pose
-// colour atlas. All three are projected through the same perspective camera.
+// Head insert and articulated full-body mesh share a camera and lighting rig.
+import {height,chassisRow,chassisMesh,actuate} from './desktop-chassis.mjs?v=24'
 import {yoke} from './desktop-yoke.mjs?v=23'
-import {makeHarness} from './desktop-harness.mjs?v=23'
+import {makeHarness} from './desktop-harness.mjs?v=24'
 const {min,max,sqrt,cos,sin,abs,exp,floor,ceil,hypot,PI}=Math
 const clip=x=>max(0,min(1,x))
 function ease(a,b,x){const v=clip((x-a)/(b-a));return v*v*(3-2*v)}
@@ -18,7 +18,7 @@ export function warmVisitor(){
   plate.decoding='async'
   plate.onload=()=>{files.visitor=plate}
   plate.onerror=()=>{files=null}
-  plate.src=new URL('assets/violet/marrow.webp?v=23',import.meta.url).href
+  plate.src=new URL('assets/violet/marrow-rig.webp?v=24',import.meta.url).href
  }
  return files||{}
 }
@@ -38,25 +38,25 @@ const chin=contour([0,923,244,919,292,944,327,938,373,980,415,1022,457,1044,520,
 // body, jaw, skull. Assign the plate once, including a one-pixel overlap at
 // the hinge. Keep open space between individual teeth for the throat cables.
 function* material(image){
- const c=surface(1024,1536)
- c.drawImage(image,0,0,1024,1536)
+ const c=surface(1024,height)
+ c.drawImage(image,0,0,1024,height)
  yield
  const levels=[]
  for(let lod=0;lod<3;lod++){
-  const w=1024>>lod,h=1536>>lod
+  const w=1024>>lod,h=height>>lod
   const p=lod?surface(w,h):c
   if(lod)p.drawImage(c.canvas,0,0,w,h)
   const data=p.getImageData(0,0,w,h).data
   yield
   const parts=new Uint8Array(w*h)
   for(let j=0;j<h;j++){
-   if(j===608||j===820)yield
+   if(j===608||j===820||j===1420)yield
    const y=j<<lod
    if(y<585){parts.fill(3,j*w,(j+1)*w);continue}
-   if(y>1055){parts.fill(1,j*w,(j+1)*w);continue}
+   if(y>1055){chassisRow(j,parts,w,lod);continue}
    for(let i=0;i<w;i++){
     const u=i<<lod
-    parts[j*w+i]=y<=gum[u]?3:y<teeth[u]?0:y<=chin[u]?2:1
+    parts[j*w+i]=y<=gum[u]?3:y<teeth[u]?0:y<=chin[u]?2:0
    }
   }
   levels.push({data,parts,w,h,lod})
@@ -93,7 +93,7 @@ function grid(id,x0,x1,y0,y1,n,m){
    glass:id===3?ease(91,70,hypot(u-717,v-373)):0,
    led:id===3?bell((u-341)/65,(v-374)/60):0,
    temple:id===3?bell((u-750)/145,(v-140)/140):0,
-   lamp:id===1?bell((abs(u-512)-432)/190,(v-1260)/266):0})
+   lamp:0})
   if(i&&j)faces.push(k-n-2,k-n-1,k-1,k-1,k-n-1,k)
  }
  return {id,points,faces}
@@ -216,9 +216,9 @@ export function makeVisitor(image){
   maps=yield* material(image)
   harness=makeHarness()
   yield
-  meshes.push(grid(1,0,1024,912,1536,30,17),grid(2,221,793,728,1054,30,16))
+  meshes.push(chassisMesh(false),chassisMesh(true))
   yield
-  meshes.push(grid(3,65,963,0,813,44,40))
+  meshes.push(grid(2,221,793,728,1054,30,16),grid(3,65,963,0,813,44,40))
  }
  let task=build()
  function draw(c,P){
@@ -266,17 +266,25 @@ export function makeVisitor(image){
   const axis=low?-.2:sin(t*2.72)*.32+b
   const white=lightLevel*(.9+.08*travel+.08*attack)
   const flicker=low?0:(.5+.5*cos(t*44))*.09
-  const level=maps[k<.34?2:k<.71?1:0]
+  const move=actuate(P)
+  const face=maps[k<.34?2:k<.71?1:0]
+  const suit=maps[k<.12?2:k<.26?1:0]
   for(const {id,points,faces} of meshes){
+   const chassis=id>=4
+   if(chassis&&y+k*486>=H)continue
+   const level=chassis?suit:face
    for(const p of points){
-    project(id,p.u,p.v,p.z,p)
+    if(chassis){
+     const q=move(p),f=k*focus/(focus-q.z)
+     p.X=x+q.x*f;p.Y=y+q.y*f
+    }else project(id,p.u,p.v,p.z,p)
     left=min(left,p.X);right=max(right,p.X);top=min(top,p.Y);bottom=max(bottom,p.Y)
     const X=p.nx*a+p.nz*b,Y=p.ny*d-p.nz*e
     const key=max(0,p.nz*.6-X*.4-Y*.56)
     const rim=max(0,(X*.94-Y*.41)*(1-p.nz*.46))
     const steel=max(0,1-2.7*((X-axis)**2+(Y+.38)**2))**5
     const lamp=(.67*p.lamp+.49*p.temple+steel*.16)*charge
-    const exposed=id!==1?1:.89
+    const exposed=chassis?1.13:1
     const l=exposed*white*(.44+key*.69+steel*(.11+flicker)+.12*p.nz)
     const red=(.11+rim*.88+p.led*.42)*lightLevel
     p.r=l*.901+red+.37*lamp

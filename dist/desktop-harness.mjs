@@ -1,4 +1,4 @@
-// Exposed looms on the disconnected shoulder housings.
+// Torn cables on the one damaged shoulder (screen right).
 // The sockets are fixed to projected metal. Flex increases towards the torn ends.
 const {sin,cos,hypot,floor,max,min,exp,atan2,PI}=Math
 function seed(n){
@@ -53,12 +53,8 @@ const insulation=[
  ['#150709','#4a1012','#a9402a','#813229','#ffb09d'],
  ['#09080c','#25232b','#776971','#41404c','#a1b7c8']
 ]
-// The two different harnesses do not move in unison.
 // Each cubic begins on the lip of an actual wire in the housing.
-const cuts=[
- [[-12,9,142,-6,190,77,172,140,17],[1,24,112,8,105,143,122,202,13],[8,-13,70,-8,68,82,82,114,9]],
- [[-8,20,124,1,206,92,190,187,17],[1,20,117,6,116,79,130,132,13],[11,-17,91,36,82,151,72,194,10]]
-]
+const cuts=[[-8,20,124,1,206,92,190,187,17],[1,20,117,6,116,79,130,132,13],[11,-17,91,36,82,151,72,194,10]]
 function loom(cut,j,terminal){
  return sprite(176,216,c=>{
     c.scale(.75,.75);c.translate(-84,-100)
@@ -115,80 +111,78 @@ function strike(c,p,q,rand,k){
 const hits=[3.5,4.45,5.34,5.76,6.42,6.84,7.30,7.84]
 export function makeHarness(){
  const copper=[0,1,2].map(ferrule)
- const looms=cuts.map(side=>side.map((cut,j)=>loom(cut,j,copper[j])))
+ const looms=cuts.map((cut,j)=>loom(cut,j,copper[j]))
  const cool=haze([[0,'#e1ffff'],[.065,'#72ccff'],[.23,'#197aff87'],[.53,'#284aff36'],[1,'#0858ff00']])
  const ember=haze([[0,'#ffffe4'],[.17,'#ffb053d1'],[.52,'#ff5b152d'],[1,'#dc230000']],20)
  const bursts=hits.map((at,n)=>{
-  const random=seed(4417+n*717),side=n%3===0?0:1
-  const stars=Array.from({length:28},(_,i)=>{
+  const random=seed(4417+n*717)
+  const stars=Array.from({length:19},(_,i)=>{
    const a=random()*3.43-2.45
    const velocity=190+random()**2*830
-   return [i%4?side:1-side,random()*.101,cos(a)*velocity,sin(a)*velocity,.17+random()*.42,1.3+random()*2.9]
+   return [random()*.101,cos(a)*velocity,sin(a)*velocity,.17+random()*.42,1.3+random()*2.9]
   })
   return {at,stars}
  })
  return function draw(c,t,low,project,front,charge){
   const sec=low?0:t,level=low?0:min(1,max(0,charge||0))
   const frame=floor(sec*30),alpha=c.globalAlpha
-  for(let i=0;i<2;i++){
-   const side=i*2-1,u=i?954:69,v=1194
-   const [x,y]=project(u,v,0),[a,b]=project(u-128*side,v,0),[g,h]=project(u,v+192,0)
-   const scale=(hypot(a-x,b-y)/128+hypot(g-x,h-y)/192)*.5
-   if(!(scale>0)||y-500*scale>c.canvas.height||x+730*scale<0||x-730*scale>c.canvas.width)continue
-   const prng=seed(503+55*i+frame*978)
-   c.save();c.transform((x-a)/128,(y-b)/128,(g-x)/192,(h-y)/192,x,y)
-   c.lineJoin=c.lineCap='round'
-   const socket=[44,i?-48:38],tips=[]
-   const jerk=impulse(sec,3.54,16)-impulse(sec,4.42,14)+impulse(sec,5.3,17)*.9+impulse(sec,5.76,20)*1.6-impulse(sec,6.39,17)+impulse(sec,7.28,13)-impulse(sec,7.78,14)
-   for(let j=0;j<3;j++){
-    const [x0,y0,m,n,p,q,f,l,w]=cuts[i][j]
-    const phase=sec*(3.92+j*.48)+i*2.7+j*.85
-    const sway=low?0:(7+3*j)*sin(phase)+4*cos(phase*1.72)+jerk*(21-j*3)
-    const shear=sway/(l-y0)
-    const angle=atan2(l-q,f-p)-PI*.5,z=w/14
-    const vertical=l+19*z*cos(angle),shift=(vertical-y0)*shear
-    tips[j]=[f-19*z*sin(angle)+shift,vertical-.32*shift]
-    if(front!==(j!==0))continue
-    c.save();c.transform(1,0,shear,1-.32*shear,-shear*y0,.32*shear*y0)
-    c.drawImage(looms[i][j],84-88/.75,-44,176/.75,288)
-    if(level>.06){
-     c.globalAlpha*=level*.84
-     const dx=-w*.26,dy=w*.27
-     c.beginPath();c.moveTo(x0+dx,y0+dy)
-     c.bezierCurveTo(m+dx,n+dy,p+dx,q+dy,f+dx,l+dy)
-     pen(c,'#6399ff',w*.13)
-    }
-    c.restore()
-   }
-   if(!front){c.restore();continue}
-   c.globalCompositeOperation='lighter'
-   c.globalAlpha=alpha*(low?.18:.16+.12*cos(sec*11+i*2))
-   spot(c,cool,...tips[1],32)
-   if(level>.02){
-    const from=tips[frame%3===0?0:1],to=prng()>.57?tips[2]:socket
-    const flash=level*(.65+.35*prng())
-    c.globalAlpha=alpha*flash
-    spot(c,cool,...from,135);spot(c,cool,...to,120)
-    spot(c,cool,17,14,235,174)
-    strike(c,from,to,prng,1.3)
-    if(level>.5)strike(c,tips[0],tips[2],prng,.76)
-    c.globalAlpha=alpha*flash*.8
-    spot(c,cool,...from,143,6);spot(c,cool,...to,96,4)
-   }
-   if(!low)for(const {at,stars} of bursts){
-    if(t<at||t>at+.71)continue
-    for(const [side,delay,vx,vy,life,r] of stars){
-     const dt=t-at-delay
-     if(i!==side||dt<=0||dt>life)continue
-     const [sx,sy]=tips[1],age=dt/life
-     const tx=sx+vx*dt,ty=sy+(vy+957*dt)*dt
-     c.globalAlpha=alpha*(1-age*age)
-     c.beginPath();c.moveTo(tx,ty);c.lineTo(tx-vx*.016,ty-(vy+1914*dt)*.016)
-     pen(c,age<.54?'#ffbf68':'#ff6119',max(r*(1-age),.75/scale))
-     spot(c,ember,tx,ty,r*5)
-    }
+  const u=948,v=1205
+  const [x,y]=project(u,v,0),[a,b]=project(u-128,v,0),[g,h]=project(u,v+192,0)
+  const scale=(hypot(a-x,b-y)/128+hypot(g-x,h-y)/192)*.5
+  if(!(scale>0)||y-500*scale>c.canvas.height||x+730*scale<0||x-730*scale>c.canvas.width)return
+  const prng=seed(558+frame*978)
+  c.save();c.transform((x-a)/128,(y-b)/128,(g-x)/192,(h-y)/192,x,y)
+  c.lineJoin=c.lineCap='round'
+  const socket=[44,-48],tips=[]
+  const jerk=impulse(sec,3.54,16)-impulse(sec,4.42,14)+impulse(sec,5.3,17)*.9+impulse(sec,5.76,20)*1.6-impulse(sec,6.39,17)+impulse(sec,7.28,13)-impulse(sec,7.78,14)
+  for(let j=0;j<3;j++){
+   const [x0,y0,m,n,p,q,f,l,w]=cuts[j]
+   const phase=sec*(3.92+j*.48)+2.7+j*.85
+   const sway=low?0:(7+3*j)*sin(phase)+4*cos(phase*1.72)+jerk*(21-j*3)
+   const shear=sway/(l-y0)
+   const angle=atan2(l-q,f-p)-PI*.5,z=w/14
+   const vertical=l+19*z*cos(angle),shift=(vertical-y0)*shear
+   tips[j]=[f-19*z*sin(angle)+shift,vertical-.32*shift]
+   if(front!==(j!==0))continue
+   c.save();c.transform(1,0,shear,1-.32*shear,-shear*y0,.32*shear*y0)
+   c.drawImage(looms[j],84-88/.75,-44,176/.75,288)
+   if(level>.06){
+    c.globalAlpha*=level*.84
+    const dx=-w*.26,dy=w*.27
+    c.beginPath();c.moveTo(x0+dx,y0+dy)
+    c.bezierCurveTo(m+dx,n+dy,p+dx,q+dy,f+dx,l+dy)
+    pen(c,'#6399ff',w*.13)
    }
    c.restore()
   }
+  if(!front){c.restore();return}
+  c.globalCompositeOperation='lighter'
+  c.globalAlpha=alpha*(low?.18:.16+.12*cos(sec*11+2))
+  spot(c,cool,...tips[1],32)
+  if(level>.02){
+   const from=tips[frame%3===0?0:1],to=prng()>.57?tips[2]:socket
+   const flash=level*(.65+.35*prng())
+   c.globalAlpha=alpha*flash
+   spot(c,cool,...from,135);spot(c,cool,...to,120)
+   spot(c,cool,17,14,235,174)
+   strike(c,from,to,prng,1.3)
+   if(level>.5)strike(c,tips[0],tips[2],prng,.76)
+   c.globalAlpha=alpha*flash*.8
+   spot(c,cool,...from,143,6);spot(c,cool,...to,96,4)
+  }
+  if(!low)for(const {at,stars} of bursts){
+   if(t<at||t>at+.71)continue
+   for(const [delay,vx,vy,life,r] of stars){
+    const dt=t-at-delay
+    if(dt<=0||dt>life)continue
+    const [sx,sy]=tips[1],age=dt/life
+    const tx=sx+vx*dt,ty=sy+(vy+957*dt)*dt
+    c.globalAlpha=alpha*(1-age*age)
+    c.beginPath();c.moveTo(tx,ty);c.lineTo(tx-vx*.016,ty-(vy+1914*dt)*.016)
+    pen(c,age<.54?'#ffbf68':'#ff6119',max(r*(1-age),.75/scale))
+    spot(c,ember,tx,ty,r*5)
+   }
+  }
+  c.restore()
  }
 }

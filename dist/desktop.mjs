@@ -4,7 +4,7 @@ import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel,warmVisitor} from './desktop-peel.mjs?v=23';
+import {makePeel,warmVisitor} from './desktop-peel.mjs?v=24';
 import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
@@ -298,7 +298,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   }
   function project(which){
     close();alert.hidden=true;reward.hidden=true;change(which);desk.inert=true;
-    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A broken armless automaton emerges from behind the wallpaper');
+    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A one-armed automaton reaches out from behind the wallpaper');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
     const leave=escapeBar.querySelector('[data-do=exit]');
     leave.title=leave.textContent=which==='secret'?'Desktop':lang==='fa'?'تم‌ها':'Themes';leave.setAttribute('aria-label',leave.title);
