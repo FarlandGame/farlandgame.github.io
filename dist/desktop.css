@@ -67,7 +67,6 @@
 .pc-menu .pc-symbol {height:34px;width:34px}
 .pc-menu>div:nth-child(2)>.pc-symbol {height:60px;width:60px;border-radius:6px;background:#e5f5ff69;border:2px solid #eee}
 .pc-menu>div:nth-child(2) button {justify-content:center}
-.pc-menu [data-do=exit] {margin-top:auto;border:1px solid #1a2b3b;background:#ffffff24;box-shadow:inset 0 0 0 1px #fff5}
 .pc-work {position:absolute;inset:0 0 var(--task);pointer-events:none}
 .pc-window {
  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;

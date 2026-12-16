@@ -45,7 +45,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow',choice:'choice',flash:'bin'})[shortcut];
   const [keyName,keyWon]=keyNames[lang]||keyNames.en;
   if(!preview){music.warm('flower');warmVisitor()}
-  const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
+  const themesLabel=lang==='fa'?'تم‌ها':'Themes',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
   root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
   root.innerHTML=`
@@ -62,7 +62,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       <div class="pc-menu pc-glass" hidden>
        <div>${['folder','notes','photo','game','computer','bin'].map(n=>desktopIcon(n)).join('')}</div>
        <div>${symbol('game')}<strong>Farland_game</strong>
-        ${button('cabin',goBack,goBack)}${button('exit',goHome,goHome)}
+        ${button('cabin',goBack,goBack)}
        </div>
       </div>
       <div class="pc-task">
@@ -85,7 +85,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       <div class="pc-confirm">${button('ok','OK','OK')}</div>
     </div>
     <canvas class="pc-film" role="img" hidden></canvas>
-    <div class="pc-escape" hidden>${button('mute','Mute','')}${button('exit',goHome,goHome)}</div>
+    <div class="pc-escape" hidden>${button('mute','Mute','')}${button('exit',themesLabel,themesLabel)}</div>
     <span role="status" class="sr"></span>`;
   const $=q=>root.querySelector(q),cmd=s=>$('[data-do="'+s+'"]');
   const desk=$('.pc-desk'),sky=$('.pc-sky'),win=$('.pc-window'),title=$('#pc-caption'),page=$('.pc-page'),
@@ -301,7 +301,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A one-armed automaton reaches out from behind the wallpaper');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
     const leave=escapeBar.querySelector('[data-do=exit]');
-    leave.title=leave.textContent=which==='secret'?'Desktop':lang==='fa'?'تم‌ها':'Themes';leave.setAttribute('aria-label',leave.title);
+    leave.title=leave.textContent=which==='secret'?'Desktop':themesLabel;leave.setAttribute('aria-label',leave.title);
     focus(root);setupFilm();
     if(which==='bloom'){root.style.background='#000';desk.hidden=true;music.play('flower');music.warm('peel');music.warm('meadow')}
     else if(which==='secret')music.play('heart');
@@ -342,7 +342,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   }
   function command(action) {
     if(action==='mute'){mute();return}
-    if(action==='exit'){if(phase==='secret')endSecret();else if(phase==='desktop')onExit();else onThemes();return}
+    if(action==='exit'){if(phase==='secret')endSecret();else if(phase!=='desktop')onThemes();return}
     if(action==='ok'){alert.hidden=true;focus(root);return}
     if(phase==='fault'){fault(age>2.55);return}
     if(phase!=='desktop')return;
