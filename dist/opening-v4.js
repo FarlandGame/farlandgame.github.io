@@ -777,7 +777,7 @@ function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!fini
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
-const inGrove=['grove','maze','desktop','flower','breach','fire','escape','ride','pit','meadow'].includes(introRoute);
+const inGrove=['grove','maze','desktop','flower','breach','fire','escape','ride','pit','meadow','choice'].includes(introRoute);
 const themesOnly=introRoute==='themes'||inGrove;
 if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute)}
 else play();

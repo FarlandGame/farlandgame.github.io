@@ -11,7 +11,7 @@ import {makeAvatar} from './quest-avatar.mjs?v=20';
 import {makeRelic,crown} from './quest-relic.mjs?v=18';
 import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
 import {makeSpider} from './quest-spider.mjs?v=20';
-import {makeEnding,curtain} from './quest-effects.mjs?v=20';
+import {makeEnding,curtain,SHOCK_END,prepareShock} from './quest-effects.mjs?v=26';
 import {words} from './quest-lines.mjs?v=18';
 
 const {min,max,hypot,round,PI,exp,floor,sin,cos,atan2,abs}=Math;
@@ -99,7 +99,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        cameFromRoad=!!garden;frame=null;avatar=makeAvatar();
        frame=makeMeadow(canvas,garden);garden=null;music.play('meadow');break;
      case 'relic':relic=makeRelic();break;
-     case 'talk':relic=null;say();break;
+     case 'talk':
+       relic=null;say();
+       if(!reduced)prepareShock();
+       fx.warm('shock');break;
      case 'shock':case 'dissolve':
        music.play('');ending=makeEnding(canvas,position,name==='dissolve',reduced);
        frame=avatar=null;fx.play(name);break;
@@ -311,7 +314,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        if(age>=3.76&&age-dt<3.76)fx.play('key');
        if(age>=5.75)enter('talk');break;
      case 'talk':center(dt);break;
-     case 'shock':if(age>=1.24)enter('bin');break;
+     case 'shock':if(age>=SHOCK_END)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;
      case 'spider':if(age>=12.63)enter('white');break;
      case 'white':if(age>=2.55)return onThemes();break
@@ -320,7 +323,12 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(!dirty&&dt&&skip<interval-.001)return;
    skip=skip>=interval?skip%interval:0;render(w,h);dirty=false
  }
- setSound(sound);enter(initial);
+ setSound(sound);
+ // The review link uses the actual dialogue, choice controls and sound settings.
+ if(initial==='choice'){
+   x=4;z=21.4;near=true;pitch=-.045;line=L.dialogue.length-1;
+   enter('meadow');enter('talk');step(0,stage.clientWidth,stage.clientHeight)
+ }else enter(initial);
  return {step,setSound,
    interactive:()=>PLAY.includes(scene)||scene==='talk',
    pause(){resetInput();auto=false;speed=0;label()},

@@ -9,8 +9,8 @@ import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
-import {makeQuest} from './quest.mjs?v=21';
-import {makeAudio} from './quest-audio.mjs?v=23';
+import {makeQuest} from './quest.mjs?v=26';
+import {makeAudio} from './quest-audio.mjs?v=26';
 
 const WORD = 'FLOWER', SECRET = 'FARLAND_GAME', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const keyNames={
@@ -42,7 +42,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
   const score=makeScore(context,sound,reduced),music=makeMusic(context,sound),fx=makeAudio(context,sound,reduced);
   let quest=null;
-  const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow'})[shortcut];
+  const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow',choice:'choice'})[shortcut];
   const [keyName,keyWon]=keyNames[lang]||keyNames.en;
   if(!preview){music.warm('flower');warmVisitor()}
   const goHome=lang==='fa'?'ورود به سایت':'Enter site',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';

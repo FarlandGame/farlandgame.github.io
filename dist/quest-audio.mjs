@@ -4,7 +4,7 @@ const rate=24000, tau=Math.PI*2;
 const durations={
   servo:6.45,infect:5.48,tear:1.99,lunge:1.16,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
   mount:1.44,hoof:.31,dismount:1.4,throw:.85,depth:3.9,jump:3.1,key:2,talk:.23,
-  dissolve:3.05,shock:1.24,spider:12.57,white:2.52
+  dissolve:3.05,shock:2.42,spider:12.57,white:2.52
 };
 const {sin,cos,sqrt,exp,round,min,max,pow}=Math;
 
@@ -547,35 +547,80 @@ function* render(cue,variant){
       break;
     }
     case 'shock': {
-      // The eye pixels flick on separately. The arms part the air before
-      // the block hits, and the voice skips a beat as the jaw closes.
+      // The meadow cuts out. The last few packets slow down under an
+      // intake of air. The head ratchets into place, then both eyes die.
+      for(let j=0;j<4;j++){
+        const t=j*.021+j*j*.002;
+        tone(t,.018,322-j*42,246-j*38,.133-j*.024,.18,.001,.57);
+        hiss(t,.012,1100,346,.092-j*.017,-.2,.001,1.3);
+      }
+      tone(.01,.432,103,54,.164,0,.255,.58);
+      hiss(.038,.375,264,907,.139,-.5,.299,.63,2.1);
+      hiss(.074,.332,866,1712,.081,.65,.248,.91,1.8);
+      for(const [t,p] of [[.126,-.67],[.231,-.41],[.298,-.2],[.337,.08]]){
+        tone(t,.046,724,467,.117,p,.001,3);
+        hiss(t,.041,2311,587,.143,p,.001,3.8);
+        tone(t+.009,.069,213,122,.109,-p,.002,4);
+      }
       for(const p of [-.7,.7]){
-        const t=.114+p*.028;
-        tone(t,.117,650,292,.076,p,.003,1.77);
-        hiss(t,.042,2130,630,.089,p,.002,3);
-        hiss(.206,.193,406,1292,.194,p,.177,.111);
-        tone(.235,.176,71,207+p*11,.129,p,.132,.53);
+        const t=.42+.008*p;
+        tone(t,.059,561,78,.172,p,.001,1.5);
+        hiss(t,.026,1760,286,.16,p,.001,2);
+        // The two sides of the rush converge on the first hit.
+        hiss(.631,.223,183,1203+p*200,.285,p,.21,.48,1.46);
+        tone(.668,.188,55,147+p*9,.201,p,.176,.51);
       }
-      impact(.39,.75);
-      for(let i=0;i<20;i++){
-        const p=spread(),t=.389+.216*rand()**2;
-        tone(t,.036,288+482*rand(),131,.091,p,.001,4);
-        hiss(t,.039,2341+1102*rand(),394,.144,p,.001,4);
+      hiss(.776,.083,468,2575,.294,0,.076,.25);
+      impact(.86,.79);
+      tone(.861,.195,217,55,.352,-.05,.003,2.6);
+      yield* throat(.851,[
+        [0,79,.16,0],[.033,148,.73,.77],[.087,156,.95,.93],
+        [.151,93,.63,.74],[.213,74,.28,.41],[.281,59,.14,0]
+      ],4.1,-.12);
+      // Small blocks scatter and settle. Keep the stare almost still.
+      for(let i=0;i<14;i++){
+        const u=rand(),p=spread(),t=.87+.206*u*u;
+        tone(t,.047,326+480*rand(),184,.113*(1-u*.68),p,.001,3);
+        hiss(t,.035,1848+1542*rand(),496,.156*(1-u*.57),p,.001,3.2);
       }
-      yield* throat(.376,[
-        [0,76,.18,0],[.055,104,.55,.72],[.141,182,1,.97],[.192,175,1,.85],
-        [.264,81,.43,.68],[.299,65,.1,0],[.342,72,.19,0],
-        [.398,123,.74,.77],[.467,231,1,.93],[.561,117,.97,.72],[.61,86,.49,0]
-      ],4.6,-.12,6);
-      tone(.39,.275,77,32,.248,.18,.017,1.96);
-      hiss(.636,.11,1840,172,.237,.16,.002,3.8);
-      tone(.655,.104,315,68,.239,-.33,.005,3);
-      hiss(.718,.236,216,1305,.219,-.29,.109,.57);
-      tone(.767,.232,73,137,.278,.21,.012,1.31);
-      for(let i=0;i<9;i++){
-        const t=.862+.013*i;
-        tone(t,.014,i%2?247:493,236,.124,.7*sin(i*1.17),.002,.95);
+      hiss(1.116,.245,691,304,.117,.37,.075,1.3,1.63);
+      hiss(1.137,.212,1617,781,.065,-.44,.053,.91);
+      // A low, rough double under the bitten-off, damaged voice.
+      hiss(1.388,.152,183,1456,.236,-.23,.14,.27);
+      yield* throat(1.46,[
+        [0,69,.13,0],[.069,98,.37,.38],[.099,194,.86,.97],
+        [.152,157,1,.92],[.21,134,.94,.81],[.284,95,.65,.94],
+        [.31,67,.12,.43],[.339,52,.09,0]
+      ],6.6,.13,5);
+      yield* throat(1.528,[
+        [0,68,.31,0],[.045,89,.63,.91],[.106,84,.8,.86],
+        [.182,56,.48,.74],[.247,46,.13,0]
+      ],4.57,-.27,3);
+      tone(1.532,.324,121,42,.592,.04,.012,2);
+      hiss(1.534,.19,911,173,.461,-.11,.005,2.4);
+      for(const p of [-.39,.39]){
+        const t=1.752+.017*p;
+        hiss(t,.073,2710,492,.367,p,.001,3);
+        tone(t,.108,388,95,.312,p,.002,3.18);
+        hiss(t+.008,.127,507,169,.337,-p,.002,3.7);
       }
+      // Replay fragments of the actual snarl as the video signal hangs.
+      // Window both edges so even the abrupt gaps are click-free.
+      for(let j=0;j<6;j++){
+        const dst=round((1.805+.032*j+.0018*j*j)*rate);
+        const src=round((1.607+.006*(j%3))*rate);
+        const n=round((.026-.002*j)*rate);
+        for(let i=0;i<n;i++){
+          const gain=(.52-.071*j)*min(1,i/39,(n-1-i)/52);
+          left[dst+i]+=right[src+i]*gain;
+          right[dst+i]+=left[src+i]*gain;
+        }
+        yield;
+      }
+      tone(1.847,.232,88,44,.134,0,.178,.5);
+      hiss(2.079,.047,2442,481,.287,.11,.001,4);
+      tone(2.08,.089,473,91,.264,.05,.002,3);
+      tone(2.091,.163,106,38,.198,-.14,.005,3);
       break;
     }
     case 'spider':
@@ -684,6 +729,10 @@ export function makeAudio(context,enabled,reduced){
   // as the path branches, without increasing the normal desktop footprint.
   let hiddenQueued=false;
   function warm(cue){
+    // The choice can also be opened directly, before the earlier sounds.
+    if(cue==='shock'&&queue.indexOf(cue)>0){
+      queue.splice(queue.indexOf(cue),1);queue.unshift(cue);
+    }
     if(cue==='cipher'&&!hiddenQueued){
       hiddenQueued=true;
       queue.unshift('cipher','prism');
