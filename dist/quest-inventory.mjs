@@ -1,9 +1,9 @@
 // The inventory reads the same key flags as the cabin and the labyrinth.
 // No storage or gameplay changes belong to this view.
 const copy={
- fa:['موجودی','کلید طلایی','کلید بنفش','هنوز کلیدی پیدا نکردی','بستن موجودی',n=>'۰۱۲'[n]+' کلید'],
+ fa:['موجودی','کلید طلایی','کلید بنفش','هنوز کلیدی پیدا نکردی','بستن موجودی',n=>'۰۱۲۳'[n]+' کلید'],
  en:['Inventory','Golden key','Violet key','No keys found yet','Close inventory',n=>n+(n===1?' key':' keys')],
- ru:['Инвентарь','Золотой ключ','Фиолетовый ключ','Ключей пока нет','Закрыть инвентарь',n=>n+[' ключей',' ключ',' ключа'][n]],
+ ru:['Инвентарь','Золотой ключ','Фиолетовый ключ','Ключей пока нет','Закрыть инвентарь',n=>n+[' ключей',' ключ',' ключа',' ключа'][n]],
  es:['Inventario','Llave de oro','Llave violeta','Aún no has encontrado llaves','Cerrar inventario',n=>n+(n===1?' llave':' llaves')],
  ja:['持ち物','金の鍵','紫の鍵','まだ鍵を見つけていません','持ち物を閉じる',n=>'鍵 '+n+' 本'],
  ko:['소지품','황금 열쇠','보라색 열쇠','아직 찾은 열쇠가 없습니다','소지품 닫기',n=>'열쇠 '+n+'개'],
@@ -86,6 +86,9 @@ const corner=`<svg aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke="#c
   <path d="M1 56V15L15 1H56M5 38V20L20 5H38M1 15H15V1"/>
   <path d="m3 3 7 2-5 5Z" fill="#ebbb82"/><path d="M12 24Q22 23 24 12Q18 19 12 24Z" fill="#e1ae74"/>
  </svg>`
+export function greenLabel(lang){
+ return ({fa:'کلید زمردی',en:'Emerald key',ru:'Изумрудный ключ',es:'Llave esmeralda',ja:'エメラルドの鍵',ko:'에메랄드 열쇠',zh:'翡翠钥匙'})[lang]||'Emerald key'
+}
 export function makeInventory({screen,lang,memory,onChange}){
  const rtl=lang==='fa',[title,gold,violet,empty,closeLabel,count]=copy[lang]||copy.en
  const host=document.createElement('div')
@@ -110,12 +113,13 @@ export function makeInventory({screen,lang,memory,onChange}){
  let allowed=false,opened=false,previous=null,held=-1,blocked=[]
  function refresh(){
   if(!opened)return
-  const next=(memory.goldenKey?1:0)+(memory.violetKey?2:0)
+  const next=(memory.goldenKey?1:0)+(memory.violetKey?2:0)+(memory.greenKey?4:0)
   if(held===next)return
   held=next
   const keys=[]
   if(held&1)keys.push(['gold',gold])
   if(held&2)keys.push(['violet',violet])
+  if(held&4)keys.push(['green',greenLabel(lang)])
   total.textContent=count(keys.length)
   if(!keys.length)keys.push(['empty',empty])
   tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}">${type==='empty'?ring():cut(type)}<span>${name}</span></div>`).join('')

@@ -159,6 +159,13 @@
 .pc-confirm {display:flex;justify-content:flex-end;padding:10px 12px;border:1px solid #677483;border-top-color:#d3d3d3;background:#f0f0f0}
 .pc-confirm button {width:82px;height:25px;border:1px solid #35668f;border-radius:3px;background:linear-gradient(#f6fbff,#e4f5ff 49%,#bcdff8 50%,#def3ff);box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 2px #9cdcff}
 .pc-confirm button:hover {filter:brightness(1.06)}
+.pc-anime .pc-symbol {filter:hue-rotate(102deg) saturate(1.7) brightness(.66)}
+.pc-anime {color:#064a30}
+.pc7[data-scene=anime] {background:#080104}
+#farland-opening-v4 .pc7[data-scene=anime] .pc-film {width:100%;height:100%;object-fit:contain;background:radial-gradient(ellipse,#430311,#050002 75%)}
+.pc7 .pc-jewel.emerald svg,.pc7 .pc-reward.emerald svg,.kq-green svg {filter:hue-rotate(-117deg) brightness(.86) saturate(1.5)}
+.kq-green {color:#7ef4be;--aura:#9335ff55}
+.pc7 .pc-reward.emerald {background:linear-gradient(125deg,#011f1a,#074235);border-color:#47dda3;color:#bfffe2}
 .pc-film {z-index:3;cursor:none}
 .pc-escape {position:absolute;left:10px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;z-index:4;opacity:0;pointer-events:none;transition:opacity .18s}
 .pc-escape.pc-visible,.pc-escape:focus-within {opacity:1;pointer-events:auto}

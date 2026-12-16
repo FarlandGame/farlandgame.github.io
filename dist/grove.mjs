@@ -1,5 +1,5 @@
 // Violet, Chapter II · The Glasswood
-import {makeInventory} from './quest-inventory.mjs?v=20';
+import {makeInventory} from './quest-inventory.mjs?v=29';
 import {makeForest,nearest,point,lake,hut,trail,light} from './grove-forest.mjs?v=18';
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
@@ -53,7 +53,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
  const navBar=screen.querySelector('.violet-nav');
  let station=null,computerModule=null;
- const memory={path:'',note:null,goldenKey:false,violetKey:false},crest=$('[data-grove-key]'),message=$('.grove-relic');
+ const memory={path:'',note:null,goldenKey:false,violetKey:false,greenKey:false},crest=$('[data-grove-key]'),message=$('.grove-relic');
  let maze=null,lost=false,atlas=false,picking=0,notice=0;
  // Discard the two legacy saves. Keys now live only in this playthrough.
  try{
@@ -68,8 +68,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }});
  // History navigation can restore an entire page without mounting a new game.
  window.addEventListener('pageshow',e=>{
-   if(!e.persisted||!(memory.goldenKey||memory.violetKey))return;
-   memory.goldenKey=memory.violetKey=false;
+   if(!e.persisted||!(memory.goldenKey||memory.violetKey||memory.greenKey))return;
+   memory.goldenKey=memory.violetKey=memory.greenKey=false;
    notice=picking=0;message.hidden=true;
    station?.resetKeys();inventory.refresh();display()
  },opts);
@@ -111,7 +111,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=28').catch(err=>{
+  computerModule=import('./desktop.mjs?v=29').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
