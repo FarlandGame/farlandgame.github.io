@@ -38,8 +38,9 @@ function depth(arm,u,v){
 // weighted bearing at either end. Bake the bind weights once per scene.
 export function chassisMesh(arm){
  const points=[],faces=[]
- const x0=arm?50:136,x1=arm?396:952,y0=arm?312:319,y1=arm?990:1532
- const n=arm?27:31,m=arm?55:46
+ // Cull the offscreen lower body after a generous margin below the waist.
+ const x0=arm?50:136,x1=arm?396:952,y0=arm?312:319,y1=arm?990:925.5
+ const n=arm?27:31,m=arm?55:23
  for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
   const u=x0+(x1-x0)*i/n,v=y0+(y1-y0)*j/m
   const z=depth(arm,u,v)
@@ -56,8 +57,7 @@ export function chassisMesh(arm){
    knee:ease(762,1046,v)*(1-ease(1046,1370,v)),
    lamp:arm?0:dome((u-699)/87,(v-430)/99),temple:0,led:0})
   if(i&&j){
-   // Skip empty cells outside the contours, especially below the waist.
-   if(!arm&&v>930&&v<1320&&u>493&&u<605)continue
+   // Skip the empty space outside the wrist.
    if(arm&&v>736&&u>315)continue
    faces.push(k-n-2,k-n-1,k-1,k-1,k-n-1,k)
   }
@@ -86,12 +86,17 @@ export function actuate(P){
  const jolt=v*(E(6.37,6.47)-E(6.54,6.84))
  const brace=v*(E(6.71,7.35)-E(7.7,7.86))
  const grab=v*(E(6.45,6.80)-E(7.1,7.27))
- const arm=joint(326,440,.11*pull+.315*reach+.41*attack,
-   .05*sin(clock*3.1)+.17*pull-.19*travel+.125*reach+.11*jolt-.14*brace)
- const elbow=joint(171,623,.14*pull+.562*reach+.094*jolt+.44*attack,
-    .22*pull+.27*reach-.17*jolt+.06*sin(clock*5.7))
- const wrist=joint(116,774,-.42*reach-.26*attack,
-   -.18*pull+.18*travel-.49*reach-.18*grab+.04*sin(clock*4.5))
+ // Fold the working arm up across the glass. The forearm rises from
+ // below frame, with a shallower swing on narrow portrait screens.
+ const narrow=P.mobile||0
+ const lift=low?1:E(5.58,6.38)-E(7.21,7.66)
+ const extension=low ? .44 : reach
+ const arm=joint(326,440,.11*pull+.40*extension+.41*attack,
+   .05*sin(clock*3.1)+.17*pull-.25*travel+.41*extension+.048*jolt-.14*brace-.75*narrow*lift)
+ const elbow=joint(171,623,.14*pull+.57*extension+.054*jolt+.44*attack,
+    .22*pull-(2.69-.81*narrow)*lift-.29*extension-.072*jolt+.06*sin(clock*5.7))
+ const wrist=joint(116,774,-.24*extension-.26*attack,
+   -.18*pull+(.55+.87*narrow)*lift+.093*extension-.19*grab+.04*sin(clock*4.5))
  const fingers=joint(121,830,-.39*reach+.64*grab,.17*reach-.26*grab)
  const thumb=joint(147,798,.08*reach,-.08*reach+.27*grab)
  const ca=cos(lean),sa=sin(lean)

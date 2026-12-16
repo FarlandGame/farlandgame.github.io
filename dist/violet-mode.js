@@ -336,7 +336,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  // during the black Loading sequence, keeping the music clock independent.
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=24').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=25').catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -354,7 +354,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=24').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=25').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;

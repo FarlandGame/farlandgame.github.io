@@ -4,7 +4,7 @@ import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel,warmVisitor} from './desktop-peel.mjs?v=24';
+import {makePeel,warmVisitor} from './desktop-peel.mjs?v=25';
 import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 

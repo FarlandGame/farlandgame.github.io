@@ -1,5 +1,5 @@
 // Head insert and articulated full-body mesh share a camera and lighting rig.
-import {height,chassisRow,chassisMesh,actuate} from './desktop-chassis.mjs?v=24'
+import {height,chassisRow,chassisMesh,actuate} from './desktop-chassis.mjs?v=25'
 import {yoke} from './desktop-yoke.mjs?v=23'
 import {makeHarness} from './desktop-harness.mjs?v=24'
 const {min,max,sqrt,cos,sin,abs,exp,floor,ceil,hypot,PI}=Math

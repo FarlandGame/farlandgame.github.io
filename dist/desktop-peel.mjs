@@ -1,5 +1,5 @@
 import {makeVirus} from './desktop-virus.mjs?v=20'
-import {makeVisitor,warmVisitor} from './desktop-visitor.mjs?v=24'
+import {makeVisitor,warmVisitor} from './desktop-visitor.mjs?v=25'
 import {makeSplinter} from './desktop-splinter.mjs?v=23'
 export {warmVisitor}
 // The underside of the cabin display. Everything lives on an isolated,
@@ -21,11 +21,6 @@ function surface(w,h) {
 }
 function box(c,k,x,y,w,h) {
   c.fillStyle=k;c.fillRect(x,y,w,h)
-}
-function shade(c,x,y,u,v,...cols) {
-  const g=c.createLinearGradient(x,y,u,v)
-  for(let j=0;j<cols.length;j++)g.addColorStop(j/(cols.length-1),cols[j])
-  return g
 }
 function glow(c,x,y,w,h,color) {
   c.save(); c.translate(x,y); c.scale(w,h)
@@ -170,7 +165,7 @@ function kick(t,start,rate=18){
 // The rack is still mounted behind the desktop as its adhesive releases.
 // A motor stalls, the shutter hunts for focus, then the whole rack lunges.
 function pose(w,h,t,low){
- const d=min(w,h),mobile=ease(.93,.52,w/h)
+ const d=min(w,h),mobile=ease(1.23,.54,w/h)
  const E=(a,b)=>ease(a,b,t),v=low?0:1,clock=low?0:t
  const waking=E(2.42,3.54),lock=E(3.43,3.56)-E(4.33,4.52)
  const travel=low?E(2.1,6.2):E(5.04,6.17)
@@ -183,23 +178,19 @@ function pose(w,h,t,low){
  const shock=low?0:kick(t,7.86,62)*.044+kick(t,8.41,74)*.049
  const kickback=low?0:kick(t,5.72,14)+kick(t,6.4,22)-kick(t,6.84,27)
  const push=v*(attack-.23*snap+.51*second)
- // Pull back as the sheet leaves so the feet clear the lower edge.
- // Keep the ground fixed through the motor kick; only then rack in.
- const wide=min(w/2940,h/4540)
- const reveal=low?travel:E(5.04,5.91)
- const dolly=v*E(6.96,7.43)
- const stand=wide*(1+v*(.019*kickback+.008*sin(clock*2.7)))
- const rest=mix(d*(.000288+.000068*waking+.000028*drag),stand,reveal)
- const k=mix(mix(rest,min(w/1330,h/1680),dolly),min(w/712,h/650),push)
+ // The waist stays beyond the bottom of the display as the fold opens.
+ // On tall screens the head enters from the corner before the chest fills
+ // the frame. Never scale the whole figure down to fit its outstretched arm.
+ const reveal=low?1:E(5.04,5.83)
+ const dolly=v*E(6.88,7.44)
+ const waist=h/1990*(1+v*(.019*kickback+.009*sin(clock*2.7)))
+ const rest=mix(d*(.000288+.000068*waking+.000028*drag),waist,reveal)
+ const k=mix(mix(rest,h/1680,dolly),max(h/1560,min(w/712,h/650)),push)
  const s=attack*(1-.64*snap+.31*second)
- // Balance the outstretched hand on narrow screens without sliding the
- // planted feet. Return to the centre line before the close-up.
- const centre=.5+.078*ease(.82,.635,w/h)*(1-dolly)
- const x=mix(w-d*(.185+.029*waking),centre*w,travel)
-   +v*d*((1-attack)*(.012*sin(t*4.2)*(1-travel+dolly)-.009*kickback)+s*.017*sin(t*40)+.63*shock)
- const ground=h*.5+2070*wide
- const standY=ground-3725*stand
- const y=mix(mix(d*(.188+.019*drag+.006*sin(clock*3.1)),standY,reveal),
+ const centre=.5+.088*ease(2.14,1.34,w/h)-.077*mobile
+ const x=mix(w-d*(.185+.029*waking),w*mix(centre,.5,dolly),travel)
+   +v*d*((1-attack)*(.012*sin(t*4.2)-.009*kickback)+s*.017*sin(t*40)+.63*shock)
+ const y=mix(mix(d*(.188+.019*drag+.006*sin(clock*3.1)),h*(.242+.012*kickback+.026*mobile),reveal),
    h*(.27+.102*mobile+.014*kickback+.038*recoil),dolly)
    +v*attack*h*(-.106+.075*mobile+.068*snap-.173*second+shock)
  const roll=v*(.087*sin(2.6*t)+.171*(1-travel)-.23*lock-.083*drag-.29*twitch+.22*recoil
@@ -211,7 +202,7 @@ function pose(w,h,t,low){
    +.057*prepare-.367*attack+.424*snap-.51*second+.033*sin(t*49)*attack+.12*kick(t,8.445,49)
  const lean=v*(.054*(1-travel)-.065*lock+.049*kickback+.032*sin(t*3.2))
  const lightLevel=low?.76: .36+.42*waking+.09*travel+.25*charge+.056*sin(clock*7.7)-.14*prepare+.11*attack
- return {x,y,k,t,roll,yaw,pitch,jaw,lean,low,travel,attack,charge,lightLevel}
+ return {x,y,k,t,mobile,roll,yaw,pitch,jaw,lean,low,travel,attack,charge,lightLevel}
 }
 // Short the folded sheet to the severed shoulder loom. The arc follows the
 // moving crease and dies as the last contact tears away.
@@ -237,29 +228,6 @@ function tripped(c,fold,actor,t,level){
  stroke(c,'#154bff4d',d*.011);stroke(c,'#6adaffbd',d*.004);stroke(c,'#e6faff',max(.74,d*.00156))
  glow(c,u,v,d*.092,d*.093,'#207affc8');glow(c,x,y,d*.142,d*.137,'#508fff7a')
  glow(c,u,v,d*.131,d*.004,'#90deffda')
- c.restore()
-}
-function stage(c,P,w,h){
- const {x,y,k,travel,attack,charge}=P
- const floorY=y+3724*k
- if(floorY>h+k*490||travel<.21||attack)return
- c.save()
- c.globalAlpha*=ease(.21,.91,travel)
- const rise=y+2040*k
- // Light reflected from the monitor, fading down into the contact plane.
- box(c,shade(c,0,rise,0,floorY,'#05020900','#0a010735','#090207bf'),0,rise,w,h)
- glow(c,x,floorY-530*k,1890*k,1810*k,'#9b12185b')
- glow(c,x,floorY-128*k,2405*k,495*k,'#ba233045')
- glow(c,x-695*k,floorY-96*k,1090*k,288*k,'#6483bd66')
- if(charge){
-  c.save();c.globalAlpha*=charge
-  glow(c,x+604*k,floorY-132*k,928*k,319*k,'#4164b955');c.restore()
- }
- for(const side of [-1,1]){
-  const cx=x+(side<0?-690:632)*k,gy=floorY-(side<0?0:64)*k
-  glow(c,cx,gy-28*k,643*k,102*k,'#030006fc')
-  glow(c,cx,gy-8*k,421*k,30*k,'#010004f5')
- }
  c.restore()
 }
 // Floats and sparks are deterministic on the soundtrack clock.
@@ -342,7 +310,6 @@ export function makePeel(canvas,files=warmVisitor()){
     c.save();c.globalAlpha=reveal
     glow(c,x,y+463*k,943*k,1202*k,'#080207ed')
     if(!low&&charge)glow(c,x-110*k,y+907*k,k*1062,k*610,'#3477bc68')
-    stage(c,P,w,h)
     let coordinates
     if(actor)coordinates=actor(c,P)
     // Keep the eye visible if the network is still decoding the full plate.
