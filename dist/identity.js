@@ -21,11 +21,6 @@ const photos=[
   tab:words('کت‌وشلوار','Red tie','スーツ','Костюм'),
   alt:words('نسخهٔ کت‌وشلواری پرترهٔ بردیا با کراوات قرمز','Bardiya’s suit variation of his portrait with a red tie','赤いネクタイとスーツを着たバルディヤのポートレート','Вариант портрета Бардии в костюме с красным галстуком'),
   note:words('بین نسخه‌های عکس پروفایلم، این یکی را از همه بیشتر دوست دارم.','Of the versions of my profile portrait, this one is my favourite.','プロフィール写真のバリエーションの中で、これがいちばんのお気に入りです。','Из всех вариантов моего портрета для профиля этот мне нравится больше всего.')},
- {id:'child',file:'identity-child-sunglasses.jpg',path:'personal-061',tint:'#e8e4b7',
-  title:words('عینک آفتابیِ کودکی','My childhood sunglasses','幼い頃のサングラス','Мои детские очки'),
-  tab:words('کودکی','Childhood','子ども時代','Детство'),
-  alt:words('بردیا در کودکی با عینک آفتابی بزرگ و پیراهن سبز و نارنجی','Bardiya as a child wearing large sunglasses and a green and orange shirt','大きなサングラスと緑とオレンジのシャツを着た幼いバルディヤ','Маленький Бардия в больших тёмных очках и зелёно-оранжевой футболке'),
-  note:words('حدود یک تا دو ساله بودم. این تصویر را سال‌ها بعد از روی عکس آلبوم گرفتم.','I was about one or two. Years later I took this picture of the print in our family album.','1、2歳の頃の一枚です。何年も後に、家族のアルバムにある写真を撮り直しました。','Мне было около года или двух. Много лет спустя я переснял эту фотографию из семейного альбома.')},
  {id:'editorial',file:'portrait-editorial.webp',path:'personal-137',tint:'#f88283',
   title:words('از ژست تا تصویر','From pose to portrait','ポーズから作品へ','От позы до портрета'),
   tab:words('پرتره','Portrait','ポートレート','Портрет'),
@@ -48,7 +43,7 @@ window.identityMarkup=function identityMarkup(lang,src=p=>'assets/'+p.file){
    <div class="ident-scene">${orbit}<div class="ident-core"><div class="ident-sweep" aria-hidden="true"></div>
    <button type="button" class="ident-portrait" aria-label="${l('enlarge')}"><img class="ident-live" src="${src(photos[0])}" alt="${photos[0].alt[lang]}" fetchpriority="high" decoding="async" width="460" height="460"><span class="ident-zoom">${expand}</span></button></div>
    <button type="button" class="ident-memory"><img src="${src(photos[2])}" alt="" width="90" height="115"><span>${photos[2].tab[lang]}</span></button></div>
-   <div class="ident-legend"><span class="ident-caption" aria-live="polite">${photos[0].title[lang]}</span><span class="ident-track" aria-hidden="true"><i></i></span><span class="ident-index" dir="ltr">01 / 04</span></div>
+   <div class="ident-legend"><span class="ident-caption" aria-live="polite">${photos[0].title[lang]}</span><span class="ident-track" aria-hidden="true"><i></i></span><span class="ident-index" dir="ltr">01 / ${String(photos.length).padStart(2,'0')}</span></div>
    <div class="ident-choices" role="group" aria-label="${l('album')}">${photos.map((p,i)=>`<button type="button" data-ident="${i}" aria-pressed="${i===0}" tabindex="${i===0?0:-1}" aria-label="${p.title[lang]}" title="${p.title[lang]}"><img src="${src(p)}" width="58" height="44" alt="" decoding="async"><span>${p.tab[lang]}</span></button>`).join('')}</div>
    <dialog class="ident-dialog" aria-label="${l('album')}"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="${l('close')}" autofocus>${close}</button></div>
    <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="${l('prev')}">${chevron(rtl?'right':'left')}</button><button type="button" class="ident-next" aria-label="${l('next')}">${chevron(rtl?'left':'right')}</button></div></div></dialog></section>`;
@@ -60,7 +55,6 @@ for(const [key,value] of Object.entries(zh))labels[key].zh=value;
 const portraits={
  profile:['我的 GitHub 头像','GitHub','穿着紫色衬衫的巴尔迪亚，这是他现在的 GitHub 头像。','这是我为 GitHub 主页选的肖像。'],
  suit:['西装和红领带','红领带','身穿西装、系着红领带的巴尔迪亚。','在我的几版头像中，我最喜欢这张。'],
- child:['小时候的太阳镜','童年','小时候的巴尔迪亚戴着大太阳镜，穿着绿橙相间的衬衫。','当时我大约一两岁。多年后，我翻拍了家庭相册里的这张照片。'],
  editorial:['从摆姿势到完成肖像','肖像','巴尔迪亚穿着黑色外套，坐在昏暗的暖光中。','我先摆好姿势拍了一张照片，然后用 Blender 和 Photoshop 加工，再用 AI 改变衣着和场景。']
 };
 for(const p of photos){

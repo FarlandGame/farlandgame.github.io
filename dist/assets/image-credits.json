@@ -17,15 +17,6 @@
     ],
     "credit": "Bardiya Alizadeh / Farland_game, creator-supplied suit variation of portrait 132."
   },
-  "portrait-alt.webp": {
-    "width": 720,
-    "height": 1082,
-    "bytes": 46614,
-    "source": [
-      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-008.png"
-    ],
-    "credit": "Bardiya Alizadeh / Farland_game, black-and-white studio portrait, public crop."
-  },
   "portrait-editorial.webp": {
     "width": 1254,
     "height": 1254,
@@ -122,16 +113,6 @@
     ],
     "credit": "Farland_game, AI-assisted Japanese and Persian tracks and creator-supplied cover artwork."
   },
-  "personal.webp": {
-    "width": 1200,
-    "height": 750,
-    "bytes": 50248,
-    "source": [
-      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-057.jpg",
-      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-085.jpg"
-    ],
-    "credit": "Creator-supplied personal archive. Studio photograph in the self-designed brand shirt and the family cake celebrating the first book print run."
-  },
   "powerpoint.webp": {
     "width": 1200,
     "height": 675,
@@ -204,15 +185,6 @@
       "https://github.com/FarlandGame/Music-Portfolio/blob/main/audio/times-wheel-turns-back.mp3"
     ],
     "credit": "Bardiya Alizadeh / Farland_game. Original released recording created with an AI-assisted workflow including Suno."
-  },
-  "journal-atelier.webp": {
-    "width": 720,
-    "height": 1082,
-    "bytes": 46614,
-    "source": [
-      "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-008.png"
-    ],
-    "credit": "Bardiya Alizadeh / Farland_game, black-and-white studio portrait, public crop."
   },
   "journal-self-edit.webp": {
     "source": [

@@ -12,10 +12,5 @@
   "portrait-editorial.webp": {
     "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-137.jpg",
     "credit": "Bardiya Alizadeh / Farland_game, portrait made from a posed photograph, Blender, Photoshop and AI."
-  },
-  "identity-child-sunglasses.jpg": {
-    "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/personal-061.en.md",
-    "credit": "Bardiya Alizadeh / Farland_game. Original artist-supplied album photograph, published as provided.",
-    "sha256": "f9a3a64f8c075858fc8b9fc0b432c50c25012e8bec4c3c0d2e30365546467ab4"
   }
 }

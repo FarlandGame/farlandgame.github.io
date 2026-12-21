@@ -108,7 +108,7 @@
       url: doc('Animation-Portfolio', lang => 'history/phone-era/' + lang + '/index.md'),
     },
     {
-      id: 'personal', category: 'personal', image: 'personal.webp', tech: ['Photoshop'],
+      id: 'personal', category: 'personal', image: 'portrait.webp', tech: ['Photoshop'],
       title: words('پشت نام Farland_game', 'Behind Farland_game', 'Farland_game の素顔', 'За именем Farland_game'),
       summary: words('خاطره‌های تصویری من از خانواده و دوستان، آزمایش‌های تصویری و شبی که اولین کتابم به دستم رسید.', 'A photo journal of family, friends, visual experiments and the evening my first book arrived.', '家族や友人、ビジュアル実験、初めての著書が届いた夜を記録した写真日記。', 'Фотодневник о семье, друзьях, визуальных экспериментах и вечере, когда я получил свою первую книгу.'),
       role: words('من داستان پشت هر عکس را روایت کرده‌ام. در گالری مشخص کرده‌ام کدام تصویر پرترهٔ واقعی، ادیت شخصی یا اثر یکی از همکارانم است.', 'I wrote the memories behind the pictures and identified studio portraits, personal edits and contributions from collaborators.', '写真ごとの思い出を書き、写真館でのポートレート、自分で編集した作品、仲間の作品を紹介しています。', 'Я записал воспоминания о снимках и указал, где студийный портрет, моя обработка или работа друзей и соавторов.'),

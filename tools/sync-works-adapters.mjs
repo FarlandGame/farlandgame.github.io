@@ -48,10 +48,12 @@ async function animation(repo) {
   }
   return rows;
 }
+// Keep the photo collection unpublished on scheduled builds. Restore individual IDs only on request.
+const publishedAlbumPhotos = new Set();
 async function personal(repo){
   const [catalogue,photos,videos]=await Promise.all(['catalogue.json','stories/stories.json','stories/video-stories.json'].map(f=>repo.json(f)));
   const excluded=new Set(catalogue.excluded_images.map(x=>x.id));
-  return catalogue.media.filter(r=>eligible(r)&&!excluded.has(r.id)).map(r=>{
+  return catalogue.media.filter(r=>eligible(r)&&!excluded.has(r.id)&&(r.type==='video'||publishedAlbumPhotos.has(r.id))).map(r=>{
     const isPhoto=r.type==='image',type=isPhoto?'photo':'video', title=numbered(type,r.id);
     const summary=compact((isPhoto?photos:videos)[r.id]);const path=r.poster||r.published_path;
     const sourceMedia=!isPhoto?repo.raw(r.published_path):null;

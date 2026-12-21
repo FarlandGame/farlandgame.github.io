@@ -75,3 +75,6 @@ body.journal-open{overflow:hidden}
 .journal-wipe-line{z-index:2;position:absolute;top:0;bottom:0;left:var(--wipe);border-left:2px solid #fff;box-shadow:0 0 8px #2e1125;pointer-events:none}
 .journal-wipe-line b{position:absolute;left:0;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:27px;height:27px;border-radius:50%;color:#33152e;background:#ffbedf;border:1px solid white;font:700 16px/1 Arial,sans-serif}
 @media(max-width:600px){.journal-wipe-controls{flex-basis:100%}.journal-wipe-range{width:min(100%,170px)}}
+
+.journal-filter[hidden]{display:none}
+.journal-grid:not(.journal-curated):has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

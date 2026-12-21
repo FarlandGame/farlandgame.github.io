@@ -7,7 +7,7 @@
     ru: {full:'Открыть всю галерею', previous:'Назад', next:'Далее', page:'Страница', pages:'Страницы галереи'},
     ja: {full:'ギャラリーをすべて見る', previous:'前のページ', next:'次のページ', page:'ページ', pages:'ギャラリーのページ'}
   };
-  const first = ['ict-module-02','apex','rokhdesk','nova','motion-timing-desk','book','frame-grade','main-07','come-rain','b20','personal-137','powerpoint','manhunt','times-wheel-turns-back','phone','swimming'];
+  const first = ['ict-module-02','apex','rokhdesk','nova','motion-timing-desk','book','frame-grade','main-07','come-rain','b20','personal-video-01','powerpoint','manhunt','times-wheel-turns-back','phone','swimming'];
   const aliases = {rokhdesk:'رخ به رخ رخ‌دسک',manhunt:'Vexland_Manhunt وکسلند منهانت',nova:'NOVA TECH نوا تک',apex:'THE APEX دیپکس',phone:'Stick Nodes StickNodes استیک نودز',autoclicker:'Farland_autcliker auto clicker اتو کلیکر',goldbrain:'GoldBrain گلد برین'};
   const escape = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function translation(value,lang) {
@@ -58,7 +58,7 @@
   }
   function sleeves(records) {
     const active=new Set(records.filter(r=>r.media).map(r=>r.id));
-    return ['main-07','come-rain','personal-110'].map(id=>active.has(id)
+    return ['main-07','come-rain','personal-video-12'].map(id=>active.has(id)
       ?'<i class="wall-sleeve"><img src="/assets/prints/'+id+'.webp" loading="lazy" decoding="async" alt=""></i>'
       :'<i></i>').join('');
   }
