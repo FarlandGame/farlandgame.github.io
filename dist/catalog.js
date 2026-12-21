@@ -114,7 +114,7 @@
       role: words('من داستان پشت هر عکس را روایت کرده‌ام. در گالری مشخص کرده‌ام کدام تصویر پرترهٔ واقعی، ادیت شخصی یا اثر یکی از همکارانم است.', 'I wrote the memories behind the pictures and identified studio portraits, personal edits and contributions from collaborators.', '写真ごとの思い出を書き、写真館でのポートレート、自分で編集した作品、仲間の作品を紹介しています。', 'Я записал воспоминания о снимках и указал, где студийный портрет, моя обработка или работа друзей и соавторов.'),
       story: words('اولین ۵۰ جلد کتابم که رسید، مادرم کیک خرید. شب با او و ارمیا عکس گرفتیم و همان‌جا کیک را خوردیم. آن عکس در کنار عکس‌های دوران مدرسه و شروع THE APEX، بخشی از قصهٔ این آرشیو است.', 'When the first 50 copies of my book arrived, my mother bought a cake. That evening Armiya, my mother and I took photos and shared it. That memory sits here alongside school days and the beginnings of THE APEX.', '最初の50冊が届いた日、母がケーキを買ってきてくれました。その夜は母とアルミヤと写真を撮り、3人で食べました。学校生活やTHE APEXの始まりとともに、その記憶も収めています。', 'Когда приехали первые 50 экземпляров книги, мама купила торт. Вечером мы с ней и Армией сфотографировались и съели его вместе. Эта история хранится рядом со школьными снимками и первыми кадрами THE APEX.'),
       evidence: words('گالری عمومی شامل عکس، ویدیو و خاطره‌هایی است که خودم برای هر مورد تعریف کرده‌ام.', 'The public gallery pairs photographs and videos with my own memories of making them.', '公開ギャラリーでは写真と映像を、それぞれにまつわる私の思い出とともに見られます。', 'В открытой галерее фотографии и видео сопровождаются моими воспоминаниями.'),
-      url: player('Personal-Portfolio'),
+      url: urls(lang => 'https://farlandgame.github.io/archive/' + lang + '/?q=personal-video-'),
     },
     {
       id: 'autoclicker', category: 'software', image: 'autoclicker.webp', tech: ['Python', 'Tkinter', 'Windows API'],

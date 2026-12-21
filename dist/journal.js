@@ -6,7 +6,7 @@
     title:l('آلبوم بردیا','Bardiya’s album','バルディヤのアルバム','Альбом Бардии'),
     intro:l('برای تماشا و خواندن داستان هر ویدیو، آن را باز کن.','Open a film to watch it and read its story.','動画を開くと、制作の背景も読めます。','Откройте видео, чтобы посмотреть его и прочитать историю создания.'),
     all:l('همهٔ قاب‌ها','All frames','すべて','Все кадры'), childhood:l('کودکی','Childhood','子どもの頃','Детство'), portraits:l('پرتره‌ها','Portraits','ポートレート','Портреты'), milestones:l('خاطره‌ها','Memories','思い出','Воспоминания'), films:l('فیلم‌ها','Films','映像','Фильмы'),
-    archive:l('آلبوم کامل','Full archive','全アーカイブ','Весь архив'), story:l('خاطره در آرشیو','Original memory','元の記録','Запись в архиве'),
+    archive:l('همهٔ ویدیوها','All videos','すべての動画','Все видео'), story:l('خاطره در آرشیو','Original memory','元の記録','Запись в архиве'),
     choose:l('فیلتر آلبوم','Filter album','アルバムを絞り込む','Фильтр альбома'), prev:l('قاب قبلی','Previous frame','前の作品','Предыдущий кадр'), next:l('قاب بعدی','Next frame','次の作品','Следующий кадр'),close:l('بستن نمایشگر','Close viewer','閉じる','Закрыть'), photo:l('عکس','Photo','写真','Фото'),film:l('فیلم کامل','Complete film','短編全編','Фильм целиком'),
     view:l('دیدن عکس','Open photo','写真を見る','Открыть фото'),play:l('تماشای فیلم','Watch film','映像を見る','Смотреть видео'),frameCount:l('قاب','frames','点','кадров'),
     compare:l('مقایسه با ترمیم هوش مصنوعی','Compare AI restoration','AI修復版と比較','Сравнить с ИИ-реставрацией'),
@@ -30,7 +30,7 @@
   const zh={
     title:'巴尔迪亚的相册',intro:'打开短片，看看背后的故事。',
     all:'全部',childhood:'童年',portraits:'肖像',milestones:'回忆',films:'短片',
-    archive:'完整相册',story:'查看原始记录',choose:'筛选相册',prev:'上一张',next:'下一张',close:'关闭',
+    archive:'全部视频',story:'查看原始记录',choose:'筛选相册',prev:'上一张',next:'下一张',close:'关闭',
     photo:'照片',film:'完整短片',view:'查看照片',play:'播放短片',frameCount:'件作品',
     compare:'对比 AI 修复效果',original:'相册原照',restored:'AI 修复版',divide:'修复版显示比例',
     sides:'左侧为 AI 修复版，右侧为相册原照。'
@@ -59,7 +59,7 @@
     const numbers=new Intl.NumberFormat(lang,{useGrouping:false});
     const formatDuration=s=>s.replace(/\d/g,d=>numbers.format(Number(d)));
     const edition=window.FarlandWall.pageLocale(lang);
-    const allHref='https://farlandgame.github.io/Personal-Portfolio/?lang='+edition;
+    const allHref='/archive/'+edition+'/?q=personal-video-';
     const evidence=id=>`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/personal-${id}.${edition}.md`;
     const options=[...new Set(entries.map(item=>item.type))];
     if(options.length>1)options.unshift('all');

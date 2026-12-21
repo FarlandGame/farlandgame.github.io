@@ -73,7 +73,7 @@ function render(){
  const songState=currentSong?{index:Number(currentSong.dataset.track),time:currentSong.currentTime,playing:!currentSong.paused && !currentSong.ended}:null;
  document.querySelectorAll("audio,video").forEach(media=>media.pause());
  const ui=t(); document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.title=`${ui.name} | Farland_game`;
- const repos=(window.PORTFOLIO_REPOSITORIES||[]).filter(p=>!['farlandgame','farlandgame.github.io'].includes(p.name.toLowerCase()));
+ const repos=(window.PORTFOLIO_REPOSITORIES||[]).filter(p=>!['farlandgame','farlandgame.github.io','personal-portfolio'].includes(p.name.toLowerCase()));
  const content=`${opening(lang)}
  <section id="work" class="work-gallery"><div id="work-wall"></div></section>
  <section id="updates" class="news-strip" hidden><div class="area news-inner"><h2>${esc(ui.latest)}</h2><ol></ol></div></section>

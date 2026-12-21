@@ -129,7 +129,7 @@ export async function reconcile(repos,cases,previous=[],today=new Date().toISOSt
   for(const p of cases){
     const native=rows.get(p.id);
     if(['apex','rokhdesk','goldbrain','book','nova'].includes(p.id)&&!native&&!explicit.has(p.id))throw Error(p.id+' missing from native catalogue: restore the record or explicitly set display:false');
-    const repo=native?.repository||new URL(p.url.en).pathname.split('/').filter(Boolean)[new URL(p.url.en).host==='github.com'?1:0];
+    const repo=native?.repository||(p.id==='personal' && caseOwners.personal)||new URL(p.url.en).pathname.split('/').filter(Boolean)[new URL(p.url.en).host==='github.com'?1:0];
     rows.set(p.id,{...(native||newRecord(p.id,caseType[p.id]||'collection',{root:p.url.en,repo})),type:caseType[p.id]||'collection',title:p.title,summary:p.summary,alt:p.title,role:p.role,collaborators:native?.collaborators?.length?native.collaborators:({manhunt:['Ali Dehghannejad / Alivexor'],book:['Armiya Alizadeh'],goldbrain:['Armiya Alizadeh']}[p.id]||[]),status:caseStatus[p.id]||native?.status||null,source:p.url.en,media:'https://farlandgame.github.io/assets/'+p.image,path:'work/'+p.id+'/{lang}/'});
   }
   const known=new Map(previous.map(x=>[x.id,x]));
