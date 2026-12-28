@@ -3,7 +3,7 @@ export const entrance=[-2420,-1660];
 export const westTrail=[[0,0],[-155,-76],[-330,-170],[-455,-355],[-468,-564],[-698,-688],[-819,-895],[-1002,-1048],[-1304,-1085],[-1460,-1240],[-1550,-1470],[-1735,-1566],[-1900,-1615],[-2080,-1598],[-2250,-1680],entrance];
 export function passArt({canvas,random,light}){
  const {cos,sin,PI,floor}=Math;
- const img=canvas(620,470),g=img.getContext('2d'),rng=random(769);
+ const img=canvas(620,470),g=img.getContext('2d',{willReadFrequently:true}),rng=random(769);
  g.translate(310,406);g.lineJoin='round';
  function stroke(c,p,col,w=1,fill){
   c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);

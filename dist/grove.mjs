@@ -3,7 +3,7 @@ import {makeInventory} from './quest-inventory.mjs?v=34';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {entrance} from './grove-pass.mjs';
 import {makeCourt} from './grove-court.mjs';
-import {makeForest,lake,hut,light} from './grove-forest.mjs?v=42';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=43';
 import {stone} from './grove-stone.mjs';
 import {makeHero} from './grove-hero.mjs?v=42';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
@@ -397,21 +397,24 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  // can be much more expensive than a single software surface. Keep the
  // high-resolution path on fast devices, render the same art at a fixed
  // pixel budget on slower ones. All UI remains at native resolution.
- let fastCanvas,fastContext,slow=0,scale=1,pixelLimit=770000;
+ let fastCanvas,fastContext,slow=0,pixelLimit=770000;
+ // Keep the current journey even if the browser discards its drawing surface.
+ // Switch at the next paint, so no unpainted overlay covers the previous frame.
+ let recover=false;
+ screen.querySelector('.violet-canvas')?.addEventListener('contextlost',()=>{recover=true},opts);
+ function softwareSurface(){
+  const layer=document.createElement('canvas');
+  const ctx=layer.getContext('2d',{alpha:false,willReadFrequently:true});
+  if(!ctx)return;
+  layer.className='violet-canvas';layer.setAttribute('aria-hidden','true');
+  screen.append(layer);fastCanvas=layer;fastContext=ctx;slow=0
+ }
  function step(dt,w,h){
   if(inventory.opened)return;
   syncBag();
   if(station){station.step(dt,w,h);syncBag();return}
   if(!computer&&dt>0){
    slow=dt>.058?slow+1:max(0,slow-1);
-   if(slow>=4&&!fastCanvas){
-    fastCanvas=document.createElement('canvas');
-    fastContext=fastCanvas.getContext('2d',{alpha:false,willReadFrequently:true});
-    if(fastContext){
-     fastCanvas.className='violet-canvas';fastCanvas.setAttribute('aria-hidden','true');
-     screen.append(fastCanvas);slow=0
-    }
-   }
    if(fastContext&&slow>=12)pixelLimit=480000
   }
   // Preserve the elapsed walk and wake time while keeping collision substeps small.
@@ -548,17 +551,28 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function draw(c,w,h){
   if(computer)return;
   if(width!==w||height!==h)camera(0,w,h,true)
+  if(fastContext?.isContextLost?.()){
+   fastCanvas.remove();fastCanvas=fastContext=null;recover=true
+  }
+  if(!fastContext&&(recover||slow>=4||c.isContextLost?.()))softwareSurface();
   if(fastContext){
-   scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
+   const scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
    const cols=Math.ceil(w*scale),rows=Math.ceil(h*scale);
    if(fastCanvas.width!==cols||fastCanvas.height!==rows){
     fastCanvas.width=cols;fastCanvas.height=rows
    }
-   c=fastContext;c.setTransform(cols/w,0,0,rows/h,0,0)
+   c=fastContext
   }
+  // A restored 2D context starts at identity, even without a CSS resize.
+  // Clear the complete bitmap and derive both axes from its real dimensions.
+  const cols=c.canvas.width,rows=c.canvas.height;
+  if(!cols||!rows||w<=0||h<=0)return;
+  c.setTransform(1,0,0,1,0,0);
+  c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  c.fillStyle='#080911';c.fillRect(0,0,cols,rows);
+  c.setTransform(cols/w,0,0,rows/h,0,0);
   const clock=reduced?0:t;
-  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=1;c.direction='ltr';
-  c.fillStyle='#080911';c.fillRect(0,0,w,h);
+  c.save();c.beginPath();c.direction='ltr';
   if(court?.scene){court.draw(c,w,h);c.restore();return}
   c.save();c.translate(w/2,h/2);c.scale(cam.k,cam.k);c.translate(-cam.x,-cam.y);
   const X=w/(2*cam.k),Y=h/(2*cam.k);

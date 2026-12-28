@@ -65,9 +65,12 @@ function typecase(){
  ink.mask=bitmap;ink.width=a.width;ink.palette=palette;return ink
 }
 const tileSize=344, border=44;
-function ground(ix,iy,stamp,royal){
- const b=tileSize+2*border,cell=canvas(b,b),c=cell.getContext('2d',{willReadFrequently:true}),sx=ix*tileSize,sy=iy*tileSize;
- const frame=c.createImageData(b,b),pixels=frame.data,words=new Uint32Array(pixels.buffer);
+function ground(ix,iy,stamp,royal,cell){
+ const b=tileSize+2*border;
+ cell??=canvas(b,b);
+ const c=cell.getContext('2d',{willReadFrequently:true}),sx=ix*tileSize,sy=iy*tileSize;
+ // putImageData copies the full bitmap. Reuse one scratch buffer per forest.
+ const frame=stamp.frame??=c.createImageData(b,b),pixels=frame.data,words=new Uint32Array(pixels.buffer);
  words.fill(0xff190d08);
  const mask=stamp.mask,sw=stamp.width,palette=stamp.palette;
  function mark(i,j,x,y,h,alpha){
@@ -322,11 +325,20 @@ export function makeForest(water,crowned=false){
  add(...hut,'cabin',1,0,0);
  objects.sort((a,b)=>a.y-b.y);
  function picture(i){return pics[i]??=(i>=6?boulder(i+6):fir(157+i*59,i%2===0))}
+ // Repaint evicted surfaces instead of creating a canvas at each boundary.
+ // Always leave room for the visible rectangle and its prefetch margin.
+ let capacity=32;
  function tile(i,j){
   const key=i*100+j;
   let v=tiles.get(key);
   if(v)tiles.delete(key);
-  else{v=ground(i,j,stamp,royal);if(tiles.size>=64)tiles.delete(tiles.keys().next().value)}
+  else{
+   if(tiles.size>=capacity){
+    const oldest=tiles.keys().next().value;
+    v=tiles.get(oldest);tiles.delete(oldest)
+   }
+   v=ground(i,j,stamp,royal,v)
+  }
   tiles.set(key,v);return v
  }
  function *warm(){
@@ -337,12 +349,16 @@ export function makeForest(water,crowned=false){
  function prepare(){if(preload&&preload.next().done)preload=null;return !preload}
  function draw(c,t,view,hero,drawHero,cabin,door,lit,actors){
   const {left,right,top,bottom}=view;
+  const padding=right-left>2370?0:92;
+  const cols=Math.ceil((right-left+2*padding)/tileSize)+1;
+  const rows=Math.ceil((bottom-top+2*padding)/tileSize)+1;
+  capacity=max(32,cols*rows);
+  while(tiles.size>capacity)tiles.delete(tiles.keys().next().value);
   for(let j=floor(top/tileSize);j<=floor(bottom/tileSize);j++)for(let i=floor(left/tileSize);i<=floor(right/tileSize);i++){
    c.drawImage(tile(i,j),border,border,tileSize+1,tileSize+1,i*tileSize,j*tileSize,tileSize+1,tileSize+1)
   }
   // Prepare one approaching tile per frame before crossing a tile boundary.
   // Spreading this work avoids a row of new mosaics on a single step.
-  const padding=right-left>2370?0:92;
   nextTile:for(let j=floor((top-padding)/tileSize);j<=floor((bottom+padding)/tileSize);j++){
    for(let i=floor((left-padding)/tileSize);i<=floor((right+padding)/tileSize);i++){
     if(!tiles.has(i*100+j)){tile(i,j);break nextTile}
