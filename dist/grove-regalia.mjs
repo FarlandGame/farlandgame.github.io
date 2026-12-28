@@ -76,6 +76,16 @@ export function blade(c,base,tip,t,flash=0){
  c.font='bold 3.65px monospace';c.textAlign='center';c.textBaseline='middle'
  c.fillStyle='#c77209'
  for(let i=0;i<6&&18+4.4*i<d-8;i++)c.fillText(i%3?'1':'0',-1.6,-18-4.4*i)
+ // Moving specular plane over the fuller and twin notched shoulders.
+ const shine=(t*.64)%1;
+ const facet=-14-shine*(d-20);
+ thread(c,'#fff7a5',.9,[2.35,-d+9],[4.5,-13]);
+ thread(c,'#a7681c',.85,[.9,-16],[.46,-d+11]);
+ thread(c,'#fffef0',1.4,[-3.1,facet+2],[3.25,facet-2]);
+ for(const side of [-1,1]){
+  polygon(c,'#d37f14',[side*3,-12],[side*6,-19],[side*5.6,-10],[0,-7])
+  thread(c,'#fff7bd',1,[side*6,-19],[side*4,-12],[0,-8])
+ }
  const pulse=(.5+.5*cos(t*3))**7
  if(flash>0||pulse>.04)glint(c,[2,-d+6],1.6+3*pulse+flash*3)
  light(c,0,-13,13,'#fff25680')

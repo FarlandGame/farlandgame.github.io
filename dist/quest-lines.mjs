@@ -64,9 +64,19 @@ const bank={
   "那么，你想进入网站，还是只想看着我？"
 ]],
 };
+const second={
+ fa:['به سمت قلعه‌ها برو','تو این همه راه اومدی تا دوباره به من برسی؟ تو بایداون صندوق سبز لعنتی رو باز میکردی.'],
+ en:['Head for the castles','You came all this way just to find me again? You were supposed to open that damn green safe.'],
+ ru:['Идти к замкам','Ты проделал весь этот путь, чтобы снова найти меня? Ты должен был открыть тот чёртов зелёный сейф.'],
+ es:['Ir hacia los castillos','¿Has venido hasta aquí solo para volver a encontrarme? Tenías que abrir esa maldita caja fuerte verde.'],
+ ja:['城へ向かう','また僕に会うために、わざわざここまで来たのか？ あの緑の金庫を開けるはずだっただろうが。'],
+ ko:['성으로 향하기','또 나를 만나려고 이 먼 길을 왔어? 그 망할 초록색 금고를 열었어야지.'],
+ zh:['朝城堡走去','你大老远跑来，就是为了再见我一面？你本该打开那个该死的绿色保险箱。']
+};
 export function words(lang){
+ const [castles,rebuke]=second[lang]||second.en;
  const [names,extras,dialogue]=bank[lang]||bank.en;
  const [mount,ride,stop,jump,seek,speak,next,yes,no,,move,leave,quiet,sound,bin]=names;
  const [escape,dismount,stone,look]=extras;
- return {mount,ride,stop,jump,seek,speak,next,yes,no,move,leave,quiet,sound,bin,escape,dismount,stone,look,dialogue};
+ return {castles,rebuke,mount,ride,stop,jump,seek,speak,next,yes,no,move,leave,quiet,sound,bin,escape,dismount,stone,look,dialogue};
 }

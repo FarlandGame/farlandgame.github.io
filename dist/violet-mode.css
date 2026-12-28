@@ -165,25 +165,6 @@
 #farland-opening-v4 .sun-slash kbd {position:absolute;bottom:-8px;line-height:1;padding:3px 7px;color:#ffe397;background:#1a1025;border-color:#cc9957}
 #farland-opening-v4 .sun-slash:hover {filter:brightness(1.25)}
 #farland-opening-v4 .sun-slash:active {box-shadow:0 0 18px #ffa032b0,inset 0 0 18px #ffb13260}
-#farland-opening-v4 .grove-ui[data-talking] :is(.grove-help,.grove-mission,[data-grove-action],.sun-slash,.sun-tally){display:none}
-#farland-opening-v4 .sun-speech {
- position:absolute;bottom:max(4vh,calc(14px + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);
- display:flex;align-items:center;gap:16px;box-sizing:border-box;width:min(680px,94%);padding:20px 25px;
- pointer-events:auto;cursor:default;max-height:calc(100% - var(--top) - 70px);overflow:auto;touch-action:pan-y;
- border:1px solid #d09c61;outline:1px solid #ffe19847;outline-offset:-6px;
- color:#f7ecff;background:radial-gradient(ellipse at 68% 0%,#3e2755a3,transparent 70%),#0f0b20f7;
- box-shadow:0 15px 50px #07021bd9,inset 0 1px #ffedba45;border-radius:4px;
- font-size:clamp(14px,1.3vw,17px);line-height:1.75
-}
-#farland-opening-v4 .sun-bust {width:114px;flex-shrink:0;border-bottom:1px solid #eabb78;background:radial-gradient(ellipse,#69388b77,transparent 70%)}
-#farland-opening-v4 .sun-bust canvas {position:static;width:100%;height:auto;display:block}
-#farland-opening-v4 .sun-lines {flex:1}
-#farland-opening-v4 .sun-lines strong {font-size:1.14em;color:#ffdd93;display:flex;align-items:center;gap:10px;margin-bottom:4px}
-#farland-opening-v4 .sun-lines strong:after {content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,#efb26385,transparent)}
-#farland-opening-v4 .sun-replies {margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#farland-opening-v4 .sun-replies button {padding:6px 12px;border:1px solid #c7a8e566;background:#aa7ac321;font-size:.88em;color:#f9ecff;line-height:1.6;border-radius:3px}
-#farland-opening-v4 .sun-replies button:last-child {color:#ffd995;background:transparent;border-color:transparent}
-#farland-opening-v4 .sun-replies button:is(:hover,:focus-visible) {background:#82559145;color:#ffe4ae;border-color:#ffdb91;outline:none}
 @media(max-width:795px){
  #farland-opening-v4 .sun-tally {top:calc(var(--top) + 96px);min-height:32px;font-size:12px}
  #farland-opening-v4 .sun-tally svg {width:21px}
@@ -192,13 +173,29 @@
  #farland-opening-v4 .grove-ui.crowned .grove-help {max-width:calc(100% - 140px);white-space:normal;line-height:1.45;padding:8px 0;font-size:13px}
 }
 @media(pointer:coarse){#farland-opening-v4 .sun-slash kbd {display:none}}
-@media(max-width:540px),(max-height:470px){
- #farland-opening-v4 .sun-speech {padding:15px 17px;font-size:14px;line-height:1.5;gap:7px;align-items:flex-start}
- #farland-opening-v4 .sun-replies {gap:5px;margin-top:8px}
- #farland-opening-v4 .sun-replies button {font-size:13px;padding:5px 8px}
- #farland-opening-v4 .sun-bust {width:60px}
+#farland-opening-v4 .sun-road .sun-tally{height:30px;min-height:0;gap:2px;padding-inline:7px 14px}
+#farland-opening-v4 .sun-road .sun-tally svg{width:clamp(14px,1.23vw,20px);transition:filter .3s;filter:drop-shadow(0 0 3px #bf233c55)}
+#farland-opening-v4 .sun-tally svg.lost{filter:grayscale(1);opacity:.65}
+#farland-opening-v4 .sun-tally .lost g{opacity:0}
+#farland-opening-v4 .sun-road .pass-switch{pointer-events:auto;position:absolute;left:var(--edge);bottom:max(5vh,calc(26px + env(safe-area-inset-bottom)));padding:10px 16px;color:#fff2d4;background:linear-gradient(100deg,#100e1bef,#0a0d1ea6);border-block:1px solid #d6ad6cb0;border-radius:2px}
+#farland-opening-v4 .sun-road .pass-switch:is(:hover,:focus-visible){color:#92fadc;background:#142825}
+#farland-opening-v4 .grove-ui[data-trial] :is(.grove-mission,.grove-help){display:none}
+#farland-opening-v4 .grove-ui[data-trial] .sun-tally{top:calc(var(--top) + 55px)}
+#farland-opening-v4 .grove-ui[data-trial] [data-grove-action]{max-width:85vw;white-space:normal}
+@media(max-width:1000px){
+ #farland-opening-v4 .grove-ui.crowned .grove-help{bottom:calc(5vh + 76px);padding:7px 10px}
+ #farland-opening-v4 .grove-ui.crowned:not([data-trial]) [data-grove-action]{bottom:calc(5vh + 78px);padding:9px 14px}
 }
-@media(max-width:390px){#farland-opening-v4 .sun-bust {display:none}}
+@media(max-width:795px),(max-height:550px){
+ #farland-opening-v4 .grove-ui[data-trial] .sun-tally{top:calc(var(--top) + 6px);left:50%;transform:translateX(-50%);padding:3px 5px;background:#09061796;border:0;gap:1px}
+ #farland-opening-v4 .grove-ui[data-trial] .sun-tally svg{width:clamp(9px,3.4vw,15px)}
+}
+@media(max-height:510px){
+ #farland-opening-v4 .grove-ui.crowned .grove-help{display:none}
+ #farland-opening-v4 .grove-ui.crowned .grove-mission{top:var(--top);width:calc(100% - 236px);line-height:1.2}
+ #farland-opening-v4 .grove-ui.crowned .sun-tally{top:calc(var(--top) + 45px)}
+ #farland-opening-v4 .grove-ui.crowned:not([data-trial]) [data-grove-action]{bottom:16px}
+}
 
 /* Two separate actions. The lock selects the route, Continue confirms it. */
 #farland-opening-v4 .violet-return {

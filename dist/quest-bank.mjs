@@ -96,7 +96,7 @@ function tossPose(c,t,age,hero,reduced){
  }
  if(!reduced)dust(c,rockX,age-.48)
 }
-export function makeBank(horse,hero){
+export function makeBank(horse,hero,direct=false){
  return function draw(c,x,y,k,time,scene,age,reduced){
    c.save();c.translate(x,y);c.scale(k,k)
    const t=reduced?0:time
@@ -115,11 +115,14 @@ export function makeBank(horse,hero){
      if(m===0){
        const wake=1-.068*sin(PI*smooth(.935,1.105,a))
        const heading=1.16+.26*sin(PI*walk)
-       c.save();c.translate(u,v);c.scale(1.3,1.3)
+       const spring=direct?smooth(2.32,2.9,a):0
+       c.save();c.translate(u+119*spring,v-92*sin(spring*2.22));c.scale(1.3,1.3)
        hero(c,t,heading,walk*18.85,speed,wake);c.restore()
      }
-     disk(c,'#060513aa',rockX,-1,12,4)
-     chip(c,rockX,-7,0,1,reduced?0:.52+.48*sin(t*4))
+     if(!direct){
+       disk(c,'#060513aa',rockX,-1,12,4)
+       chip(c,rockX,-7,0,1,reduced?0:.52+.48*sin(t*4))
+     }
    }
    c.restore()
  }

@@ -11,7 +11,7 @@ import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
-import {makeQuest} from './quest.mjs?v=34';
+import {makeQuest} from './quest.mjs?v=42';
 import {makeAudio} from './quest-audio.mjs?v=35';
 
 import {drawCut,drawEmerald} from './desktop-anime.mjs?v=34';

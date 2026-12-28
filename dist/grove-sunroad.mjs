@@ -1,3 +1,4 @@
+import {westTrail,entrance,passArt} from './grove-pass.mjs';
 // The Sun Road. The lake keeps its old western shortcut. On the crowned
 // journey the guide takes the longer eastern bank through the old court.
 const {sin,cos,PI,abs,max,min,hypot,floor,sqrt}=Math,tau=PI*2;
@@ -198,10 +199,16 @@ const forms={
  belfry:[328,412,112,belfry],standard:[150,302,24,standard],pavilion:[372,324,103,pavilion],ancient:[414,438,107,ancient],pillar:[101,185,23,pillar]
 };
 export function makeSunroad({light,canvas,random,route}){
- const guide=route(way);
+ const guide=route(way),westPath=route(westTrail);
+ // After the trial the high bank goes straight to the cabin. Don't send
+ // a survivor around the entire lake for a second time.
+ const high=[[-1550,-1470],[-1290,-1545],[-1020,-1510],[-775,-1610],[-525,-1580],[-286,-1480],[-38,-1480],[106,-1540],[239,-1551],[400,-1655],[440,-1758]];
+ const home=route([...westTrail.slice(11).reverse(),...high]);
+ const branches=guide.segments.concat(westPath.segments,route(high.slice(0,-2)).segments);
+ let arch;
  // Index nearby path segments once. The ground sampler runs at 5-unit intervals.
  const rows=new Map();
- for(const seg of guide.segments){
+ for(const seg of branches){
   const [,y,,dy]=seg;
   for(let i=floor((min(y,y+dy)-200)/200);i<=floor((max(y,y+dy)+200)/200);i++){
    if(!rows.has(i))rows.set(i,[]);
@@ -209,7 +216,7 @@ export function makeSunroad({light,canvas,random,route}){
   }
  }
  function distance(x,y){
-  if(x< -220||x>3400)return Infinity;
+  if(x< -2730||x>3400)return Infinity;
   const nearby=rows.get(floor(y/200));if(!nearby)return Infinity;
   let d=1e8;
   for(let i=0;i<nearby.length;i++){
@@ -222,7 +229,7 @@ export function makeSunroad({light,canvas,random,route}){
   return sqrt(d)
  }
  function clear(x,y,kind,s){
-  if(x< -300)return false;
+  if(abs(x-entrance[0])<330&&y<entrance[1]+480&&y>entrance[1]-175)return true;
   const tree=kind==='tree';
   if(distance(x,y)<160||tree&&(distance(x,y-185*s)<125||distance(x,y-358*s)<76))return true;
   for(const [a,b,index,size] of relics){
@@ -233,6 +240,8 @@ export function makeSunroad({light,canvas,random,route}){
  }
  function populate(add,obstacles){
   const r=random(847);
+  add(entrance[0],entrance[1]-94,'royal',1,'arch',0);
+  for(const dx of [-185,185])obstacles.push({x:entrance[0]+dx,y:entrance[1]-101,r:77});
   for(let i=29;i<49;i++)for(let j=0;j<33;j++){
    const x=i*151-1860+r()*119,y=j*137-2810+r()*115;
    if(x<3450&&y<560&&r()>.39)continue;
@@ -262,6 +271,10 @@ export function makeSunroad({light,canvas,random,route}){
   cache.set(name,img);return img
  }
  function draw(c,t,o,hero){
+  if(o.index==='arch'){
+   arch??=passArt({canvas,random,light});
+   arch(c,t,hero.tiger);return
+  }
   const {x,y,index,s}=o;
   const img=sprite(index);
   const occludes=hero.y<y&&y-hero.y<s*(img.height-32)&&abs(x-hero.x)<img.width*s*.42+8;
@@ -299,7 +312,7 @@ export function makeSunroad({light,canvas,random,route}){
  // Paving is pre-baked in the forest tile cache. Cut and offset each slab
  // from a repeatable world-space seed, so seams survive tile eviction.
  const paving=[];
- for(const [i,[x,y,dx,dy]] of guide.segments.entries()){
+ for(const [i,[x,y,dx,dy]] of branches.entries()){
   const n=Math.max(2,Math.round(hypot(dx,dy)/34)),r=random(101+i);
   for(let j=0;j<n;j++)paving.push([x+dx*(j+.5)/n,y+dy*(j+.5)/n,Math.atan2(dy,dx),r()*3000|0])
  }
@@ -312,12 +325,12 @@ export function makeSunroad({light,canvas,random,route}){
    for(let i=-2;i<=2;i++){
     if(i&&r()<.32)continue;
     const v=i*27+3*r(),w=11+4*r(),h=7+6*r();
-    poly(c,['#66537549','#78534a66','#a87c533f'][floor(r()*3)],-w,v-h+2,w-5,v-h,w,v-h+6,w-1,v+h,-w+2,v+h-2);
+    poly(c,(x< -145?['#48897965','#5dab9f4a','#7c918b62']:['#66537549','#78534a66','#a87c533f'])[floor(r()*3)],-w,v-h+2,w-5,v-h,w,v-h+6,w-1,v+h,-w+2,v+h-2);
     line(c,'#ffcb7a61',1,-w,v-h+2,w-5,v-h)
    }
    for(const side of [-1,1]){
-    const v=side*(60+6*r());line(c,'#fec66685',1,-10,v,11,v);
-    glint(c,14,v,1+r()*2,'#fec679cc')
+    const v=side*(60+6*r());line(c,x< -145?'#69c99a55':'#fec66685',1,-10,v,11,v);
+    glint(c,14,v,1+r()*2,x< -145?'#a2edc5bb':'#fec679cc')
    }
    c.restore()
   }
@@ -339,6 +352,13 @@ export function makeSunroad({light,canvas,random,route}){
  }
  function floorEffects(c,t,{left,right,top,bottom}){
   c.save();
+  for(let i=1;i<westTrail.length;i++){
+   const [x,y]=westTrail[i];if(x<left-150||x>right+150||y<top-70||y>bottom+130)continue;
+   for(let n=0;n<6;n++){
+    const a=x+sin(i+n*4)*96,b=y-58+cos(n*7+i)*40+sin(t*1.8+i+n)*11;
+    glint(c,a,b,2.2+sin(t+n),'#abffe0');light(c,a,b,14,'#19ffa768')
+   }
+  }
   for(const [x,y,r] of courts){
    if(x+r<left||x-r>right||y+r*.62<top||y-r>bottom)continue;
    light(c,x,y,.81*r,'#ffac3125',.61);
@@ -353,5 +373,5 @@ export function makeSunroad({light,canvas,random,route}){
   }
   c.restore()
  }
- return {guide,clear,populate,distance,draw,tile,floor:floorEffects}
+ return {guide,westPath,home,clear,populate,distance,draw,tile,floor:floorEffects}
 }

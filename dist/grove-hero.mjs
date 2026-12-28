@@ -216,7 +216,7 @@ export function makeHero(crowned=false) {
   ctx.save();
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';
   if(royal){
-   diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,false);
+   if(!gear?.bare)diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,false);
    goldMotion(ctx,regalia.sword,t,false)
   }
   const w=right-left,h=bottom-top;
@@ -234,7 +234,7 @@ export function makeHero(crowned=false) {
    ctx.globalAlpha=previous;
   }
   if(royal){
-   diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,true);
+   if(!gear?.bare)diadem(ctx,regalia.base,regalia.axis,regalia.azimuth,t,true);
    goldMotion(ctx,regalia.sword,t,true)
   }
   ctx.restore();

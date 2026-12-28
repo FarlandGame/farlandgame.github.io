@@ -1,18 +1,20 @@
 // Violet III. All scenes share the intro's clock, sound preference and exit paths.
-import {makeHero} from './grove-hero.mjs?v=15.1';
+import {makeHero} from './grove-hero.mjs?v=42';
 import {icon} from './desktop-icons.mjs?v=16';
 import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {makeFire} from './quest-fire.mjs?v=19';
 import {makeRoad} from './quest-road.mjs?v=19';
 import {makeHorse} from './quest-horse.mjs?v=34';
-import {makeBank} from './quest-bank.mjs?v=18';
-import {makeShaft} from './quest-shaft.mjs?v=34';
-import {makeAvatar} from './quest-avatar.mjs?v=20';
+import {makeBank} from './quest-bank.mjs?v=42';
+import {makeShaft} from './quest-shaft.mjs?v=42';
+import {makeAvatar} from './quest-avatar.mjs?v=42';
 import {makeRelic,crown} from './quest-relic.mjs?v=34';
-import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
+import {drawTiger} from './grove-tiger.mjs?v=42';
+import {verdict,verdictEnd} from './quest-verdict.mjs?v=42';
+import {gate,prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=42';
 import {makeSpider,SPIDER_END} from './quest-spider.mjs?v=27';
 import {makeEnding,curtain,SHOCK_END,prepareShock} from './quest-effects.mjs?v=26';
-import {words} from './quest-lines.mjs?v=34';
+import {words} from './quest-lines.mjs?v=42';
 
 const {min,max,hypot,round,PI,exp,floor,sin,cos,atan2,abs}=Math;
 const clip=(x,a=0,b=1)=>min(b,max(a,x));
@@ -48,8 +50,16 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  let frame,horse,hero,bank,ending,position,avatar,relic,shaft,garden,road;
  let coronationComplete=false,line=0,progress=0,stride=0,speed=0,face=1,x=0,z=0,near=false;
  let shaftStart=0,yaw=0,pitch=0,avatarTurn=0,cap=0,cameFromRoad=false;
- const bearing=()=>atan2(4-x,24-z);
- const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas)};
+ // The route is fixed on leaving the computer. Neither ending turns into
+ // a second first-visit dialogue if the inventory is opened during the ride.
+ const royal=!!memory.crowned,castles=royal&&!!memory.safeOpened,angry=royal&&!castles;
+ const target=castles?gate:{x:4,z:24};
+ const bearing=()=>atan2(target.x-x,target.z-z);
+ const range=()=>hypot(target.x-x,target.z-z);
+ const flowers=()=>prepareMeadow(castles);
+ let tigerX=-1.08,tigerZ=4.12,pace=0;
+ if(angry)stage.classList.add('q-rebuke');
+ const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas,royal)};
  stage.insertBefore(sky,canvas);root.append(stage);
  function setSound(on){
    const a=b('sound');a.setAttribute('aria-label',a.title=on?L.quiet:L.sound);a.setAttribute('aria-pressed',String(on))
@@ -57,14 +67,15 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  function focus(){stage.focus({preventScroll:true})}
  function resetInput(){keys.clear();drag=look=null;stick.hidden=true}
  function label(){
-   const value=auto?L.stop:scene==='meadow'?(near?L.speak:L.seek):L[scene];
+   const value=auto?L.stop:scene==='meadow'?(castles?L.castles:near?L.speak:L.seek):L[scene];
+   if(castles&&scene==='meadow')tip.hidden=action.hidden=near;
    if(value&&caption.textContent!==value)caption.textContent=value;
    stage.dataset.auto=auto?'1':'0'
  }
  function say(){
-   const last=line===L.dialogue.length-1;
+   const last=!angry&&line===L.dialogue.length-1;
    $('.q-who').textContent='Farland_game';
-   const phrase=$('.q-line');phrase.textContent=L.dialogue[line];
+   const phrase=$('.q-line');phrase.textContent=angry?L.rebuke:L.dialogue[line];
    b('next').hidden=last;$('.q-choices').hidden=!last;
    if(last)focus();
    if(!reduced)phrase.animate?.([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:260});
@@ -75,7 +86,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    const field=FIELD.includes(name),windows=name==='bin'||name==='spider';
    cap=ROAD.includes(name)||name==='fire'?820000:field||name==='dissolve'||name==='shock'?510000:windows?1070000:600000;
    if((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4)cap=Math.round(cap*.73);
-   sky.hidden=!windows;tools.hidden=windows||['white','dissolve','shock'].includes(name);
+   sky.hidden=!windows;tools.hidden=windows||['white','dissolve','shock','verdict'].includes(name);
    controls.hidden=!PLAY.includes(name);
    tip.hidden=!['meadow','ride','escape'].includes(name);mark.hidden=true;
    sight.hidden=name!=='meadow';tip.textContent=name==='meadow'?L.look:L.move;
@@ -83,27 +94,33 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(!controls.hidden)label();
    if(ROAD.includes(name)&&!horse){
      frame=road||makeRoad(canvas,cabin);road=null;
-     horse=makeHorse(memory.crowned);hero=makeHero(memory.crowned);bank=makeBank(horse,hero)
+     horse=makeHorse(memory.crowned);hero=makeHero(memory.crowned);bank=makeBank(horse,hero,royal)
    }
    switch(name){
      case 'fire':road=makeRoad(canvas,cabin);frame=makeFire(canvas,cabin,road,memory.crowned);fx.play('fire');break;
      case 'escape':progress=-.69;face=1;speed=stride=0;break;
      case 'mount':progress=speed=stride=0;face=1;break;
      case 'saddle':fx.play('mount');break;
-     case 'ride':garden=prepareMeadow();music.warm('meadow');break;
-     case 'dismount':speed=0;progress=1;garden??=prepareMeadow();music.warm('meadow');break;
+     case 'ride':garden=flowers();music.warm('meadow');break;
+     case 'dismount':speed=0;progress=1;garden??=flowers();music.warm('meadow');break;
      case 'alight':fx.play('dismount');break;
      case 'toss':fx.play('throw');break;
      case 'depth':shaftStart=time;prepareShaft();frame=shaft;bank=horse=hero=shaft=null;fx.play('depth');break;
-     case 'leap':music.prime();fx.play('jump');break;
+     case 'leap':
+       if(royal){
+         shaftStart=time;prepareShaft();frame=shaft;bank=horse=hero=shaft=null
+       }
+       music.prime();fx.play('jump');break;
      case 'meadow':
-       cameFromRoad=!!garden;frame=null;avatar=makeAvatar();
-       frame=makeMeadow(canvas,garden);garden=null;music.play('meadow');break;
+       cameFromRoad=!!garden;frame=null;avatar=castles?null:makeAvatar(angry);
+       frame=makeMeadow(canvas,garden||flowers());garden=null;music.play('meadow');break;
      case 'relic':relic=makeRelic();break;
      case 'talk':
        relic=null;say();
-       if(!reduced)prepareShock();
+       if(!reduced&&!angry)prepareShock();
        fx.warm('shock');break;
+     case 'verdict':
+       music.play('');fx.play('shock');ending=verdict(canvas,reduced);break;
      case 'shock':case 'dissolve':
        music.play('');ending=makeEnding(canvas,position,name==='dissolve',reduced);
        frame=avatar=null;fx.play(name);break;
@@ -120,6 +137,10 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(id==='home')return onThemes();
    if(id==='bin'&&scene==='bin')return enter('spider');
    if(scene==='talk'){
+     if(angry){
+       if(id==='next'||id==='action')enter('verdict');
+       return
+     }
      if(line<L.dialogue.length-1){if(id==='next'||id==='action'){line++;say()}}
      else if(id==='yes'||id==='no'){
        if(id==='no')memory.refuse(coronationComplete);
@@ -132,7 +153,9 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    else if(scene==='dismount')enter('alight');
    else if(scene==='stone')enter('toss');
    else if(scene==='jump')enter('leap');
-   else if(scene==='meadow'&&near)enter(memory.goldenKey?'relic':'talk');
+   else if(scene==='meadow'&&near){
+     if(!castles)enter(!royal&&memory.goldenKey?'relic':'talk')
+   }
    else if(['escape','ride','meadow'].includes(scene)){resetInput();focus();auto=id==='mark'||!auto;label()}
  }
  stage.addEventListener('click',e=>{
@@ -195,7 +218,18 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    shadow(c,u,v,k,31);c.save();c.translate(u,v+4*k);c.scale(1.3*k,1.3*k);
    hero(c,reduced?0:time,face*1.34,reduced?0:stride,reduced?0:abs(speed),1);c.restore()
  }
+ function tiger(c,u,v,k,run,dir){
+   c.save();c.translate(u,v);c.scale(k,k);
+   drawTiger(c,reduced?0:time,reduced?0:clip(run),dir);c.restore()
+ }
  function actor(c,u,v,k){
+   if(castles){
+     const foot=scene==='escape',jump=scene==='alight'?clip((age-2.16)/.72):0;
+     const trail=(foot?-104*face:-174)+jump*465;
+     const a=u+trail*k,b=v+(8-107*sin(jump*2.43))*k;
+     if(jump===0)shadow(c,a,b,k,63);
+     tiger(c,a,b,1.1*k,abs(speed)+jump*4,foot?face:1)
+   }
    if(scene==='escape')return walker(c,u,v,k);
    if(['dismount','alight','stone','toss'].includes(scene))return bank(c,u,v,k,time,scene,age,reduced);
    const m=scene==='mount'?0:scene==='saddle'?max(.001,clip(age/1.4)):1;
@@ -223,20 +257,26 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    let v=held('KeyW','ArrowUp')-held('KeyS','ArrowDown')+(drag?.dz||0);
    const duration=min(dt,.14),turn=held('ArrowRight')-held('ArrowLeft');
    yaw=wrap(yaw+turn*duration*2.15);
-   const length=hypot(4-x,24-z);
+   const length=range();
    if(auto){
-     yaw=wrap(yaw+wrap(bearing()-yaw)*(1-exp(-5*dt)));pitch*=exp(-5*dt);
+     yaw=wrap(yaw+wrap(bearing()-yaw)*(1-exp(-5*dt)));pitch+=((castles?.165*clip(1-(length-29)/42):0)-pitch)*(1-exp(-5*dt));
      u=0;v=abs(wrap(bearing()-yaw))<.32?1:0
    }
    const speed=auto?3.5:held('ShiftLeft','ShiftRight')?5.4:3.35;
    const step=speed*min(dt,.28)/max(1,hypot(u,v));
    const angle=auto?bearing():yaw;
    x=clip(x+(u*cos(angle)+v*sin(angle))*step,-18,18);
-   z=clip(z+(v*cos(angle)-u*sin(angle))*step,-14,34);
-   const d=hypot(4-x,24-z),a=bearing();
+   z=clip(z+(v*cos(angle)-u*sin(angle))*step,-14,castles?60:34);
+   const d=range(),a=bearing();
+   if(castles){
+     // Keep the companion in world space so looking around does not rotate it.
+     const follow=1-exp(-6*dt);
+     tigerX+=(x-1.08-tigerX)*follow;tigerZ+=(z+4.12-tigerZ)*follow;
+     pace+=(min(1,hypot(u,v))-pace)*follow
+   }
    if(d<2.5){x=4-2.5*sin(a);z=24-2.5*cos(a)}
    if(abs(d-length)>.005&&floor(time*2.45)!==floor((time-dt)*2.45))fx.play('step');
-   const close=d<3.86;
+   const close=d<(castles?29:3.86);
    if(near!==close){near=close;auto=false;label()}
  }
  function center(dt){
@@ -245,9 +285,17 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    x+=(4-2.6*sin(a)-x)*s;z+=(24-2.6*cos(a)-z)*s;
    avatarTurn+=wrap(a-avatarTurn)*s
  }
- function drawField(W,H,w){
+ function drawField(W,H,w,reach=0){
    const t=reduced?0:time;
-   position=frame(time,x,z,reduced,(c,u,v,r)=>avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),memory.goldenKey),yaw,pitch);
+   if(castles){
+     frame(time,x,z,reduced,(c,u,v,r)=>tiger(c,u,v,r/139,pace,cos(yaw)<0?-1:1),yaw,pitch,tigerX,tigerZ);
+     if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32);
+     return
+   }
+   position=frame(time,x,z,reduced,(c,u,v,r)=>{
+     if(reach){c.translate(u,v-r*.62);c.scale(1+reach*.64,1+reach*.64);c.translate(-u,-v+r*.62)}
+     avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),!royal&&memory.goldenKey,reach)
+   },yaw,pitch);
    const a=position;
    if(scene==='meadow'){
      mark.hidden=!near&&a.visible&&a.h<H*.21;
@@ -260,7 +308,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        if(mark.textContent!==text)mark.textContent=text
      }
      if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32)
-   }else if(memory.goldenKey){
+   }else if(!royal&&memory.goldenKey){
      const c=canvas.getContext('2d'),anchor={x:a.x,y:a.y-.915*a.h,width:.33*a.h};
      if(scene==='relic')relic(c,age,reduced,anchor);
      else crown(c,anchor.x,anchor.y,anchor.width,t,reduced)
@@ -274,6 +322,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(garden)garden.step();
    if(ROAD.includes(scene)){
      frame(time,progress,0,reduced,actor,waiting);
+     if(royal&&scene==='alight')curtain(canvas,'#03000a',(age-2.68)/.22);
      if(scene==='toss')curtain(canvas,'#03000a',(age-1.22)/.33);
      if((scene==='dismount'||scene==='alight')&&age>.28)prepareShaft();
      return
@@ -283,7 +332,9 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      case 'fire':frame(age,reduced,time);road.prepare();break;
      case 'depth':case 'jump':case 'leap':
        frame(time-shaftStart,scene==='leap'?clip(age/3.1):0,reduced);
+       if(royal&&scene==='leap')curtain(canvas,'#03000a',1-age/.21);
        if(scene==='depth')curtain(canvas,'#03000a',1-age/.46);break;
+     case 'verdict':ending(age,reach=>drawField(W,H,w,reach));break;
      case 'dissolve':case 'shock':ending(age);break;
      case 'bin':
        if(resize||dirty){
@@ -309,7 +360,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        if(age>=8.5)enter('escape');break;
      case 'escape':case 'ride':travel(dt);break;
      case 'saddle':if(age>=1.4)enter('ride');break;
-     case 'alight':if(age>=2.9)enter('stone');break;
+     case 'alight':if(age>=2.9)enter(royal?'leap':'stone');break;
      case 'toss':if(age>=1.55)enter('depth');break;
      case 'depth':if(age>=4)enter('jump');break;
      case 'leap':if(age>=3.1)enter('meadow');break;
@@ -320,6 +371,9 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
        if(age>=3.76&&age-dt<3.76)fx.play('key');
        if(age>=5.75){coronationComplete=true;enter('talk')}break;
      case 'talk':center(dt);break;
+     case 'verdict':
+       if(age>=verdictEnd){closed=true;return onThemes('flash')}
+       center(dt);break;
      case 'shock':if(age>=SHOCK_END)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;
      case 'spider':if(age>=SPIDER_END)enter('white');break;
@@ -331,7 +385,8 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  }
  setSound(sound);
  // The review link uses the actual dialogue, choice controls and sound settings.
- if(initial==='choice'){
+ if(initial==='choice'&&castles)enter('meadow');
+ else if(initial==='choice'){
    x=4;z=21.4;near=true;pitch=-.045;line=L.dialogue.length-1;
    enter('meadow');enter('talk');step(0,stage.clientWidth,stage.clientHeight)
  }else enter(initial);

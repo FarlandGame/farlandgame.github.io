@@ -138,13 +138,16 @@ export function makeSound(context) {
       hit(at, 560, 3900, .166, .34, -.22, .044, .85);
       hit(at + .066, 3300, 620, .22, .28, .18, .016, .74);
       hit(at + .114, 1320, 990, .29, .046, .1, .003);
-    } else if (name === 'gel' || name === 'burst') {
+    } else if (name === 'clash') {
+      // A short blade impact and the lower sound of the armour taking the blow.
+      hit(at, 1660, 3150, .082, .22, -.12, .004, 2.2);
+      hit(at + .008, 193, 68, .19, .16, .05, .009);
+      hit(at + .015, 2900, 1330, .28, .038, .25, .005);
+    } else if (name === 'burst') {
       hit(at, 275, 52, .23, .17, .18, .009);
       hit(at + .022, 220, 1740, .18, .24, -.1, .024, 1.2);
-      if (name === 'burst') {
-        for(let i=0;i<4;i++) hit(at+.044*i,289+i*114,578+i*228,.13,.055,i*.1-.18,.004);
-        glass(at+.17,987.77,.044,.16);
-      }
+      for(let i=0;i<4;i++) hit(at+.044*i,289+i*114,578+i*228,.13,.055,i*.1-.18,.004);
+      glass(at+.17,987.77,.044,.16);
     } else if (name === 'bump') {
       hit(at, 162, 62, .28, .11, -.16, .01);
       hit(at+.05, 96, 235, .16, .07, .16, .03);

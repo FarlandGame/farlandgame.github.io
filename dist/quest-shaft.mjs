@@ -455,8 +455,8 @@ function sunrise(c,m,p){
  }
  c.restore()
 }
-export function makeShaft(canvas){
- const c=canvas.getContext('2d'),tex=texture(),model=chips(),branches=roots()
+export function makeShaft(canvas,direct=false){
+ const c=canvas.getContext('2d'),tex=texture(),model=direct?null:chips(),branches=roots()
  let bg,frame,rest=false
  return function draw(t,jump=0,reduced=false){
   const w=canvas.width,h=canvas.height
@@ -478,7 +478,7 @@ export function makeShaft(canvas){
   rest=paused
   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(bg.canvas,0,0,w,h)
   particles(c,m,tm,p)
-  if(jump===0)throwStone(c,m,model,t,reduced)
+  if(!direct&&jump===0)throwStone(c,m,model,t,reduced)
   sunrise(c,m,p)
   const white=ease(reduced ? .15:.8,1,jump)
   if(white){c.globalAlpha=white;fill(c,'#fff',0,0,w,h)}

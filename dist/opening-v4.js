@@ -835,7 +835,7 @@ function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!fini
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',skipStage);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
-const inGrove=['grove','pond','stone','maze','desktop','flower','bloom','keyfilm','breach','fire','escape','ride','pit','meadow','choice','flash','anime'].includes(introRoute);
+const inGrove=['grove','pond','stone','crown','crossing','bridge','hunt','castle','verdict','ruin','maze','desktop','flower','bloom','keyfilm','breach','fire','escape','ride','pit','meadow','choice','flash','anime'].includes(introRoute);
 const themesOnly=introRoute==='themes'||inGrove;
 if(introRoute==='weapon'||introRoute==='language'){
  started=true;startGate();

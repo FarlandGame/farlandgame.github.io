@@ -91,3 +91,15 @@
 .crossing[data-stage="meadow"] .q-tip{max-width:min(95vw,48em);text-wrap:balance}
 .crossing .q-controls{touch-action:none}
 .crossing .q-dialog .q-line{line-height:1.65}
+.crossing.q-rebuke[data-stage="talk"] .q-dialog{
+  --gilt:#ffbe83;
+  background:linear-gradient(transparent,#1e0c1cdc 24%,#0c0615f5 73%,#07030b)
+}
+.crossing.q-rebuke .q-who::after,.crossing.q-rebuke .q-who::before{
+  background:linear-gradient(to right,transparent,var(--gilt))
+}
+.crossing.q-rebuke .q-line{max-width:32em}
+@media(max-height:420px){
+  .crossing.q-rebuke .q-dialog{font-size:14px;padding-top:18px}
+  .crossing.q-rebuke .q-line{margin:.14em auto .38em;max-width:90vw}
+}

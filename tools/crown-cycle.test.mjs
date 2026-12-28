@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {beginVisit,resetCycle,violetOffer} from '../dist/grove-cycle.mjs';
+import {beginVisit,resetCycle,violetOffer,ruinChance} from '../dist/grove-cycle.mjs';
 import {words} from '../dist/quest-lines.mjs';
 
 test('Nothing is inherited by walking away, even with all three keys',()=>{
@@ -22,7 +22,7 @@ for(const mask of Array.from({length:16},(_,i)=>i))test('Check gold, coronation,
  assert.equal(beginVisit().crowned,false);
  const second=beginVisit(true);
  assert.equal(second.crowned,unlocked);
- assert.equal(second.violetKey,first.violetKey);
+ assert.equal(second.violetKey,!unlocked&&first.violetKey);
  assert.equal(second.greenKey,first.greenKey);
  assert(!second.goldenKey);
  assert.equal(second.path,'');assert.equal(second.note,null);
@@ -45,8 +45,8 @@ test('Can seek the missing key in a second ordinary playthrough',()=>{
 test('A direct key film ends in a playable crown preview without unlocking the normal gate',()=>{
  resetCycle();
  const preview=beginVisit(true,true);
- assert(preview.crowned&&preview.violetKey);
- assert(!preview.goldenKey&&!preview.greenKey);
+ assert(preview.crowned&&!preview.violetKey);
+ assert(!preview.goldenKey&&preview.greenKey);
  preview.goldenKey=preview.greenKey=true;
  preview.refuse(true);
  assert.equal(violetOffer(),null);
@@ -59,7 +59,7 @@ test('A preview cannot read or overwrite a real inventory or coronation',()=>{
  visit.goldenKey=visit.greenKey=true;
  visit.refuse(true);
  const preview=beginVisit(true,true);
- assert(preview.crowned&&preview.violetKey&&!preview.greenKey);
+ assert(preview.crowned&&!preview.violetKey&&preview.greenKey);
  preview.refuse(false);
  assert.deepEqual(violetOffer(),{coronation:true,violetKey:false,available:false});
  const next=beginVisit(true);
@@ -110,3 +110,52 @@ test('All violet return lengths keep the fault, recovery, keypress and final cut
   assert.equal(reel.at(reel.seconds).stage,5)
  }
 });
+
+test('The curse is rolled only after two full defeats and is capped',()=>{
+ assert.deepEqual(Array.from({length:16},(_,i)=>ruinChance(i)),[0,0,0,.09,.18,.27,.36,.45,.54,.63,.72,.81,.9,.99,1,1])
+});
+test('Opening the safe does not leak into a new visit or create a key',()=>{
+ resetCycle();
+ const first=beginVisit();first.goldenKey=first.violetKey=true;first.refuse(true);
+ const next=beginVisit(true);assert(next.crowned&&!next.greenKey&&!next.safeOpened);
+ next.safeOpened=true;assert.equal(beginVisit(true).safeOpened,false);
+ resetCycle();assert.equal(violetOffer(),null);
+});
+
+import {makeBridge} from '../dist/grove-bridge.mjs';
+import {makeHunt} from '../dist/grove-hunt.mjs';
+
+for(const fps of [12,30,60,144]){
+ function cross(bridge,dx){
+  for(let i=0;i<12*fps;i++){
+   const correct=Math.abs(bridge.balance)>.22?-Math.sign(bridge.balance):0;
+   bridge.step(1/fps,dx,correct)
+  }
+ }
+ test('Cross both ways without a key, then open a separate locked vault at '+fps+'fps',()=>{
+  const trial=makeBridge({hasKey:false});
+  cross(trial,-1);
+  assert.equal(trial.progress,1);
+  trial.interact();trial.step(5);
+  assert.equal(trial.result,'');
+  cross(trial,1);
+  trial.interact();assert.equal(trial.result,'back');
+  const unlocked=makeBridge({hasKey:true});
+  cross(unlocked,-1);unlocked.interact();unlocked.step(4);
+  assert.equal(unlocked.result,'opened')
+ });
+ test('Uncorrected wind defeats the traveller at '+fps+'fps',()=>{
+  const trial=makeBridge({hasKey:true});
+  for(let i=0;i<12*fps;i++)trial.step(1/fps,-1,0);
+  assert.equal(trial.result,'fall')
+ });
+ test('Hunt requires fighting, and a new run restores nine hearts at '+fps+'fps',()=>{
+  for(const attack of [false,true]){
+   const trial=makeHunt({});
+   assert.equal(trial.hp,9);
+   for(let i=0;i<36*fps;i++)trial.step(1/fps,1,0,attack);
+   assert.equal(trial.result,attack?'won':'dead');
+   assert.equal(trial.hp>0,attack)
+  }
+ })
+}

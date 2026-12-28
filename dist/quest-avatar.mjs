@@ -4,7 +4,7 @@
 const head=[0,0,8,8,8],body=[16,16,8,12,4]
 const arms=[[40,16,4,12,4],[32,48,4,12,4]]
 const legs=[[0,16,4,12,4],[16,48,4,12,4]]
-function skin(){
+function skin(angry){
  const texels=new Uint8Array(64*64)
  function rect(x,y,w,h,ink){
   for(let i=y;i<y+h;i++)texels.fill(ink,64*i+x,64*i+x+w)
@@ -14,8 +14,15 @@ function skin(){
   rect(x+d+w,y,w,d,h===12&&w===4?2:1)
   rect(x,y+d,(w+d)*2,h,1)
  }
- rect(9,10,2,1,2);rect(13,10,2,1,2)
- rect(10,13,4,1,2);rect(11,14,2,1,2)
+ if(angry){
+  // Lower the inner corners of the eyes, turn down both ends of the mouth.
+  for(const x of [9,14])rect(x,10,1,1,2)
+  for(const x of [10,13]){rect(x,11,1,1,2);rect(x,14,1,1,2)}
+  rect(11,13,2,1,2)
+ }else{
+  rect(9,10,2,1,2);rect(13,10,2,1,2)
+  rect(10,13,4,1,2);rect(11,14,2,1,2)
+ }
  rect(21,22,2,9,2);rect(23,22,4,2,2);rect(23,25,4,2,2)
  const back=[0x7e,0xff,0xc3,0x98,0x9e,0xc7,0xff,0x7e]
  for(let j=0;j<back.length;j++)for(let i=0;i<8;i++){
@@ -23,12 +30,12 @@ function skin(){
  }
  return texels
 }
-const atlas=skin()
 const {sin,cos,abs,PI,min,max,floor,ceil}=Math
 const S=8,W=24*S,H=36*S,base=H-S,scale=33,tau=2*PI
 const tilt=.082,flat=Math.sqrt(1-tilt*tilt)
 
-export function makeAvatar(){
+export function makeAvatar(angry=false){
+ const atlas=skin(angry)
  const sprite=document.createElement('canvas');sprite.width=W;sprite.height=H
  const layer=sprite.getContext('2d'),image=layer.createImageData(W,H)
  const pixels=new Uint32Array(image.data.buffer),zbuf=new Float32Array(W*H)
@@ -104,7 +111,7 @@ export function makeAvatar(){
   plane(i+bx*t-(ax*w+cx*d)*.5,j+by*t-(ay*w+cy*d)*.5,k+bz*t-(az*w+cz*d)*.5,
    ax*w,ay*w,az*w,cx*d,cy*d,cz*d,tx+d+(top?0:w),ty,w,d,top?2.36:.75,0)
  }
- function bake(yaw,t,light,key){
+ function bake(yaw,t,light,key,reach){
   const sway=sin(t*.73)*.055,lift=sin(1.8*t)*.067
   const drift=.115+.046*sin(t*.71)
   zbuf.fill(-100)
@@ -112,10 +119,10 @@ export function makeAvatar(){
    const s=i*2-1
    block(legs[i],yaw+.1,s*2.03,12,-s*.095,0,s*.029,s*.018,s*.023,.32)
    block(arms[i],yaw+drift,s*6+sway,22+lift,0,2,s*(.092+.015*sin(t*1.52+s*.94)),
-    -.023+s*.069+.038*sin(t*1.03+s),0,.07)
+    -.023+s*.069+.038*sin(t*1.03+s)-(i?reach*1.71:0),0,.07)
   }
   block(body,yaw+drift,sway,24+lift,0,0,0,0,0,.54)
-  block(head,yaw,sway,24+lift,0,8,.014*sin(t*1.06),-.012+.025*sin(t*.86),(key?.038:.088)*sin(t*.81)-.044,0)
+  block(head,yaw,sway,24+lift,0,8,.014*sin(t*1.06),-.012+.025*sin(t*.86)-(angry?.095:0),(key?.038:.088)*sin(t*.81)-.044,0)
   // Narrow, cool skylight at the outer edges, with contact shadows where
   // a nearer block overhangs its neighbour. Distant figures recede into ink.
   for(let k=0;k<pixels.length;k++){
@@ -133,13 +140,13 @@ export function makeAvatar(){
   }
   layer.putImageData(image,0,0)
  }
- let last=NaN,heading=0,amber,glow
- return function draw(c,x,y,h,t=0,angle=0,goldenKey=false){
+ let last=NaN,heading=0,amber,glow,lastReach
+ return function draw(c,x,y,h,t=0,angle=0,goldenKey=false,reach=0){
   if(h<1)return
   const brightness=min(1,max(0,(h/c.canvas.height-.075)*5.3))
   const instant=floor(t*24)/24,headingNow=Math.round((angle%tau)*256)/256
-  if(last!==instant||heading!==headingNow||amber!==goldenKey||glow!==brightness){
-   bake(headingNow,instant,brightness,goldenKey)
+  if(last!==instant||heading!==headingNow||amber!==goldenKey||glow!==brightness||reach!==lastReach){
+   bake(headingNow,instant,brightness,goldenKey,reach);lastReach=reach
    last=instant;heading=headingNow;amber=goldenKey;glow=brightness
   }
   c.save();c.translate(x,y);c.scale(h/scale,h/scale)

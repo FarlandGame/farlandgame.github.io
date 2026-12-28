@@ -478,7 +478,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
 
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=40').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=42').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -496,10 +496,11 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
   retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro',shortcut==='keyfilm'?'keyfilm':'grove');location.replace(url.href)},opts);screen.append(retry)
  }
+ const crownedPreview=['crown','crossing','bridge','hunt','castle','verdict','ruin'].includes(shortcut);
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=36').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=42').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
@@ -507,7 +508,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
    // Both routes mount the same world. Only the shortcut borrows the crown.
    const previewCrown=shortcut==='keyfilm'&&!transmission;
    if(previewCrown)startKeyFilm(module);
-   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown)
+   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview)
   }).catch(unavailable)
  }
  function updateWorld(dt){
@@ -519,7 +520,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||age>=finaleAPI.LOADING)){
    clearTransmission();
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:crownedPreview||pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -1092,7 +1093,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
  if(shortcut){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','stone','keyfilm'].includes(shortcut));draw();
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','stone','keyfilm','crown','crossing','bridge','hunt','ruin'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{
   restart();

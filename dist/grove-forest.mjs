@@ -299,7 +299,7 @@ export function makeForest(water,crowned=false){
  // The path to the observatory remains under cover of the existing forest.
  // The extra border keeps the west edge wooded even at maximum camera zoom.
  const extension=random(217);
- for(let j=0;j<33;j++)for(let i=-9;i<31;i++){
+ for(let j=0;j<33;j++)for(let i=crowned?-14:-9;i<31;i++){
   if(j<28&&i>=0&&i<26)continue;
   const x=i*151-1860+extension()*119,y=j*137-2810+extension()*115;
   if(extension()<.36)continue;
@@ -420,5 +420,5 @@ export function makeForest(water,crowned=false){
   if(!drawn)drawHero()
  }
  const guide=royal?.guide??original;
- return {depth,draw,obstacles,prepare,trail:guide.trail,nearest:guide.nearest,point:guide.point,maxX:royal?3540:1540}
+ return {depth,draw,obstacles,prepare,trail:guide.trail,nearest:guide.nearest,point:guide.point,westPath:royal?.westPath,home:royal?.home,minX:royal?-2570:-1900,maxX:royal?3540:1540}
 }

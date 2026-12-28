@@ -173,6 +173,109 @@ function citadel(){
  return c.canvas
 }
 
+// Three fixed landmarks. Bake the stonework once under the horseback ride.
+// Their different depths separate the fortresses as the player moves sideways.
+export const gate={x:-8,z:87}
+function highCourt(){
+ const c=layer(960,480),rand=random(458)
+ const wall=(x,y,w,h)=>{
+  const stone=c.createLinearGradient(x,y,x+w,y)
+  ;['#fff3cd','#eed6ba','#c9b2ad','#98889b'].forEach((col,i)=>stone.addColorStop(i/3,col))
+  box(c,stone,x,y,w,h)
+  for(let j=0;j<h;j+=5){
+   for(let k=rand()*10;k<w-2;k+=10+rand()*5)
+    box(c,rand()<.5?'#843a4822':'#fffce333',x+k,y+j,min(w-k,3+rand()*9),3)
+  }
+  box(c,'#67506a',x-5,y,w+10,5);box(c,'#ffe6b6',x-7,y-6,w+14,7)
+  for(let k=-4;k<w;k+=12)box(c,'#fff0cb',x+k,y-13,7,8)
+ }
+ const lancet=(x,y,w,h)=>{
+  poly(c,'#4c3a56',x-w,y+h,x-w,y+w,x,y-w,x+w,y+w,x+w,y+h)
+  box(c,'#fcbe71',x-w+1,y+w,w*.8,h-w)
+  box(c,'#ffedc1',x-w-2,y+h,2*w+4,2)
+ }
+ function spire(x,y,w,base){
+  const peak=y-w*1.8
+  wall(x-w*.5,y,w,base-y)
+  for(let row=y+12;row+21<base;row+=42){
+   for(let i=-1;i<=1;i++)lancet(x+i*w*.29,row,w*.063,16)
+   box(c,'#85637c88',x-w*.52,row+24,w*1.04,2)
+  }
+  const roof=w*.68
+  poly(c,'#522d4d',x-roof,y-8,x-w*.32,y-w*.58,x,peak,x+w*.32,y-w*.58,x+roof,y-8)
+  poly(c,'#cc584f',x-roof,y-8,x-w*.32,y-w*.58,x,peak,x+.12*w,y-8)
+  poly(c,'#ffbe76',x-roof,y-8,x-w*.32,y-w*.58,x,peak,x-w*.22,y-w*.58,x-w*.4,y-8)
+  poly(c,'#922e47',x+.12*w,y-8,x,peak,x+w*.21,y-w*.62,x+.46*w,y-8)
+  for(let i=1;i<5;i++)box(c,'#51153855',x-roof*.72*(1-i*.16),y-8-i*w*.24,roof*1.44*(1-i*.16),2)
+  box(c,'#56314c',x-1,peak-26,2,30);dot(c,'#fbd983',x,peak-26,3)
+  poly(c,'#19524e',x+1,peak-24,x+17,peak-22,x+37,peak-14,x+24,peak-14,x+32,peak-9,x+1,peak-13)
+ }
+ for(const [x,y,w] of [[262,306,29],[340,216,47],[643,251,57],[689,298,32],[533,165,45],[455,175,73],[394,230,41]])spire(x,y,w,453)
+ wall(328,279,300,169)
+ for(let i=0;i<12;i++)lancet(341+i*25,301,5,30)
+ spire(314,266,62,461);spire(616,288,64,457)
+ wall(196,367,562,99)
+ for(let i=0;i<23;i++)lancet(211+i*24,389,5,44)
+ wall(413,303,134,160)
+ for(const x of [224,736,403,557])spire(x,x===224||x===736?345:294,47,472)
+ // Recessed ogee arch, brass portcullis, emerald keystone.
+ for(let i=0;i<4;i++){
+  const r=49-i*4,y=367+i*5
+  poly(c,['#82667e','#fff0c9','#983e41','#2c233a'][i],480-r,467,480-r,y+42,480-r*.7,y+18,480,y,480+r*.7,y+18,480+r,y+42,480+r,467)
+ }
+ for(let k=-3;k<=3;k++)box(c,'#ba8767',479+k*9,391+6*abs(k),2,28-4*abs(k))
+ box(c,'#986566',444,415,72,3)
+ for(let k=0;k<3;k++)dot(c,['#73415a','#ebb86a','#15474d'][k],480,338,23-k*3)
+ for(let k=0;k<8;k++){
+  const a=k*PI*.25
+  dot(c,'#fed684',480+sin(a)*11,338+cos(a)*11,3)
+ }
+ poly(c,'#bcffca',480,328,487,338,480,348,473,338)
+ for(const x of [392,546]){
+  poly(c,'#245754',x,339,x+22,339,x+22,420,x+11,434,x,420)
+  poly(c,'#ffd379',x+11,352,x+18,366,x+11,380,x+4,366)
+ }
+ // Staggered cypresses soften the join into the sea of flowers.
+ for(let i=0;i<700;i++){
+  const side=i%2?1:-1,d=51+rand()*405,x=480+side*d,y=446+rand()*33
+  const r=4+rand()*16,w=r*(1.62+rand()*1.6)*min(1,(465-d)/86)
+  const tint=['#2c4651','#486052','#577445','#819355'][i%4]
+  dot(c,tint,x,y-r*.52,r*.8,r*.88)
+  for(let j=0;j<8;j++){
+   const size=r*(1-j*.094),v=y-w*j*.115
+   dot(c,tint,x,v,size,size*1.2)
+   dot(c,'#e6e99440',x-size*.7,v-size*.6,size*.27,size*.33)
+  }
+ }
+ return c.canvas
+}
+function courtView(tower,castle){
+ return function draw(c,w,h,y,f,x,z,sa,ca,t){
+  for(const [X,Z,span,sprite] of [[-49,125,37,castle],[38,117,42,castle],[gate.x,gate.z,36,tower]]){
+   const d=(X-x)*sa+(Z-z)*ca
+   if(d<2)continue
+   const scale=f/d,mid=w*.5+scale*((X-x)*ca-(Z-z)*sa),size=span*scale
+   if(mid+size*.5<0||mid-size*.5>w)continue
+   const height=size*sprite.height/sprite.width
+   const foot=y+scale*eye
+   c.save();c.globalAlpha=clipDepth(d)
+   if(X>0){c.translate(2*mid,0);c.scale(-1,1)}
+   c.drawImage(sprite,mid-size*.5,foot-height,size,height)
+   if(sprite===tower){
+    c.fillStyle='#3d3050'
+    for(let j=0;j<7;j++){
+     const dx=mid+size*(.26*sin(t*.155+j*.09)+.075*cos(j*3))
+     const dy=foot-height*(.79+.09*sin(t*.58+2*j)+j*.043)
+     const beat=.22+.36*sin(t*4.55+j*7),a=scale*(.21+.09*sin(3*j))
+     poly(c,'#403149',dx-a,dy-a*beat,dx,dy,dx+a,dy-a*beat,dx,dy+a*.26)
+    }
+   }
+   c.restore()
+  }
+ }
+}
+function clipDepth(d){return .98-.52*sat((d-29)/90)}
+
 // Tight RGBA blitter. Only one small patch of the finished flower field
 // is transferred to Canvas, instead of thousands of texture submissions.
 function sprites(c){
@@ -370,21 +473,21 @@ function queue(){
  }
  return {push,render,reset(){size=0;head.fill(-1)}}
 }
-function* bake(){
+function* bake(royal){
  const pan=yield* horizon()
- const castle=citadel()
+ const castle=citadel(),court=royal?courtView(highCourt(),castle):null
  const {flower,clump,groups}=yield* garden()
  const r=random(796)
  // Stable world coordinates for every root. There are no animated rows
  // following the camera as it turns past the starting point.
  const rows=[]
- for(let j=0;j<338;j++){
+ for(let j=0;j<(royal?433:338);j++){
   if(!(j%72))yield
   const z=-57+(j+r()*.65)*stride,left=-58-r()*tile
-  const path=z*.174+1.32*sin(z*.4),cells=[]
+  const path=royal?z*gate.x/gate.z+.61*sin(z*.43):z*.174+1.32*sin(z*.4),cells=[]
   for(let i=0;i<68;i++){
    const x=left+i*tile,u=abs(x-path),v=(x-4)**2+(z-24)**2
-   const free=max(1-smooth((u-.25)/.94),1-smooth((v-2.1)/4.3))
+   const free=max(1-smooth((u-.25)/.94),royal?0:1-smooth((v-2.1)/4.3))
    const size=1-free*(.32+r()*.22)
    cells.push({kind:floor(r()*36),x,size,jitter:(r()-.5)*stride})
   }
@@ -404,12 +507,12 @@ function* bake(){
   const a=tones[j],b=tones[j+1],p=(i/255-a[0])/(b[0]-a[0])
   field[i]=0xff000000|mix(a[1],b[1],p)|mix(a[2],b[2],p)<<8|mix(a[3],b[3],p)<<16
  }
- return {pan,castle,flower,clump,groups,rows,grass,pollen,field}
+ return {pan,castle,court,flower,clump,groups,rows,grass,pollen,field}
 }
 // Incremental baking can run under the ride, without any off-screen
 // animation loops or pending tasks after the user leaves the chapter.
-export function prepareMeadow(){
- const builder=bake()
+export function prepareMeadow(royal=false){
+ const builder=bake(royal)
  let cache
  function step(){
   if(!cache)cache=builder.next().value
@@ -419,9 +522,9 @@ export function prepareMeadow(){
 }
 export function makeMeadow(canvas,prepared=prepareMeadow()){
  const c=canvas.getContext('2d'),q=queue()
- const {pan,castle,flower,clump,groups,rows,grass,pollen,field}=prepared.finish()
+ const {pan,castle,court,flower,clump,groups,rows,grass,pollen,field}=prepared.finish()
  let cw=0,ch=0,stage,patch,pixels
- return function draw(t,x,z,reduced=false,figure,yaw=0,pitch=0){
+ return function draw(t,x,z,reduced=false,figure,yaw=0,pitch=0,actorX=4,actorZ=24){
   const w=canvas.width,h=canvas.height,motion=reduced?0:t
   const density=min(1,sqrt(227000/(w*h))),W=max(1,round(w*density)),H=max(1,round(h*density))
   const f=max(W*.39,min(H*.94,W*1.4)),ox=.5*W,oy=.48*H
@@ -445,13 +548,14 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
   // Project the towers from their single permanent location.
   const tx=-12.3-x,tz=172-z,depth=tx*sa+tz*ca,side=tx*ca-tz*sa
   function palace(){
+   if(court)return court(c,w,h,origin*h/H,f*w/(W*co),x,z,sa,ca,motion)
    if(depth<=1||abs(side)>ox*depth*co/f+25)return
    const width=39*f*w/(depth*co*W),cx=(ox+f*side/(depth*co))*w/W
    const y=origin*h/H
    c.globalAlpha=.9;c.drawImage(castle,cx-width*.5,y-width*.59,width,width*.61);c.globalAlpha=1
   }
   // Position is returned in canvas pixels for the label and dialogue.
-  const dx=4-x,dz=24-z,d=dx*sa+dz*ca,u=dx*ca-dz*sa
+  const dx=actorX-x,dz=actorZ-z,d=dx*sa+dz*ca,u=dx*ca-dz*sa
   const depthFit=max(d,f*1.87/(.58*H))
   const k=f/max(.1,d*co),base=max(.1,depthFit*co-eye*si),head=max(.1,depthFit*co+.37*si)
   const px=d<=.08?(u<0?-w:2*w):(ox+k*u)*w/W
@@ -488,7 +592,9 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
       const off=.13*sin(id*35+root*17)
       const dep=d+root*sa+off*ca,pos=u+root*ca-off*sa
       if(dep<.22||abs(pos)>dep*slope*co+.81)continue
-      const hh=height*size*min(1,.56+.36*dep),a=eye+heightShift,b=a-hh
+      // Stems along the guardian's stride part instead of masking its head.
+     const clearance=court?.33+.67*smooth(((cell.x+root-actorX)**2+(row.z-actorZ)**2-1.55)/4):1
+     const hh=height*size*clearance*min(1,.56+.36*dep),a=eye+heightShift,b=a-hh
       const p=f/max(.1,dep*co-b*si),top=origin+b*p/co
       if(top>=H)continue
       const m=f/max(.1,dep*co-a*si)
@@ -506,21 +612,26 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
   function haze(){
    const y=origin*h/H,l=f*.33*h/H
    if(y>h||y+l<0)return
-   const drift=c.createLinearGradient(0,y,0,y+l)
-   drift.addColorStop(0,'#ae7e8a65');drift.addColorStop(.22,'#d18cac44')
+   const start=court?y-.24*l:y
+   const drift=c.createLinearGradient(0,start,0,y+l)
+   if(court)drift.addColorStop(0,'#ae7e8a00')
+   drift.addColorStop(court?.19:0,'#ae7e8a65');drift.addColorStop(.22,'#d18cac44')
    drift.addColorStop(.57,'#cf95aa28');drift.addColorStop(1,'#ee9fb500')
-   box(c,drift,0,y,w,l)
+   box(c,drift,0,start,w,l+y-start)
   }
   let pending=!!figure&&mark.visible
+  if(court){show(0);palace();haze();pixels.fill(0,border*W)}
   function guest(){
-   show(0);palace();haze();pixels.fill(0,border*W);pending=false
+   if(court)show(border)
+   else{show(0);palace();haze()}
+   pixels.fill(0,border*W);pending=false
    dot(c,'#1208274c',px,feet,.159*ph,.027*ph)
    c.save();figure(c,px,feet,ph);c.restore()
   }
   if(pending&&d>limit)guest()
   q.render(pixels,W,H,d,pending?guest:null)
   if(pending)guest()
-  if(figure&&mark.visible)show(border)
+  if(court||figure&&mark.visible)show(border)
   else{show(0);palace();haze()}
   for(const [u,v,j,m] of pollen){
    const angle=(u-.5)*2*PI-yaw
