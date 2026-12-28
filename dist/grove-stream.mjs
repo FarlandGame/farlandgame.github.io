@@ -5,14 +5,14 @@ const clip=n=>min(1,max(0,n)),smooth=n=>{const v=clip(n);return v*v*(3-2*v)}
 const hex=(n,pad=4)=>n.toString(16).toUpperCase().padStart(pad,'0')
 const mix=n=>{const x=sin(n*152.419+4.13)*16354.2;return x-floor(x)}
 const scripts=[
- ['FARLAND_GAME','read   violet.key','match  crown / gold','open   glasswood.II','link   key :: crown','verify seal  [OK]'],
+ ['FARLAND_GAME','read   violet.key','match  crown / gold','open   forest.mesh','link   key :: crown','verify seal  [OK]'],
  ['MOONWATER','map    forest / 02','trace  lake [315,-416]','index  cabin / lights','load   north.gate','trace  beacon [03]'],
- ['GLASSWOOD','ERR    sector 04F1','retry  cabin.link','FAIL   route lost','ERR    00 00 00 00','WAIT   local echo'],
- ['ECHO','mount  echo / crown','trace  alternate.path','remap  04F1 -> 04F2','link   restored','check  gate    [OK]'],
+ ['WOODLAND','ERR    link timeout','retry  cabin.link','FAIL   route lost','ERR    00 00 00 00','WAIT   local echo'],
+ ['ECHO','mount  echo / crown','trace  alternate.path','remap  gate -> crown','link   restored','check  gate    [OK]'],
  ['FARLAND','spawn  wanderer [01]','spawn  wanderer [02]','spawn  wanderer [03]','equip  sunblade','crown  player'],
  ['GATE','seal   complete','open   door / north','load   forest.II','ready  archive','world  02  [READY]']
 ]
-const names=['VIOLET.KEY','GLASSWOOD','LINK ERROR','RELINK','BEACONS','WORLD.02']
+const names=['VIOLET.KEY','WOODLAND','LINK ERROR','RELINK','BEACONS','WORLD.02']
 // Custom display capitals on a 100-unit cap line. Only the six headings
 // use this cut. Build each word once, without waiting for a font download.
 const glyphs={
@@ -109,7 +109,7 @@ function code(c,bank,x,y,width,height,font,position,interrupt,reduced,elapsed){
   }
   text(c,row.id,x-width,top,interrupt?'#fc8074':'#967abe',max(9,round(font*.73)),'left')
   if(interrupt&&j%3===1){
-   text(c,'!!   '+['FRAME LOST','BLOCK 04F1','RETRY'][j%5%3],x-9,top,'#ff7e65',font,'right',room)
+   text(c,'!!   '+['FRAME LOST','NO SYNC','RETRY'][j%5%3],x-9,top,'#ff7e65',font,'right',room)
   }else{
    text(c,line,x-9,top,hot?pale:interrupt?'#ff7e61':row.code?'#88e6ed':j%2?'#c6a2ff':'#ab7aff',font,'right',room,mono,row.code)
   }
@@ -161,7 +161,7 @@ function alert(c,x,y,w,h,s,t,reduced){
  c.lineJoin='round';c.lineWidth=max(1,u*.095);c.strokeStyle='#ff8e60';c.stroke()
  rect(c,-u*.06,-.33*u,u*.12,u*.53,'#fff3cd');rect(c,-u*.06,.34*u,u*.12,u*.12,'#fff3cd')
  c.restore()
- text(c,'E : 04F1   /   LINK',x+w-s,y+h*.34,'#ffb495',s*.82)
+ text(c,'FAULT   /   LINK',x+w-s,y+h*.34,'#ffb495',s*.82)
  text(c,'SIGNAL LOST',x+w-s,y+h*.69,'#fff3e4',min(s*2.1,h*.30),'right',w-3*u-s*1.3,mono,true)
  c.restore()
 }

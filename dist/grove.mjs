@@ -27,8 +27,8 @@ globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
 export {violetOffer} from './grove-cycle.mjs';
 export {keyChoice,makeReturnFilm} from './grove-return.mjs?v=36';
 import {keyIcon} from './key-model.mjs?v=34';
-export function* prepare(desktop=false,useViolet=false){
- const memory=beginVisit(useViolet);
+export function* prepare(desktop=false,useViolet=false,previewCrown=false){
+ const memory=beginVisit(useViolet,previewCrown);
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
  if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};

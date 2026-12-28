@@ -402,15 +402,89 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  // Download the world only on a Violet playthrough. Generate its textures
  // during the black Loading sequence, keeping the music clock independent.
  let choice=null,transmission=null;
+ // The soundtrack runs on the same 16–30 second timeline as the key.
+ // Media playback preserves pitch as the tempo follows the length of the cut.
+ let keyScore=null;
+ function scoreKeyFilm(seconds){
+  const music=new Audio(),rate=22/seconds;
+  let disposed=false,blocked=false,prompt=null,request=0,nextCheck=.55;
+  music.preload='auto';music.volume=.56;music.preservesPitch=true;
+  music.defaultPlaybackRate=rate;music.playbackRate=rate;
+  function dismiss(){
+   if(blocked)last=0;
+   blocked=false;
+   prompt?.remove();prompt=null;
+  }
+  function askForSound(){
+   if(disposed||prompt||!sound)return;
+   blocked=age<.75;
+   prompt=document.createElement('button');
+   prompt.type='button';prompt.className='violet-play-score';
+   prompt.setAttribute('aria-label',retryTrack.textContent);
+   prompt.innerHTML='<svg width="96" height="96" viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="43" stroke="#d4a6ff" stroke-opacity=".44"/><circle cx="48" cy="48" r="37" fill="#120b25" fill-opacity=".94" stroke="#e1c9ff"/><path d="M34 35L54 48 34 61Z" fill="#f2e4ff"/><path d="M56 41q6 7 0 14M61 36q10 12 0 24" stroke="#ce9cff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+   prompt.classList.toggle('compact',!blocked);
+   prompt.onclick=()=>{audio.unlock();dismiss();resume(true);root.focus({preventScroll:true})};
+   screen.append(prompt);
+   if(blocked)prompt.focus({preventScroll:true});
+  }
+  function align(){
+   if(!music.readyState||disposed||blocked||document.hidden||!sound)return;
+   const at=age*rate,seekable=music.seekable;
+   // On servers without byte ranges an out-of-range seek can restart the
+   // track. Let the local media clock run until the position is available.
+   if(music.seeking||at>=21.9||abs(music.currentTime-at)<.32)return;
+   for(let i=0;i<seekable.length;i++){
+    if(at>=seekable.start(i)&&at<seekable.end(i)){music.currentTime=at;break}
+   }
+  }
+  function resume(gesture=false){
+   if(disposed||!sound||document.hidden||age>=seconds||blocked)return;
+   const ticket=++request;
+   music.playbackRate=rate;
+   align();
+   music.play().catch(err=>{
+    if(ticket!==request||disposed||!sound||document.hidden)return;
+    if(err.name==='NotAllowedError'&&!gesture)askForSound();
+   });
+  }
+  music.onplaying=()=>{if(!disposed){mute.dataset.music='playing';align()}};
+  music.onerror=()=>{dismiss();delete mute.dataset.music};
+  music.src='assets/violet/key-ascent39.mp3';
+  if(sound)resume();
+  return {
+   get waiting(){return blocked},
+   tick(){
+    if(blocked||!sound||music.paused||age<nextCheck)return;
+    nextCheck=age+.85;align()
+   },
+   sync(){
+    if(!sound||document.hidden){
+     if(!sound)dismiss();
+     request++;music.pause();delete mute.dataset.music
+    }else resume()
+   },
+   destroy(){
+    disposed=true;request++;dismiss();delete mute.dataset.music;
+    music.onplaying=music.onerror=null;music.pause();music.removeAttribute('src');music.load()
+   }
+  }
+ }
+ function startKeyFilm(module){
+  transmission=module.makeReturnFilm(screen,canvas,lang,reduced,modest,audio.cue);
+  age=0;last=0;
+  keyScore=scoreKeyFilm(transmission.seconds);
+  audio.cue('vortex')
+ }
+
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=36').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=39').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
  }
  function clearChoice(){choice?.remove();choice=null}
- function clearTransmission(){transmission?.destroy();transmission=null}
+ function clearTransmission(){keyScore?.destroy();keyScore=null;transmission?.destroy();transmission=null}
  function unloadWorld(){
   clearChoice();clearTransmission();
   attempt++;grove?.destroy();grove=null;worldJobs=null;worldReady=false;
@@ -420,7 +494,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   unloadWorld();setStage('hold');
   const retry=document.createElement('button');retry.type='button';retry.className='violet-continue grove-error';
   retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
-  retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro','grove');location.replace(url.href)},opts);screen.append(retry)
+  retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro',shortcut==='keyfilm'?'keyfilm':'grove');location.replace(url.href)},opts);screen.append(retry)
  }
  let pcPreview=false;
  function loadWorld(directPC=false){
@@ -430,20 +504,14 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
    if(!module){unavailable();return}
-   // Trailer only. A URL must never consume a key or start a crowned run.
-   if(shortcut==='keyfilm'){
-    transmission=module.makeReturnFilm(screen,canvas,lang,reduced,modest,audio.cue);
-    age=0;last=0;audio.cue('vortex');
-    return
-   }
-   worldJobs=module.prepare(pcPreview,!!transmission)
+   // Both routes mount the same world. Only the shortcut borrows the crown.
+   const previewCrown=shortcut==='keyfilm'&&!transmission;
+   if(previewCrown)startKeyFilm(module);
+   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown)
   }).catch(unavailable)
  }
  function updateWorld(dt){
-  if(phase==='loading'&&shortcut==='keyfilm'){
-   if(transmission?.done(age))onBack();
-   return
-  }
+  keyScore?.tick();
   if(phase==='loading'&&worldJobs&&!worldReady&&(!transmission||age>1.8)){
    const start=performance.now();
    do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<(transmission||modest?3:6))
@@ -984,7 +1052,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
     finale.progress(c,w,h,p,t,reduced,1,music);const value=String(Math.floor(p*100));if(progressStatus.getAttribute('aria-valuenow')!==value)progressStatus.setAttribute('aria-valuenow',value)}else artScene(reduced?0:t)}
   else if(phase==='contact')finale?.contact(c,w,h,Math.min(age,finaleAPI.CONTACT));
   else if(phase==='dust')finale?.dust(c,w,h,age);
-  else if(phase==='loading'&&transmission)transmission.draw(c,w,h,age);
+  else if(phase==='loading'&&transmission)transmission.draw(c,w,h,age,keyScore?.waiting);
   else if(phase==='loading')finale?.loading(c,w,h,age%finaleAPI.LOADING,reduced);
   else if(phase==='grove')grove?.draw(c,w,h);
   else if(phase==='hold')finale?.black(c,w,h);
@@ -994,28 +1062,28 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase!=='ready'||go.hidden||dead)return;
   const special=choice?.selected();clearChoice();
   if(special){
-   transmission=visitedWorld.makeReturnFilm(screen,canvas,lang,reduced,modest,audio.cue);
+   startKeyFilm(visitedWorld);
    stopTrack();tension?.stop();stills=null;clearBackdrop();photoFrame=-1;
    layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;
-   root.focus({preventScroll:true});audio.cue('vortex');last=0;
+   root.focus({preventScroll:true});last=0;
    loadWorld();draw();if(!raf&&!document.hidden)raf=requestAnimationFrame(loop);return
   }
   fetchWorld();preloadTrack();prepareHands();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
- function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(phase==='grove'?.56:.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
+ function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(phase==='grove'?.56:.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;if(!keyScore?.waiting)age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
  if(phase==='contact'){if(age>=finaleAPI.HIT&&!hitPlayed){hitPlayed=true;finalSound?.play('hit')}if(age>=finaleAPI.CONTACT){finale.contact(c,w,h,finaleAPI.CONTACT);finale.captureDust(canvas,w,h);setStage('dust');finalSound?.play('dust')}}
  else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();loadWorld();audio.cue('crystal')}
  if(phase==='loading'||phase==='grove'){
   try { updateWorld(dt);draw() } catch(err){console.error('Violet forest',err);unavailable()}
  }else draw();
  if(phase!=='hold'&&!dead&&!raf)raf=requestAnimationFrame(loop)}
- function restart(){unloadWorld();loadStills();finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
- function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust','grove'].includes(phase)))raf=requestAnimationFrame(loop)}
+ function restart(){if(shortcut==='keyfilm')shortcut=null;unloadWorld();loadStills();finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
+ function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();keyScore?.sync();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust','grove'].includes(phase)))raf=requestAnimationFrame(loop)}
  function destroy(){if(dead)return;dead=true;unloadWorld();stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
  back.addEventListener('click',onBack,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
   if(gain)gain.gain.setTargetAtTime(sound ? .74 : 0,musicContext.currentTime,.012);
   if(!sound)retryTrack.hidden=true;
   else{if(!transmission&&phase!=='grove')preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
-  grove?.setSound(sound);syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);finalSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}bufferStalled=false;preloadTrack();playTrack()},opts);
+  keyScore?.sync();grove?.setSound(sound);syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);finalSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}bufferStalled=false;preloadTrack();playTrack()},opts);
  track.addEventListener('error',()=>{if(track.error)mediaFailure(track.error)},opts);
  track.addEventListener('loadedmetadata',seekTrack,opts);
  track.addEventListener('ended',()=>{if(driver==='media'&&track.ended)finishArt()},opts);

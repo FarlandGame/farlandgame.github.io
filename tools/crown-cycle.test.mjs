@@ -42,6 +42,30 @@ test('Can seek the missing key in a second ordinary playthrough',()=>{
  assert(beginVisit(true).crowned);
  resetCycle()
 });
+test('A direct key film ends in a playable crown preview without unlocking the normal gate',()=>{
+ resetCycle();
+ const preview=beginVisit(true,true);
+ assert(preview.crowned&&preview.violetKey);
+ assert(!preview.goldenKey&&!preview.greenKey);
+ preview.goldenKey=preview.greenKey=true;
+ preview.refuse(true);
+ assert.equal(violetOffer(),null);
+ const next=beginVisit(true);
+ assert(!next.crowned&&!next.violetKey&&!next.greenKey&&!next.goldenKey)
+});
+test('A preview cannot read or overwrite a real inventory or coronation',()=>{
+ resetCycle();
+ const visit=beginVisit();
+ visit.goldenKey=visit.greenKey=true;
+ visit.refuse(true);
+ const preview=beginVisit(true,true);
+ assert(preview.crowned&&preview.violetKey&&!preview.greenKey);
+ preview.refuse(false);
+ assert.deepEqual(violetOffer(),{coronation:true,violetKey:false,available:false});
+ const next=beginVisit(true);
+ assert(!next.crowned&&!next.violetKey&&next.greenKey);
+ resetCycle()
+});
 test('Every locale presents one authored greeting and a final choice',()=>{
  for(const lang of ['fa','en','ja','ru','es','ko','zh']){
   const lines=words(lang).dialogue;

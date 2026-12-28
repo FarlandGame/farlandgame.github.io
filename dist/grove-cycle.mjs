@@ -6,14 +6,17 @@ export function violetOffer(){
  const {coronation,violetKey}=receipt;
  return {coronation,violetKey,available:coronation&&violetKey}
 }
-export function beginVisit(useViolet=false){
+export function beginVisit(useViolet=false,previewCrown=false){
  // The ordinary route stays playable, including after a declined offer.
  // An unlocked key opens a door, it isn't removed from the bag.
- const crowned=!!(useViolet&&violetOffer()?.available);
+ const crowned=previewCrown||!!(useViolet&&violetOffer()?.available);
  const memory={
   path:'',note:null,goldenKey:false,crowned,
-  violetKey:!!receipt?.violetKey,greenKey:!!receipt?.greenKey,
+  // The direct film link borrows a violet key just for its own forest.
+  violetKey:previewCrown||!!receipt?.violetKey,
+  greenKey:!previewCrown&&!!receipt?.greenKey,
   refuse(coronationComplete){
+   if(previewCrown)return;
    receipt={
     coronation:!!(receipt?.coronation||(memory.goldenKey&&coronationComplete)),
     violetKey:memory.violetKey,greenKey:memory.greenKey

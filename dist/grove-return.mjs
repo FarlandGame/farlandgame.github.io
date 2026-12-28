@@ -197,10 +197,10 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
  let frame=-1,prevW=0,prevH=0,next=0,tap=0
  let key,atlas,back
  screen.classList.add('violet-override')
- function draw(c,w,h,age){
+ function draw(c,w,h,age,poster=false){
   if(w<=0||h<=0)return
-  const t=age,tick=floor(t*(reduced?12:modest?24:30))
-  while(next<timeline.cues.length&&t>=timeline.cues[next][0])cue(timeline.cues[next++][1])
+  const t=poster?1.1+.141*(timeline.seconds-2.96):age,tick=poster?-2:floor(t*(reduced?12:modest?24:30))
+  while(!poster&&next<timeline.cues.length&&t>=timeline.cues[next][0])cue(timeline.cues[next++][1])
   if(tick===frame&&w===prevW&&h===prevH)return
   if(prevW!==w||prevH!==h)back=null
   frame=tick;prevW=w;prevH=h
@@ -217,14 +217,14 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
   if(t>.2&&!key)key=makeKeyScan(modest,reduced)
   if(t>.65&&!back)back=exposure(w,h,cx,cy,size,modest)
   if(t>1.3&&!atlas)atlas=makeAtlas(modest,reduced)
-  if(!reduced&&p<1&&p>0&&stage!==2&&t>tap){
+  if(!poster&&!reduced&&p<1&&p>0&&stage!==2&&t>tap){
    tap=t+.058+hash(tick+3)*.085+(section*20%4>3.35?.084:0)
    cue('type',tick%5)
   }
   c.save();c.direction='ltr';c.globalAlpha=1;c.fillStyle='#020105';c.fillRect(0,0,w,h)
   if(t<1.06&&still)curtain(c,still,w,h,t,reduced)
   else{
-   still=null
+   if(!poster)still=null
    const burst=ramp(.035,.86,end),alpha=ramp(1.055,1.56,t)*(1-ramp(.54,.882,end))
    const wipe=ramp(.278,.324,p)
    c.globalAlpha=alpha
@@ -255,9 +255,10 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
    }
   }
   c.restore()
+  if(poster&&still)still.getContext('2d').drawImage(canvas,0,0,still.width,still.height)
  }
  return {
-  draw,done:age=>age>=timeline.seconds,
+  seconds:timeline.seconds,draw,done:age=>age>=timeline.seconds,
   destroy(){still=key=atlas=back=null;screen.classList.remove('violet-override')}
  }
 }
