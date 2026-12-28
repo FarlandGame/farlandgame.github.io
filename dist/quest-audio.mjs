@@ -2,37 +2,44 @@
 // of windows needs just one Web Audio source, locked to the scene clock.
 const rate=24000, tau=Math.PI*2;
 const durations={
-  infect:5.48,tear:1.99,breach:2.18,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
+  breach:.75,strikes:1.12,peel:2.66,passage:5.84,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
   mount:1.44,hoof:.31,dismount:1.4,throw:.85,depth:3.9,jump:3.1,key:2,talk:.23,
   dissolve:3.05,shock:2.42,spider:15.66
 };
 const {sin,cos,sqrt,exp,round,min,max,pow}=Math;
+// Only the first impact needs to be ready at cold entry. Overlap the
+// tails, but keep every sound mark below in absolute film time.
+const shotClips=[['breach',0],['strikes',.63],['peel',1.16],['passage',3.62]];
 
 function* render(cue,variant){
   const length=round(rate*durations[cue]);
+  const offset=shotClips.find(([name])=>name===cue)?.[1]||0;
   const events=[],left=new Float32Array(length),right=new Float32Array(length);
   let seed=870307+74173*variant;
-  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const advance=s=>Math.imul(1664525,s)+1013904223>>>0;
+  const rand=()=>((seed=advance(seed))/4294967296);
   const spread=()=>rand()*1.8-.9;
 
   // Sweep a resonant noise band (q > 0) or a sinusoid (q = 0). Recompute
   // the filter coefficients every 32 samples while the pitch changes.
   function* grain(at,seconds,from,to,volume,pan,attack,decay,q=0){
-    const start=round(at*rate),n=min(length-start,round(seconds*rate));
+    const start=round((at-offset)*rate),n=min(length-start,round(seconds*rate));
     if(n<=0)return;
     const rise=max(1,round(attack*rate)),fall=max(1,n-rise);
     const slope=pow(to/from,1/n),loss=exp(-decay/fall);
     const L=volume*sqrt(.5-pan*.48),R=volume*sqrt(.5+pan*.48);
-    let phase=0,step=tau*from/rate,tail=1;
-    let a=0,b=0,k=0,u=0,v=0,y=0,z=0;
+    const state={phase:0,step:tau*from/rate,tail:1,a:0,b:0,k:0,u:0,v:0,y:0,z:0};
     function mix(first,last){
+      // Keep the hot filter state in locals, spilling only between slices.
+      let {phase,step,tail,a,b,k,u,v,y,z}=state,noise=seed;
       for(let i=first;i<last;i++){
         if(q){
           if((i&31)===0){
             const alpha=sin(step)/(2*q);
             a=alpha/(1+alpha);b=2*cos(step)/(1+alpha);k=1/sqrt(a);
           }
-          const x=rand()*2-1;
+          noise=advance(noise);
+          const x=noise/2147483648-1;
           const sample=a*(x-v)+b*y+(2*a-1)*z;
           v=u;u=x;z=y;y=sample;
         }else{
@@ -46,6 +53,8 @@ function* render(cue,variant){
         left[start+i]+=value*L;
         right[start+i]+=value*R;
       }
+      seed=noise;state.phase=phase;state.step=step;state.tail=tail;
+      state.a=a;state.b=b;state.k=k;state.u=u;state.v=v;state.y=y;state.z=z;
     }
     for(let first=0;first<n;first+=4096){
       if(first)yield;
@@ -162,70 +171,120 @@ function* render(cue,variant){
       }
       tone(.038,.46,293.66,293.63,.042,0,.03,2);
       break;
-    case 'infect': {
-      // Begins 1.6s into the peel. In the first half, movement behind
-      // the glass is more audible than the muffled alert windows.
-      hiss(.08,4.96,128,280,.092,.29,3.8,.22,2);
-      tone(.91,4.24,49,82,.088,-.21,3.12,.15);
-      tone(1.47,3.77,73,78,.065,.31,2.95,.15);
-      for(const [i,t] of [1.90,2.81,3.52,4.12,4.61,4.93,5.13].entries()){
-        const p=(i%2?-.67:.65)*(1-i*.116);
-        const f=584-i*18+(i%3)*15,g=.082+.006*i;
-        // The two-note alert sinks in pitch as its copies crowd the centre.
-        for(const [lag,w] of [[0,1],[.069,.34]]){
-          tone(t+lag,.139,f,f*.996,g*w,lag?-p:p,.008,.78);
-          tone(t+.102+lag,.18,f*.742,f*.72,g*w*.72,p,.007,.93);
-          tone(t+.1+lag,.216,f*.37,f*.31,g*w*.59,-p,.009,1.71);
+    case 'breach':
+    case 'strikes': {
+      // All marks share the clock of the animated glass. The dry transient
+      // follows each strike, while the enclosure resonates closer to centre.
+      if(!offset)hiss(0,.35,143,89,.092,.08,.03,.74,1.4);
+      const hits=offset
+        ? [[.68,.2,.91,142],[1.05,.46,1,184],[1.27,.69,1.13,127]]
+        : [[.30,-.24,1,165]];
+      for(const [t,p,g,body] of hits){
+        hiss(t-.043,.043,1150,5270,.089,-p,.039,.09,2.5);
+        hiss(t,.031,4690,1560,.95*g,p,.0006,5);
+        hiss(t+.002,.123,1510,218,.76*g,p*.65,.001,3.6);
+        tone(t+.002,.149,body*1.58,61,.62*g,p*.32,.002,3.6);
+        tone(t+.008,.31,body*.57,39,.41*g,0,.012,3);
+        hiss(t+.055,.31,823,124,.25*g,-p,.003,3.1);
+        glass(t+.004,1670+rand()*402,.105*g,p,.165);
+        for(let j=0;j<(offset?13:7);j++){
+          const u=rand(),at=t+.006+.187*u*u,v=.16*g*(1-u*.71);
+          const side=p*.65+spread()*.34;
+          hiss(at,.014+.022*rand(),2750+rand()*3650,820,v,side,.0006,2.9);
+          if(j%4===0)glass(at+.01,2220+1090*rand(),v*.34,side,.102);
         }
-        hiss(t,.078,1520,590,.047,p,.001,3);
-      }
-      for(let i=0;i<29;i++){
-        const d=rand(),t=.37+4.94*sqrt(d),p=spread();
-        hiss(t,.044+rand()*.05,590+rand()*769,272,.07,p,.003,2.4);
-        tone(t,.042,426+rand()*214,152,.052,p);
-      }
-      hiss(5.28,.162,164,470,.13,-.05,.14,.12);
-      break;
-    }
-    case 'tear': {
-      hiss(0,1.5,280,910,.17,.43,.33,0);
-      tone(.03,1.66,80,43,.17,.13,.28,1);
-      // Paper catches on the edge three times before the last seam gives.
-      for(const [t,d,strength] of [[.035,.34,.6],[.5,.51,.76],[1.13,.5,1]]){
-        hiss(t,d,650,170,.3*strength,.7-t,.033,.45);
-        for(let j=0;j<55;j++){
-          const u=rand(),pan=.83-(t+u*d);
-          const at=t+d*(.22*u+.78*u*u);
-          hiss(at,.014+rand()*.046,980+rand()*3100,435,.25*strength*rand(),pan,.001,3);
-          if(j%7===0)tone(at,.07,190+rand()*350,91,.1*strength,pan,.002,5);
-        }
-      }
-      hiss(1.54,.26,2750,89,.55,-.6);
-      tone(1.56,.26,173,38,.52,-.32);
-      // Dry, brittle friction just inside the first blackout, then silence.
-      for(let i=0;i<13;i++){
-        const u=i/12,at=1.75+.17*u*u;
-        hiss(at,.043,1440+rand()*1800,410,(1-u*.52)*.139,-.44+.66*u,.001,4);
-        tone(at,.036,685-301*u,182,.068,.25,.001,4);
       }
       break;
     }
-    case 'breach': {
-      // The object passes the torn edge at 7.32 and reaches the glass at 8.44.
-      hiss(.02,.96,148,1630,.24,-.21,.73,.18,1.22);
-      tone(.12,.96,41,137,.18,.1,.87,.3);
-      for(const t of [.18,.31,.69,.77,.82]){
-        glass(t,868+245*rand(),.042,-.17,.15);
-        hiss(t,.058,2650,601,.16,.1,.002,3.1);
+    case 'peel': {
+      // Adhesive tears progressively from the upper right toward the left.
+      // Individual fibres tighten into a continuous rasp as the sheet lifts.
+      for(const [t,d,g] of [[1.16,.38,.60],[1.62,.57,.78],[2.26,.94,1]]){
+        const p=.76-(t-1.16)*.85;
+        hiss(t,d,103,560,g*.32,p,d*.65,.25,1.45);
+        hiss(t+.037,d,1371,264,g*.19,p-.27,d*.48,.5);
+        const count=round(64*d);
+        for(let i=0;i<count;i++){
+          const u=(i+.7*rand())/count,at=t+d*(1.46*u-.46*u*u);
+          const pan=.75-(at-1.16)*.76;
+          hiss(at,.018+.026*rand(),914+3280*rand(),392,g*(.088+.135*rand()),pan,.001,3);
+          if(i%6===0)tone(at,.063,460+175*rand(),81,g*.116,pan,.001,4.4);
+        }
       }
-      impact(1.12,1.15);
-      tone(1.126,.74,89,30,.74,0,.003,3.2);
-      hiss(1.14,.82,1352,94,.56,.14,.005,2.65);
-      for(let i=0;i<31;i++){
-        const pan=spread(),d=rand(),t=1.124+d*d*.8;
-        hiss(t,.073,4300-1600*d,890,.2*(1-d*.68),pan,.001,3.7);
-        glass(t+.013,1140+1730*rand(),.052*(1-d*.5),pan,.24);
+      // Two failed alerts, then a shorter train of digitally repeated errors.
+      for(const [j,t] of [1.68,2.15,2.56,2.84,3.01,3.13,3.20].entries()){
+        const p=(j%2?.55:-.47)*(1-j*.1),d=min(.179,3.33-t);
+        tone(t,d,683,671,.114,p,.002,.88);
+        tone(t+.053,d*.65,456,450,.107,p,.002,.92);
+        hiss(t,.038,1950,521,.099,p,.001,3);
       }
+      hiss(3.10,.22,335,2740,.286,-.48,.161,.27);
+      hiss(3.23,.21,1440,95,.52,-.61,.001,3.2);
+      tone(3.255,.41,157,35,.37,-.17,.002,2.48);
+      tone(3.32,.183,563,61,.136,.29,.003,2.68);
+      break;
+    }
+    case 'passage': {
+      // A narrow mechanical space. Reflections outlast the first contacts;
+      // the balance tilts from the wall slap to dry metal near the listener.
+      for(const p of [-.76,.76]){
+        hiss(3.62,4.51,131,83,.067,p,.58,.28,2.6);
+        tone(3.69,4.41,53+p,54+p,.043,p,.48,.29);
+      }
+      hiss(3.92,.41,312,879,.108,.19,.23,.15,1.34);
+      metal(3.95,.13,.37);
+      const contacts=[
+        [4.38,.13,.59],[4.79,.095,.46],[5.08,.023,.37],[5.26,-.048,.31],
+        [5.96,-.18,.49],[6.57,-.04,.61],[7.13,.08,.76],
+        [7.54,.041,.52],[7.87,.01,.35]
+      ];
+      for(const [t,p,g] of contacts){
+        const far=max(0,(7.94-t)/3.7),v=g*(1-.41*far);
+        tone(t,.161,186,77,v*.48,p,.001,3.65);
+        hiss(t,.083,1281+2342*(1-far),247,v*.66,p,.001,3.4);
+        tone(t,.233,439+rand()*12,431,v*.26,p,.001,4);
+        tone(t+.006,.135,1326,1310,v*.133,p,.001,3.8);
+        // Loosely coupled parts answer the shell after it hits the floor.
+        hiss(t+.025,.036,3934,1300,v*.23,p,.001,3.1);
+        tone(t+.029,.129,1937,1914,v*.092,p,.001,3.36);
+        for(const [delay,side] of [[.065,-.66],[.147,.57]]){
+          const a=t+delay*(.8+.33*far),amp=g*(.268*far+.07);
+          hiss(a,.228,760,230,amp,side,.008,3.3);
+          tone(a,.32,413,410,amp*.31,side,.004,3.58);
+        }
+      }
+      // Ribbed casing on wet tiles. Increase proximity then space out the
+      // taps as it settles. Panning follows the shallow S-shaped trajectory.
+      hiss(5.218,2.67,151,268,.198,-.09,1.73,.38,1.6);
+      hiss(5.424,2.33,410,826,.13,.04,1.61,.53);
+      for(let j=0;j<59;j++){
+        const u=j/59,at=5.26+2.54*(1-Math.sqrt(1-u));
+        const p=-.185*cos((at-5.85)*2.25)*min(1,(7.85-at)*.83);
+        const g=(.35+.67*u)*(.65+.35*rand())*min(1,(7.79-at)*2.37);
+        tone(at,.071,124+26*rand(),68,g*.168,p,.001,2.91);
+        hiss(at,.047,472+365*rand(),135,g*.26,p,.001,2.15);
+        if(j%4===1)hiss(at+.013,.035,2418,1403,.12*g,p,.0009,3.3);
+      }
+      hiss(7.721,.191,526,140,.154,-.028,.057,1.49);
+      tone(8.11,.089,1130,1008,.095,.04,.003,2.35);
+      hiss(8.113,.038,2041,1126,.109,0,.001,4.5);
+      hiss(8.341,.091,315,1661,.16,0,.068,.52);
+      tone(8.36,.069,97,132,.15,0,.051,.67);
+
+      // Front glass fails at 8.44. A short broad transient with a low
+      // pressure tail opens out into fragments and the closing CRT line.
+      impact(8.44,1.24);
+      tone(8.445,.69,92,33,.78,0,.005,3.2);
+      hiss(8.44,.066,4565,1147,.87,.06,.001,4);
+      hiss(8.45,.78,1432,95,.68,.12,.005,2.45);
+      for(let i=0;i<44;i++){
+        const p=spread(),d=rand(),t=8.445+d*d*.73;
+        hiss(t,.055,4282+1386*rand(),730,.246*(1-d*.69),p,.001,3.24);
+        glass(t+.003,1190+1930*rand(),.079*(1-d*.73),p,.198);
+      }
+      tone(9.047,.299,1298,356,.064,.01,.089,.96);
+      hiss(9.16,.135,3542,442,.138,0,.002,3.77);
+      tone(9.33,.077,332,61,.17,.016,.001,3.6);
       break;
     }
     case 'cipher': {
@@ -630,12 +689,14 @@ function* render(cue,variant){
       const b=right[i]+(i>=1321?left[i-1321]*.28:0);
       dcL+=.006*(a-dcL);dcR+=.006*(b-dcR);
       const l=a-dcL,r=b-dcR;
-      const gain=.255*min(1,(length-i)/430);
+      const gain=ceiling*min(1,(length-i)/430);
       left[i]=gain*l/sqrt(1+l*l);
       right[i]=gain*r/sqrt(1+r*r);
     }
     lowL=dcL;lowR=dcR;
   }
+  // Keep headroom for the simultaneous last impact and first tear.
+  const ceiling=(cue==='breach'||cue==='strikes') ? .212 : .255;
   for(let i=0;i<length;i+=4096){
     yield;
     limit(i,min(i+4096,length));
@@ -650,7 +711,7 @@ export function makeAudio(context,enabled,reduced){
   // The desktop is usually visible well before the first cue. Prepare PCM in
   // small slices, without opening the audio device or blocking the first frame.
   const jobs=new Map(),ready=new Map();
-  const queue=['breach','infect','tear','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider'];
+  const queue=[...shotClips.map(([name])=>name),'keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider'];
   function prepare(name,variant=0,deadline=Infinity){
     const id=name+variant;
     if(ready.has(id)||bank.has(id))return;
@@ -689,10 +750,29 @@ export function makeAudio(context,enabled,reduced){
     });
   }
   warm();
-  function play(name){
+  function play(name,age=0){
     if(dead||!enabled||globalThis.document?.hidden||!Object.hasOwn(durations,name))return;
+    if(name==='breach'&&last.has('passage'))return;
     const ac=context?.();
     if(!ac?.createBufferSource||!ac.createBuffer||!ac.createGain||ac.state==='closed')return;
+    if(name!=='breach')return playClip(ac,name,0);
+    // The direct scene shortcut can start while Web Audio is locked or
+    // before the desktop's idle pass. Never block the picture waiting for
+    // all 9.5 seconds. Use a small time slice, prioritising the first impact.
+    const deadline=performance.now()+(age<.7?5:3);
+    for(const [clip,start] of shotClips){
+      if(last.has(clip)||age>=start+durations[clip])continue;
+      const id=clip+'0';
+      if(!ready.has(id)&&!bank.has(id)){
+        prepare(clip,0,deadline);
+        if(!ready.has(id))return;
+      }
+      if(ac.state==='suspended'||ac.state==='interrupted')continue;
+      if(age+.12<start)return;
+      playClip(ac,clip,age-start);
+    }
+  }
+  function playClip(ac,name,offset){
     const elapsed=ac.currentTime-(last.get(name)??-Infinity);
     if(elapsed<(name==='hoof' ? .09 : name==='board'||name==='step' ? .134 : Math.min(.5,durations[name]*.72)))return;
     const variant=Object.hasOwn(variations,name)?variations[name]++%4:0;
@@ -708,13 +788,15 @@ export function makeAudio(context,enabled,reduced){
     }
     const src=ac.createBufferSource(),vol=ac.createGain();
     src.buffer=buffer;
-    vol.gain.value=reduced ? .58 : 1;
+    const level=reduced ? .58 : 1;
+    vol.gain.value=offset>0?0:level;
+    if(offset>0)vol.gain.setTargetAtTime(level,ac.currentTime+.006,.001);
     src.connect(vol);vol.connect(ac.destination);
     const voice={name,src,vol,ac};
     live.add(voice);
     src.onended=()=>{live.delete(voice);src.disconnect();vol.disconnect()};
     last.set(name,ac.currentTime);
-    src.start(ac.currentTime+.006);
+    src.start(ac.currentTime+.006+max(0,-offset),max(0,offset));
   }
   function setSound(on){
     enabled=on;warm();
@@ -723,6 +805,7 @@ export function makeAudio(context,enabled,reduced){
     }
   }
   function stop(name){
+    if(name==='breach')for(const [clip] of shotClips)if(clip!==name)stop(clip);
     for(const voice of live){
       if(voice.name!==name)continue;
       const {src,vol,ac}=voice;

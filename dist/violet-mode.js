@@ -175,6 +175,59 @@ function audioEngine(enabled){
  function noise(at,f,dur,amp){const o=ac.createBufferSource(),filter=ac.createBiquadFilter(),g=ac.createGain();o.buffer=buffer;filter.type='bandpass';filter.frequency.value=f;filter.Q.value=2.7;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(amp,at+.005);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(filter);filter.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.01)}
  function cue(type,i=0){if(!enabled||dead||document.hidden)return;unlock();if(!ac||ac.state!=='running')return;const at=ac.currentTime+.015;try{
   if(type==='type'){noise(at,950+164*i,.026,.039);tone(at,185+i*19,71,.023,.031,'triangle')}
+  else if(type==='scan'||type==='bolt'||type==='fault'||type==='recover'||type==='gate'||type==='press'){
+   // A moving band of air under the short contacts. Everything follows the
+   // Web Audio clock, including the final cut, even if a frame drops.
+   function sweep(delay,from,to,length,peak,level){
+    const t=at+delay,o=ac.createBufferSource(),band=ac.createBiquadFilter(),g=ac.createGain();
+    o.buffer=buffer;o.loop=true;band.type='bandpass';band.Q.value=1.12;
+    band.frequency.setValueAtTime(from,t);band.frequency.exponentialRampToValueAtTime(to,t+length);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(level,t+peak);
+    g.gain.exponentialRampToValueAtTime(.0001,t+length);
+    o.connect(band);band.connect(g);g.connect(master);o.start(t);o.stop(t+length);
+   }
+   if(type==='scan'){
+    noise(at,1780,.058,.16);tone(at,384,108,.076,.072,'triangle');
+    sweep(.025,132,3140,.88,.598,.155);sweep(.214,4020,810,.84,.473,.074);
+    tone(at+.053,75,143,.94,.098);
+    for(const [j,t] of [.166,.326,.447,.53,.581].entries())tone(at+t,720+j*134,325+j*108,.052,.021,'triangle');
+    tone(at+.638,1126,1114,.455,.043);tone(at+.643,1722,1730,.312,.016);
+   }else if(type==='bolt'){
+    // Pins give way in sequence, then the heavy bolt strikes its stop.
+    noise(at,796,.147,.21);tone(at,258,74,.157,.119,'triangle');
+    sweep(.028,2150,362,.314,.149,.192);
+    for(const [j,t] of [.048,.139,.203,.243].entries()){
+     tone(at+t,767-j*49,205,.058,.052,'triangle');noise(at+t,2910-j*218,.052,.177);
+    }
+    noise(at+.302,1017,.172,.39);tone(at+.302,168,44,.394,.236);
+    tone(at+.308,533,501,.196,.052);noise(at+.35,2543,.062,.146);tone(at+.357,274,75,.093,.081,'triangle');
+   }else if(type==='fault'){
+    // The same packet sticks, breaks into shorter pieces, then cuts out.
+    tone(at,319,67,.271,.098,'triangle');noise(at,1810,.147,.166);
+    sweep(.127,154,1619,.641,.585,.236);
+    for(const [j,t] of [.083,.248,.383,.49,.576,.64,.687,.722].entries()){
+     const d=.092-.008*j;
+     tone(at+t,391+j*11,323,d,.041+.011*j,'triangle');noise(at+t,2450,d*.75,.07+.018*j);
+    }
+    tone(at+.746,227,48,.036,.221);noise(at+.746,990,.03,.32);
+   }else if(type==='recover'){
+    // Two streams converge into one stable carrier.
+    sweep(0,2600,616,.31,.12,.128);
+    tone(at,413,957,.179,.056);tone(at+.009,1542,918,.17,.027);
+    noise(at+.14,1592,.066,.145);tone(at+.142,942,941,.427,.056);
+    tone(at+.159,177,84,.368,.107);tone(at+.21,1891,1884,.283,.017);
+   }else if(type==='gate'){
+    noise(at,932,.12,.157);tone(at,198,64,.24,.124);
+    sweep(.028,336,1850,.48,.22,.088);
+    noise(at+.144,2162,.074,.094);tone(at+.155,611,595,.508,.036);tone(at+.157,91,78,.547,.068);
+   }else{
+    // ENTER bottoms out, rebounds and disappears beneath the portal.
+    noise(at,1463,.069,.296);tone(at,349,106,.077,.143,'triangle');tone(at+.013,125,53,.226,.153);
+    noise(at+.081,2529,.046,.172);tone(at+.085,490,226,.062,.066,'triangle');
+    sweep(.106,148,3040,.732,.572,.31);sweep(.331,1730,131,.527,.411,.38);
+    tone(at+.593,95,32,.264,.199);noise(at+.72,708,.128,.27);tone(at+.728,224,76,.123,.103);
+   }
+  }
   else if(type==='lock'){noise(at,2310,.071,.12);tone(at,i?360:240,i?120:80,.096,.11,'triangle')}
   else if(type==='execute'){noise(at,1100,.13,.23);tone(at,138,32,.6,.28);noise(at+.085,3620,.26,.125)}
   else if(type==='pulse'){tone(at,62,37,.24,.17);tone(at+.23,51,34,.19,.10)}
@@ -351,7 +404,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let choice=null,transmission=null;
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=34').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=35').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -372,7 +425,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=34').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=35').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;

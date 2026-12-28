@@ -7,7 +7,7 @@ import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=15.1';
 import {makeSound} from './grove-sound.mjs';
-import {makeNavigation} from './grove-path.mjs?v=18';
+import {makeNavigation} from './grove-path.mjs?v=35';
 import {makeMaze,mazeWords,mazeCamera,heart,threshold,west} from './grove-maze.mjs?v=34';
 const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,u)=>a+(b-a)*u;
@@ -126,7 +126,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=34').catch(err=>{
+  computerModule=import('./desktop.mjs?v=35').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -438,10 +438,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   display()
  }
  function drawPlayer(c,clock){
-  const d=inside||lost?-1:woods.depth(p.x,p.y),wet=d>=0,sink=wet?6+min(28,d*54):0;
+  const d=inside||lost?-1:woods.depth(p.x,p.y),wet=d>=0;
+  // The reflected, submerged and visible silhouettes all meet at y=0.
+  const deep=wet?ease((d-.54)/.46):0;
+  const sink=wet?6+min(28,d*54)+deep*(reduced?3:3+1.5*sin(clock*2.8)):0;
   c.save();c.translate(p.x,p.y);
   if(wet){
-   c.save();c.scale(1,-.59);c.globalAlpha=.27;
+   c.save();c.beginPath();c.rect(-110,0,220,115);c.clip();
+   c.scale(1,-.59);c.translate(0,sink);c.globalAlpha=.27;
    hero(c,clock,p.angle,p.stride,p.speed,wake,p);c.restore()
   }else{
    light(c,0,-2,lerp(98,55,wake),'#020316f5',.34);
@@ -452,7 +456,17 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   c.save();if(wet){c.beginPath();c.rect(-110,-161,220,162);c.clip()}
   c.translate(0,sink);hero(c,clock,p.angle,p.stride,p.speed,wake,p);c.restore();
   if(wet){
-   c.strokeStyle='#d6dcff99';c.lineWidth=1.1;c.beginPath();c.ellipse(0,-1,24+sin(clock*4),6,0,0,PI);c.stroke()
+   const swell=reduced?0:sin(clock*4);
+   c.lineWidth=1.1;c.beginPath();c.ellipse(0,-1,24+swell,6,0,0,PI);
+   c.strokeStyle='#d6dcff99';c.stroke();
+   if(deep>0){
+    c.save();c.globalAlpha=deep;c.lineWidth=1.4;
+    for(let i=0;i<2;i++){
+     c.strokeStyle=i?'#f8edc578':'#302641a1';
+     c.beginPath();c.ellipse(0,i,27+swell+i*4,6+i*2,0,.18,PI-.18);c.stroke()
+    }
+    c.restore()
+   }
   }
   if(!reduced){
    c.font='bold 9px monospace';c.fillStyle='#e7c3ff';

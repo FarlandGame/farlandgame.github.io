@@ -7,7 +7,7 @@ const bank={
   "درود بر تو ای ماجراجو.",
   "میبینم که به منطقه من اومدی و منو پیدا کردی. خوبه خوشحالم که اینجا میبینم.",
   "دوست دارم بدونم چه حسی داره وقتی داری با خالق این جهان صحبت میکنی.",
-  "خب بگو ببینم میخوای وارد سایت بشی یا فقط منو نگاه کنی؟"
+  "خب میخوای وارد سایت بشی یا فقط منو نگاه کنی"
 ]],
  en:[
  ['Mount the horse','Ride to the pit','Stop','Jump in','Find Farland_game','Speak to Farland_game','Continue','Yes','No','Knight','Drag or use WASD to move','Back to themes','Mute','Unmute','Recycle Bin'],
@@ -16,7 +16,7 @@ const bank={
   "Greetings, adventurer.",
   "I see you’ve made it to my domain and found me. Good. I’m glad to see you here.",
   "I’d love to know how it feels to be talking to the creator of this world.",
-  "So tell me, do you want to enter the site or just keep looking at me?"
+  "So, do you want to enter the site or just keep looking at me?"
 ]],
  ru:[
  ['Сесть на коня','Ехать к провалу','Стоп','Прыгнуть вниз','Найти Farland_game','Поговорить с Farland_game','Дальше','Да','Нет','Рыцарь','Веди пальцем или двигайся клавишами WASD','К выбору тем','Выключить звук','Включить звук','Корзина'],
@@ -25,7 +25,7 @@ const bank={
   "Приветствую тебя, искатель приключений.",
   "Вижу, ты добрался до моих владений и нашёл меня. Хорошо. Я рад видеть тебя здесь.",
   "Мне интересно, каково это — разговаривать с создателем этого мира.",
-  "Ну, скажи, ты хочешь войти на сайт или просто смотреть на меня?"
+  "Ну что, хочешь войти на сайт или просто смотреть на меня?"
 ]],
  es:[
  ['Montar a caballo','Cabalgar hasta la sima','Parar','Saltar al vacío','Busca a Farland_game','Hablar con Farland_game','Seguir','Sí','No','Caballero','Arrastra o usa WASD para moverte','Volver a los temas','Silenciar','Activar sonido','Papelera de reciclaje'],
@@ -34,7 +34,7 @@ const bank={
   "Saludos, aventurero.",
   "Veo que has llegado a mis dominios y me has encontrado. Bien. Me alegra verte aquí.",
   "Me gustaría saber qué se siente al hablar con el creador de este mundo.",
-  "Y bien, dime, ¿quieres entrar en el sitio o solo quedarte mirándome?"
+  "Y bien, ¿quieres entrar en el sitio o solo quedarte mirándome?"
 ]],
  ja:[
  ['馬に乗る','大穴まで進む','止まる','飛び込む','Farland_game を探す','Farland_game と話す','次へ','はい','いいえ','騎士','ドラッグまたは WASD で移動','テーマに戻る','消音','音を出す','ごみ箱'],
@@ -43,7 +43,7 @@ const bank={
   "やあ、冒険者よ。",
   "僕の領域まで来て、僕を見つけたんだね。よかった。ここで会えてうれしいよ。",
   "この世界を創った僕と話している今、君がどんな気持ちなのか知りたいな。",
-  "さて、教えてくれ。サイトに入るかい？ それとも、ただ僕を眺めていたいのかい？"
+  "さて、サイトに入るかい？ それとも、ただ僕を眺めていたいのかい？"
 ]],
  ko:[
  ['말 타기','구덩이까지 달리기','멈추기','뛰어들기','Farland_game 찾기','Farland_game과 대화하기','계속','예','아니요','기사','드래그하거나 WASD로 이동하세요','테마 선택으로','소리 끄기','소리 켜기','휴지통'],
@@ -52,7 +52,7 @@ const bank={
   "반가워, 모험가여.",
   "내 영역까지 와서 날 찾아냈구나. 좋아. 여기서 만나니 기뻐.",
   "이 세계를 만든 나와 이야기하는 기분이 어떤지 궁금해.",
-  "자, 말해 봐. 사이트에 들어갈래, 아니면 그냥 날 바라만 볼래?"
+  "자, 사이트에 들어갈래, 아니면 그냥 날 바라만 볼래?"
 ]],
  zh:[
  ['上马','骑到深坑边','停下','跳下去','寻找 Farland_game','与 Farland_game 交谈','继续','是','否','骑士','拖动或用 WASD 移动','返回主题选择','静音','开启声音','回收站'],
@@ -61,7 +61,7 @@ const bank={
   "你好，冒险者。",
   "看来你来到了我的领地，还找到了我。很好，很高兴在这里见到你。",
   "我很想知道，和这个世界的创造者交谈是什么感觉。",
-  "好了，告诉我，你想进入网站，还是只想看着我？"
+  "那么，你想进入网站，还是只想看着我？"
 ]],
 };
 export function words(lang){

@@ -47,7 +47,42 @@ test('Every locale presents one authored greeting and a final choice',()=>{
   const lines=words(lang).dialogue;
   assert.deepEqual(words(lang).dialogue,lines);
   assert.equal(lines.length,4);
-  assert.match(lines.at(-1),/[?؟？]$/u);
+  if(lang!=='fa')assert.match(lines.at(-1),/[?؟？]$/u);
  }
- assert.equal(words('fa').dialogue.join(' '),'درود بر تو ای ماجراجو. میبینم که به منطقه من اومدی و منو پیدا کردی. خوبه خوشحالم که اینجا میبینم. دوست دارم بدونم چه حسی داره وقتی داری با خالق این جهان صحبت میکنی. خب بگو ببینم میخوای وارد سایت بشی یا فقط منو نگاه کنی؟')
+ assert.equal(words('fa').dialogue.join(' '),'درود بر تو ای ماجراجو. میبینم که به منطقه من اومدی و منو پیدا کردی. خوبه خوشحالم که اینجا میبینم. دوست دارم بدونم چه حسی داره وقتی داری با خالق این جهان صحبت میکنی. خب میخوای وارد سایت بشی یا فقط منو نگاه کنی')
+});
+
+import {makeNavigation} from '../dist/grove-path.mjs';
+test('The moonlit center can be waded through or targeted from either bank',()=>{
+ const lake=[315,-416],nav=makeNavigation({
+  depth:(x,y)=>1-Math.hypot((x-315)/700,(y+416)/360),
+  obstacles:[{x:315,y:-950,r:25}]
+ });
+ for(let n=-360;n<=360;n+=4)assert.ok(nav.pass(315,-416+n,false));
+ for(const edge of [[315,-800],[315,0],[-410,-416],[1040,-416]]){
+  assert.deepEqual(nav.walk(...edge,...lake,false),[lake]);
+  assert.deepEqual(nav.walk(...lake,...edge,false),[edge])
+ }
+ assert.ok(!nav.pass(315,-950,false));
+ assert.ok(!nav.pass(440,-1900,false))
+});
+
+import {returnTimeline} from '../dist/grove-return.mjs';
+test('All violet return lengths keep the fault, recovery, keypress and final cut in sync',t=>{
+ for(let i=0;i<15;i++){
+  t.mock.method(Math,'random',()=>(i+.5)/15);
+  const reel=returnTimeline();
+  t.mock.restoreAll();
+  assert.equal(reel.seconds,16+i);
+  assert.deepEqual(reel.cues.map(([,name])=>name),['scan','bolt','fault','recover','gate','press']);
+  const stamps=reel.cues.map(([time])=>time);
+  assert.ok(stamps.every((time,index)=>time<reel.seconds&&time>(stamps[index-1]??0)));
+  const interrupted=reel.at((stamps[2]+stamps[3])/2);
+  assert.equal(interrupted.stage,2);assert.equal(interrupted.fault,1);
+  const restored=reel.at(stamps[4]);
+  assert.equal(restored.stage,4);assert.equal(restored.fault,0);
+  assert.ok(Math.abs(reel.at(stamps[5]).end)<1e-9);
+  assert.equal(reel.at(stamps[5]).progress,1);
+  assert.equal(reel.at(reel.seconds).stage,5)
+ }
 });

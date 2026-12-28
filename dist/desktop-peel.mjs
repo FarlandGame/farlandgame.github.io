@@ -1,4 +1,6 @@
 import {makeVirus} from './desktop-virus.mjs?v=20'
+import {makeHall} from './desktop-hall.mjs'
+import {makeHits} from './desktop-hits.mjs'
 import {makeCharge} from './desktop-charge.mjs'
 import {makeSplinter} from './desktop-splinter.mjs?v=23'
 // The underside of the cabin display. Everything lives on an isolated,
@@ -12,11 +14,6 @@ function ease(a,b,t) {
 }
 function seed(n) {
   return () => (n=(Math.imul(1664525,n)+1013904223)>>>0)/4294967296
-}
-function surface(w,h) {
-  const a=document.createElement('canvas')
-  a.width=w; a.height=h
-  return a.getContext('2d')
 }
 function box(c,k,x,y,w,h) {
   c.fillStyle=k;c.fillRect(x,y,w,h)
@@ -146,7 +143,7 @@ function fray(c,fold,t) {
 }
 
 function stroke(c,k,w){c.strokeStyle=k;c.lineWidth=w;c.stroke()}
-const incidents=[3.5,4.45,5.34,5.76,6.42,6.84,7.3,7.84]
+const incidents=[1.64,2.22,2.84,3.14,3.41]
 function surge(t){
  let intensity=0
  for(const cue of incidents){
@@ -186,48 +183,59 @@ function blackout(c,w,h,t,low){
  }
  c.restore()
 }
-// The wall of alert windows grows out of the exposed corner. The lights
-// inside the cabinet go out in sequence before the charge breaks through.
+// Collapse the exposed error windows into a horizontal line, leaving the
+// camera on the floor behind the glass. No DOM captures or frame readbacks.
 export function makePeel(canvas,reduced=false){
  const c=canvas.getContext('2d'),backdrop=makeVirus(canvas),fracture=makeSplinter(canvas)
- const charge=makeCharge()
- let glass
+ const charge=makeCharge(),hits=makeHits(),hall=makeHall()
  return (seconds,low=reduced)=>{
   const w=canvas.width,h=canvas.height,d=min(w,h)
   if(!d)return
-  const t=max(0,seconds)
+  const t=max(0,seconds),impact=t-8.44
   c.clearRect(0,0,w,h)
   if(t>9.46){box(c,'black',0,0,w,h);return}
-  const paper=fold(w,h,t,low)
-  if(paper.closed)return
+  const clock=6.32*sat((t-1.16)/2.12)
+  hits(c,w,h,t,low)
   charge.prepare(t)
-  if(!glass){
-   const f=surface(256,256),g=f.createRadialGradient(128,115,53,128,124,182)
-   g.addColorStop(0,'#00000700');g.addColorStop(.59,'#0102094b');g.addColorStop(1,'#000006e8')
-   box(f,g,0,0,256,256);glass=f.canvas
+  if(t>.05&&t<1.14)hall(c,w,h,-1,low)
+  if(t>.86&&impact<0)fracture(impact,low,w*.5,h*.57+d*.10)
+  if(t<1.16){backdrop(-1);return}
+  const paper=fold(w,h,clock,low)
+  if(paper.closed)return
+  if(t<3.85){
+   const travel=ease(2.08,3.25,t),out=ease(3.29,3.64,t)
+   const x=mix(w-.22*d,w*.5,travel),y=mix(.19*d,h*.45,travel)
+   c.save()
+   if(!paper.off)crease(c,paper)
+   if(out>0)box(c,'#020205',0,0,w,h)
+   if(out<1){
+    if(!low&&out>0){
+     c.translate(0,h*.5*out);c.scale(1,1-out)
+    }
+    backdrop(.58+clock*1.13,low,x,y,d/1100,travel,out)
+    if(!low)badSignal(c,w,h,t,.68*surge(t)+.27*out)
+    if(out>0)box(c,'rgba(5,0,7,'+out+')',0,0,w,h)
+   }
+   c.restore()
+   if(!paper.off){
+    sheet(c,paper,clock,low)
+    if(!low)fray(c,paper,clock)
+   }
+   if(!low&&out>.01){
+    const a=out*(1-ease(3.6,3.82,t))
+    c.save();c.globalAlpha=a
+    glow(c,w*.5,h*.5,w*.65,d*.032,'#ff0921dd')
+    box(c,'#ffd7bf',w*.5*(1-a),h*.5,w*a,1.55);c.restore()
+   }
   }
-  const travel=ease(5.12,6.25,t),surgeLevel=low?0:surge(t)
-  const x=mix(w-.22*d,w*.5,travel),y=mix(.19*d,h*.45,travel)
-  const impact=t-8.44,shock=low?0:ease(0,.13,impact)
-  const dark=ease(6.62,7.18,t)*(1-ease(7.29,8.47,t))
-  c.save()
-  if(!paper.off)crease(c,paper)
-  // Pull the wall away from the viewer while the glass stays at its true
-  // panel coordinates. Avoid rerendering an occluded rack after detonation.
-  if(impact<.27){
-   backdrop(t,low,x,y,d/1100,travel,shock)
-   box(c,'rgba(3,1,7,'+(.05+.81*dark+.11*travel)+')',0,0,w,h)
-   c.drawImage(glass,0,0,w,h)
-   if(!low)badSignal(c,w,h,t,.52*surgeLevel+.53*shock)
-   if(impact>.12)box(c,'rgba(3,1,7,'+ease(.12,.27,impact)+')',0,0,w,h)
-  }else box(c,'#030107',0,0,w,h)
-  charge.draw(c,w,h,t,low)
-  c.restore()
-  if(!paper.off){
-    sheet(c,paper,t,low)
-    if(!low)fray(c,paper,t)
+  if(t>=3.62){
+   if(impact<.28){
+    c.save();c.globalAlpha=ease(3.62,3.96,t);hall(c,w,h,t,low);c.restore()
+    if(impact>.12)box(c,'rgba(3,1,7,'+ease(.12,.28,impact)+')',0,0,w,h)
+   }else box(c,'#030107',0,0,w,h)
+   charge.draw(c,w,h,t,low)
+   if(impact>=0)fracture(impact,low,w*.5,h*.57+d*.10)
+   blackout(c,w,h,t,low)
   }
-  if(t>.8)fracture(impact,low,w*.5,h*.5)
-  blackout(c,w,h,t,low)
  }
 }

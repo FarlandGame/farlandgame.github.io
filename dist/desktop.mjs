@@ -5,13 +5,14 @@ import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {royalNames,royalIcon,makeRoyalGame} from './desktop-royal.mjs?v=33';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel} from './desktop-peel.mjs?v=34';
+import {warmHall} from './desktop-hall.mjs';
+import {makePeel} from './desktop-peel.mjs?v=35';
 import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
 import {makeQuest} from './quest.mjs?v=34';
-import {makeAudio} from './quest-audio.mjs?v=34';
+import {makeAudio} from './quest-audio.mjs?v=35';
 
 import {drawCut,drawEmerald} from './desktop-anime.mjs?v=34';
 import {greenLabel} from './quest-inventory.mjs?v=30';
@@ -399,14 +400,14 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   },opts);
   function project(which){
     close();alert.hidden=true;reward.hidden=true;change(which);desk.inert=true;
-    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A charge flies out of the dark and shatters the monitor');
+    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'Four shots tear the screen away. A grenade rolls down the corridor and explodes.');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
     const leave=escapeBar.querySelector('[data-do=exit]');
     leave.title=leave.textContent=which==='secret'?'Desktop':themesLabel;leave.setAttribute('aria-label',leave.title);
     focus(root);setupFilm();
-    if(which==='bloom'){root.style.background='#000';desk.hidden=true;music.play('flower');music.warm('peel');music.warm('meadow')}
+    if(which==='bloom'){root.style.background='#000';desk.hidden=true;music.play('flower');warmHall();music.warm('meadow')}
     else if(which==='secret')music.play('heart');
-    else music.play('peel');
+    else fx.play('breach');
   }
   function endSecret(){
     const complete=!memory.crowned&&age>=21.2&&memory.violetKey;
@@ -517,7 +518,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(dead)return;
     if(quest){quest.step(dt,w,h);return}
     if(width!==w||height!==h)resize(w,h);
-    const last=age;age=phase==='bloom'||(phase==='peel'&&age<6.92)||(phase==='secret'&&age<19)?music.tick(dt):age+dt;
+    const last=age;age=phase==='bloom'||(phase==='secret'&&age<19)?music.tick(dt):age+dt;
     if(phase==='desktop'){
       if(app==='folder'&&!win.hidden&&memory.path.startsWith('FA'))warmHeart();
       if(!reward.hidden&&age>=rewardUntil)reward.hidden=true;
@@ -565,13 +566,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       if(age>=24)film.style.opacity=String(Math.max(0,(24.4-age)/.4));
       if(age>=24.4)endSecret();
     }else if(phase==='peel'){
-      if(!music.playing()){
-        if(last<1.6&&age>=1.6)fx.play('infect');
-        if(last<5.34&&age>=5.34)fx.play('tear');
-      }
-      // Drop the old scare track with the light. The charge has its own impact.
-      if(last<6.92&&age>=6.92)music.play('');
-      if(last<7.32&&age>=7.32)fx.play('breach');
+      fx.play('breach',age);
       if(age>=9.5)enterQuest();
     }
   }

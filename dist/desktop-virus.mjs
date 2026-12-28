@@ -289,11 +289,12 @@ export function makeVirus(canvas){
    art={w,h,swarm:swarm(w,h)};bake=paint(art,w,h)
   }
   if(bake){
-   const budget=t<.24?1:t<1.17?2:4
+   const budget=t<0?2:t<.24?1:t<1.17?2:4
    for(let j=0;bake&&(j<budget||(!art.wall&&t>1.91));j++){
     if(bake.next().done)bake=null
    }
   }
+  if(t<0)return
   const clock=reduced?0:t
   c.save()
   const transition=reduced?1:ease(.86,1.56,t)
