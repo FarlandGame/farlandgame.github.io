@@ -1,4 +1,5 @@
-// FARLAND_GAME. The archive dial, the key and its sides are separate plates.
+import {drawKey} from './key-model.mjs?v=34'
+// FARLAND_GAME. The archive seal releases the key through a moving scanline.
 // Everything runs on the desktop clock, including the particles and the iris.
 const {PI,min,max,sin,cos,hypot,abs,round}=Math, tau=2*PI
 const clip=t=>max(0,min(1,t))
@@ -49,106 +50,6 @@ function glint(c,x,y,r){
  c.save();c.translate(x,y);c.scale(r,r)
  poly(c,'#fff8ff',-1,0,-.08,-.06,0,-1.6,.08,-.06,1,0,.08,.08,0,1.6,-.08,.08)
  c.restore()
-}
-function cutStone(c){
- // Concentric cuts share edges so even the inset at the centre has volume.
- const C=['#6c13d7','#fc86ff','#fff8ff','#8d2cff','#4122cb','#eb77ff','#9745ff','#54129e','#c925fe','#ff91ff','#6335fa','#4f0e9c']
- const vertex=(i,k,a=0)=>[40*k*sin(i*tau/12+a),-49*k*cos(i*tau/12+a)]
- for(let i=0;i<12;i++){
-   const a=vertex(i,1),b=vertex(i+1,1),u=vertex(i,.66,.23),v=vertex(i+1,.66,.23)
-   poly(c,C[i],...a,...b,...u)
-   poly(c,C[(i+7)%12],...b,...u,...v)
-   poly(c,C[(i+4)%12],...u,...v,0,2)
- }
- c.beginPath();for(let i=0;i<12;i++)c.lineTo(...vertex(i,.64,.23))
- c.closePath();ink(c,line(c,-14,-35,7,30,'#ffd6ff','#b526f6','#5711dd','#24077c','#fe50ff'))
- ink(c,'#ffe7ffb0',.85)
- poly(c,'#ffddffb0',-26,-9,-18,-26,19,21,6,16)
- poly(c,'#fff',-26,-9,-19,-25,-19,-11)
- poly(c,'#f77aff',-13,5,0,-21,14,4,0,20)
- poly(c,'#fff',-8,3,0,-15,8,2,0,13)
- glint(c,-20,-22,9)
-}
-function face(c){
- c.lineJoin='round'
- const dark='#100a22',ivory='#fff4ef',rim='#d7c7ff'
- const edge=line(c,-94,-174,92,-94,'#9952ac','#ffeae6','#683b8a','#ffe2fc','#ac7bff','#5b2ba8','#f4bdff','#715097')
- const steel=line(c,-16,0,16,0,'#1b1636','#754dba','#effdff','#956bdd','#512998','#201043','#9352ea','#f4d0ff','#5a248d')
- const gold=line(c,-26,0,26,0,'#764493','#ffc6a5','#fffce4','#dda86b','#855131','#ffbf80','#fffbd2','#77415c')
- function raised(paint,w=13){
-  c.beginPath();paint()
-  ink(c,dark,w+3);ink(c,edge,w+1);ink(c,'#2c124f',w-2);ink(c,edge,w-5)
-  if(w>9){ink(c,'#30124d',w-8);ink(c,'#d7a5ff',.85)}
- }
- function band(y,w,h,metal){
-   c.fillStyle=dark;c.fillRect(-w-1,y-1,w*2+2,h+2)
-   c.fillStyle=metal;c.fillRect(-w,y,w*2,h)
-   c.fillStyle='#ffedff99';c.fillRect(1-w,y,2*w-2,1.2)
-   c.fillStyle='#1404219a';c.fillRect(-w,y+h-1.6,2*w,1.6)
- }
- // Wardings on the asymmetrical bit leave the letter F in relief.
- const teeth=line(c,33,124,77,221,'#f9d1ff','#613bac','#b477fd','#26115b','#5920bb','#ffc9ff')
- c.beginPath()
- const p=[6,132,34,132,41,140,75,140,75,165,61,165,61,153,49,153,49,174,66,174,66,188,49,188,49,202,58,202,58,194,75,194,75,216,40,216,32,222,6,222]
- for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
- c.closePath();ink(c,dark,7);ink(c,rim,3);ink(c,teeth)
- poly(c,'#210f47',15,137,31,137,39,145,39,210,29,216,15,216)
- for(let y=149;y<210;y+=14)jewel(c,27,y,4.2,5.7)
- poly(c,ivory,40,142,72,142,71,144,42,146,40,207)
- poly(c,rim,45,177,64,177,48,180,43,211)
- poly(c,'#eeabff',40,213,74,210,74,214)
- poly(c,gold,0,249,-15,227,0,208,15,227)
- jewel(c,0,231,8,13)
- band(-59,15,285,steel)
- for(const y of [-8,1,113,122,128,219,225])band(y,y===122||y===225?21:18,5,y===122||y===1?gold:steel)
- poly(c,'#130627',-5,13,0,6,5,13,5,105,0,112,-5,105)
- poly(c,'#d385ff',-1,18,0,11,1,18,1,100,0,107,-1,100)
- for(let y=22;y<109;y+=18)jewel(c,0,y,3.8,5.6)
- c.translate(0,-129)
- // The bow is cut through, with four swept, mirrored bridges and leaf scrolls.
- for(let i=0;i<4;i++){
-  c.save();c.scale(i&1?-1:1,i&2?-1:1)
-  raised(()=>{
-   c.moveTo(-2,96);c.bezierCurveTo(25,70,72,59,68,31)
-   c.bezierCurveTo(65,18,50,21,54,33);c.quadraticCurveTo(61,44,77,22)
-   c.lineTo(98,0)
-  },12)
-  raised(()=>{
-   c.moveTo(-2,94);c.bezierCurveTo(19,81,3,58,29,53)
-   c.bezierCurveTo(68,45,79,66,88,77)
-   c.bezierCurveTo(83,43,94,34,93,26);c.quadraticCurveTo(86,10,101,0)
-  },8)
-  poly(c,gold,26,52,61,44,94,80,61,56)
-  poly(c,edge,85,72,49,32,44,47,63,54)
-  poly(c,ivory,33,44,64,54,93,79,62,56)
-  jewel(c,68,58,6,7)
-  poly(c,edge,4,66,33,89,29,58,12,23)
-  poly(c,'#fff4fc',18,50,29,72,33,88,26,77)
-  poly(c,'#6a4388',36,10,51,13,81,0,54,-8)
-  poly(c,'#ffd9a1',37,7,54,9,83,0)
-  c.restore()
- }
- for(let i=0;i<4;i++){
-  c.save();c.rotate(i*PI/2)
-  const tip=i===0?119:i===2?115:113
-  poly(c,dark,-19,89,0,62,19,89,0,tip)
-  poly(c,gold,-17,89,0,67,17,89,0,tip-1)
-  poly(c,ivory,-16,89,0,67,-9,89)
-  jewel(c,0,89,10,16)
-  c.restore()
- }
- for(let i=-1;i<=1;i++)band(110+i*6,27-abs(i)*5,6,i?steel:gold)
- c.save();c.scale(.825,1)
- for(const [r,col] of [[60,dark],[59,edge],[56,'#37185b'],[54,gold],[52,'#1b0736']])circle(c,0,0,r,col)
- for(let i=0;i<32;i++)circle(c,57*sin(i*PI/16),57*cos(i*PI/16),1.25,ivory)
- c.restore();cutStone(c)
- for(let i=0;i<4;i++){
-  c.save();c.rotate(i*PI/2)
-  const k=i%2?40:48
-  poly(c,gold,-5,k+11,0,k-8,5,k+11,0,k+16)
-  poly(c,'#fff8ee',-5,k+11,0,k-8,0,k+9)
-  c.restore()
- }
 }
 function instrument(c){
  const metal=line(c,-210,-210,260,197,'#553c99','#ffdfa0','#8849b4','#ffd198','#824ffa','#efb3ff')
@@ -226,18 +127,10 @@ function reflection(c,h,v){
  c.restore()
 }
 export function makeSecret(canvas){
- const c=canvas.getContext('2d'),key=plate(256,512,face,2),dial=plate(624,624,instrument,1.25)
+ const c=canvas.getContext('2d'),dial=plate(624,624,instrument,1.25)
  const lock=plate(218,218,seal,2),bit=bitplane()
- const edge=plate(256,512,c=>{
-  c.drawImage(key,-128,-256,256,512);c.globalCompositeOperation='source-in'
-  c.fillStyle=line(c,-120,-130,108,120,'#281840','#8051a5','#381652','#c282ff','#280f42')
-  c.fillRect(-128,-256,256,512)
- })
- const shine=plate(256,512,c=>{
-  c.drawImage(key,-128,-256,256,512);c.globalCompositeOperation='source-in'
-  c.fillStyle='#efd9ff';c.fillRect(-128,-256,256,512)
- })
  const width=max(1,canvas.width),height=max(1,canvas.height),unit=min(width/449,height/623)
+ const plateZoom=min(2,Math.ceil(unit)),mask=plate(256,512,()=>{},plateZoom),texture=mask.getContext('2d')
  const sky=plate(max(1,round(width*.38)),max(1,round(height*.38)),c=>{
   c.scale(.38*unit,.38*unit);backdrop(c,width/unit+4,height/unit+4)
  })
@@ -245,7 +138,7 @@ export function makeSecret(canvas){
   glow(c,0,-128,197,'#c46cff',1.16);glow(c,0,18,238,'#731bff',1.32)
  },.5)
  const rnd=rng(64691)
- const dust=Array.from({length:480},(_,i)=>{
+ const dust=Array.from({length:width*height<850000?240:370},(_,i)=>{
   const y=rnd()*480-238
   return {x:y<-23?(rnd()-.5)*166:y>134?rnd()*80:26*rnd()-13,y,
    a:rnd()*tau,r:rnd()*466+86,z:rnd(),s:rnd()*6+2,d:rnd(),bit:(i%2)*10}
@@ -255,7 +148,7 @@ export function makeSecret(canvas){
   for(let i=0;i<dust.length;i++){
    const p=dust[i],spin=p.a+v*(.18+p.z*.55)
    let r=p.r,level=opacity*(.22+.20*cos(v*3+i)),k=p.s*.7
-   if(i<280&&!reduced){
+   if(i<dust.length*.62&&!reduced){
     const u=ease(.3,1.28,t)
     r*=u;level*=.6+.5*u
    }
@@ -267,34 +160,24 @@ export function makeSecret(canvas){
  function cast(t,v,reduced){
    const born=ease(1.05,2.2,t),hit=ease(2.12,2.24,t)*(1-ease(2.24,2.76,t))
    const out=ease(4.5,5.32,t),y=reduced?256:-256+512*born
-   const yaw=reduced?0:1.55*(1-born)+.28*sin((v-2.2)*2.57)+.28*out
+   const yaw=reduced?.41:1.47*(1-born)+.36*born+.32*sin((v-2.2)*2.57)+.92*out
    const tilt=reduced ? .57 : .19+born*.52+.06*sin(v*2)+.32*out
    const scale=reduced ? 1 : (.5+.5*born+.055*hit)*(1-.96*out)
    c.save();c.rotate(tilt);c.scale(scale,scale)
    c.save();c.globalAlpha*=.28+.5*hit
    c.drawImage(corona,-250,-330,500,660)
    c.restore()
-   const sx=cos(yaw),dx=sin(yaw),sy=reduced?0:.19
-   function print(image,z,top,bottom){
-    const a=max(-256,top),height=min(256,bottom)-a
-    if(height<=0)return
-    c.save();c.transform(sx,dx*sy,0,.99,dx*z,-sy*sx*z)
-    const s=image.width/256
-    c.drawImage(image,0,(a+256)*s,image.width,height*s,-128,a,256,height)
-    c.restore()
-   }
-   if(abs(dx)>.48)print(edge,-12,-256,y)
-   print(edge,-7,-256,y)
-   print(key,0,-256,y)
-   if(!reduced){
-    c.save();c.globalCompositeOperation='lighter'
-    c.globalAlpha*=.75;print(shine,0,y-18,y)
-    c.restore()
-   }
-   const shineY=(v-3.1)*720-253
-   if(shineY<328&&shineY>-256){
-    for(let i=0;i<4;i++){c.save();c.globalAlpha*=(4-i)*.12;print(shine,0,shineY-18*i-18,shineY-18*i);c.restore()}
-   }
+   const sx=cos(yaw),dx=sin(yaw),shineY=(v-3.1)*720-253
+   if(!reduced&&(born<1||shineY>-256&&shineY<328)){
+    texture.clearRect(-128,-256,256,512)
+    drawKey(texture,'violet',yaw)
+    texture.save();texture.globalCompositeOperation='source-atop'
+    const scan=born<1?y:shineY,span=born<1?22:79
+    texture.fillStyle=line(texture,0,scan-span,0,scan,'#fff8ff00','#efdcff9e',born<1?'#ffffff':'#efdcff00')
+    texture.fillRect(-128,scan-span,256,span)
+    texture.restore()
+    if(y>-256)c.drawImage(mask,0,0,mask.width,(y+256)*plateZoom,-128,-256,256,y+256)
+   }else drawKey(c,'violet',yaw)
    if(!reduced&&t<2.6){
     c.save();c.globalCompositeOperation='lighter'
     for(const p of dust){
@@ -312,17 +195,15 @@ export function makeSecret(canvas){
     glow(c,0,y,166,'#cc66ff',.26);glow(c,0,y,233,'#fac7ff',.024)
     c.restore()
    }
-   if(born>.76){
+   if(!reduced&&born>.76){
     c.save();c.globalCompositeOperation='lighter'
-    const flash=reduced ? .24 : .42+.17*sin(v*4)+.26*hit
-    c.globalAlpha*=flash
-    glow(c,0,-129,104,'#dc64ff')
-    glow(c,-19*sx,-148,78,'#fdaaff',.65)
-    c.globalAlpha=ease(.76,1,born)*(1-ease(reduced?4.6:5.25,5.4,t))
-    glint(c,-19*sx,-148,13+17*hit)
-    for(const [x,y,a] of [[0,-239,2.55],[72,142,3.8],[-95,-129,3.05],[0,16,3.45],[12,56,4.21],[0,235,2.22]]){
-      const u=1-ease(0,.35,abs(t-a))
-      if(u>0)glint(c,x*sx,y+dx*sy*x,(reduced?5:15)*u)
+    c.globalAlpha*=ease(.76,1,born)
+    c.globalAlpha*=.15+.16*hit
+    glow(c,0,-135,94,'#aa4dff',.8)
+    c.globalAlpha=ease(.76,1,born)
+    for(const [x,y,a] of [[0,-212,2.24],[-79,-136,3.05],[75,120,3.8],[12,104,4.21]]){
+      const u=1-ease(0,.27,abs(t-a))
+      if(u>0)glint(c,x*sx+dx*12,.983*y+dx*.18*x-1,(14+18*hit)*u)
     }
     c.restore()
    }

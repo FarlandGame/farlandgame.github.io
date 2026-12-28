@@ -2,7 +2,7 @@
 // of windows needs just one Web Audio source, locked to the scene clock.
 const rate=24000, tau=Math.PI*2;
 const durations={
-  servo:6.45,infect:5.48,tear:1.99,lunge:1.16,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
+  infect:5.48,tear:1.99,breach:2.18,keys:.72,cipher:2.2,prism:2.48,fire:8.5,step:.34,board:.41,
   mount:1.44,hoof:.31,dismount:1.4,throw:.85,depth:3.9,jump:3.1,key:2,talk:.23,
   dissolve:3.05,shock:2.42,spider:15.66
 };
@@ -154,90 +154,6 @@ function* render(cue,variant){
     }
   }
   switch(cue){
-    case 'servo': {
-      // These marks are on the wallpaper film's clock. Leave the main
-      // impact to its soundtrack. Only the mechanism is close to the glass.
-      const start=3.10;
-      function latch(t,g,p){
-        tone(t,.069,401,147,.14*g,p,.001,4);
-        hiss(t,.048,1720,582,.147*g,p,.001,3.8,1.35);
-        tone(t+.004,.089,899,875,.051*g,p,.001,4);
-        hiss(t+.013,.034,3110,928,.083*g,-p,.001,4.7);
-      }
-      // The short travel of the shutter and the slower turn of the head
-      // share a motor. A slipping gear interrupts the last two turns.
-      for(const [mark,d,f,p,g] of [
-        [3.48,.21,166,.48,1.05],[4.46,.136,219,.33,1.16],
-        [6.41,.273,148,-.28,1.42],[6.89,.178,186,.14,1.68]
-      ]){
-        const t=mark-start;
-        latch(t-.031,.56*g,p);
-        hiss(t-.055,d,276,775,.063*g,p,.051,1.2,3.7);
-        const n=round(d*rate),first=round((t-.066)*rate);
-        let phase=0;
-        for(let i=0;i<n;i++){
-          if(i&&!(i&2047))yield;
-          const u=i/n,notch=mark>6?exp(-((u-.59)**2)/.0019):0;
-          const speed=(.48+.65*sin(.5*tau*u)-.24*u)*(1-.32*notch);
-          phase+=tau*f/rate*speed*(1+.022*sin(phase*.34)+.009*spread());
-          const env=min(1,8*u,5*(1-u))*(1-.63*notch)*g;
-          const motor=.071*sin(phase)+.04*sin(phase*2)+.023*sin(phase*4.04);
-          const gear=.026*sin(phase*6.09+.37*sin(phase))*(.64+.36*cos(phase*.61));
-          const sample=env*(motor+gear);
-          left[first+i]+=sample*(.69-p*.37);
-          right[first+i]+=sample*(.69+p*.37);
-        }
-        latch(t,g,p);
-        latch(t+d-.07,.82*g,p*.72);
-        tone(t+d-.065,.21,172,78,.092*g,p,.005,3.7);
-      }
-      // Faint arcing along exposed contacts. Tiny metallic ticks trail the
-      // main discharge, with different energy and direction at each break.
-      for(const [mark,d,p,g] of [
-        [3.50,.124,.57,.79],[4.45,.096,.31,.84],[5.34,.174,-.34,.73],
-        [5.76,.085,.38,1.36],[6.42,.141,-.41,1.18],[6.84,.093,.13,1.31],
-        [7.30,.119,-.24,1.23],[7.84,.188,.31,1.66]
-      ]){
-        const t=mark-start;
-        arc(t,d,p,g);
-        for(let i=0;i<4;i++){
-          const a=t+d*(i*.29+.08*rand()),w=g*(1-.17*i),f=990+rand()*739;
-          hiss(a,.015,2311+rand()*605,543,.149*w,p,.0006,4.3);
-          tone(a+.002,.058,f,f*.965,.064*w,p+.19*spread(),.001,4.5);
-        }
-      }
-      // Air leaks through a failing valve. Pressure builds while the
-      // gaps between the little catches in the rubber diaphragm lengthen.
-      const air=7.17-start;
-      hiss(air,.46,254,589,.286,-.17,.302,.63,1.7);
-      hiss(air+.023,.41,755,1211,.201,.26,.282,.6,1.9);
-      hiss(air+.04,.405,1970,865,.108,-.22,.262,.44,.72);
-      for(let j=0;j<13;j++){
-        const u=j/13,t=air+.407*(.56*u+.44*u*u);
-        hiss(t,.045+.023*u,418+81*rand(),172,.088+.123*u,spread()*.3,.006,2.4,2.3);
-        tone(t,.036,171-59*u,103-39*u,.061+.046*u,.06,.008,2.9);
-      }
-      latch(7.617-start,1.3,-.16);
-      // Broken jaw. The second row travels a little farther before seating.
-      hiss(7.77-start,.202,176,763,.296,-.15,.161,.24,1.39);
-      for(const [mark,g,p] of [[7.77,1.13,-.31],[7.918,1.41,.19],[7.973,2.05,-.14],
-        [8.013,1.23,.31],[8.156,1.12,.17],[8.229,.51,-.27],[8.362,.76,-.09],[8.424,1.09,.22]]){
-        const t=mark-start;
-        latch(t,g,p);
-        metal(t+.006,p,.62*g);
-        tone(t,.137,157,63,.194*g,p,.002,3.6);
-        hiss(t+.008,.12,585,202,.109*g,p,.006,3);
-      }
-      const off=8.44-start;
-      glass(off,1352,.065,-.25,.331);
-      glass(off+.019,1862,.034,.46,.188);
-      hiss(off,.093,2785,690,.141,.07,.001,3.2);
-      tone(off+.023,.703,293,46,.094,-.16,.025,1.82);
-      tone(off+.04,.543,584,81,.034,.21,.03,2.2);
-      hiss(off+.012,.862,526,89,.094,-.07,.037,2.6,2.4);
-      latch(off+.352,.44,.22);latch(off+.39,.25,-.17);
-      break;
-    }
     case 'keys':
       // The soft double clink of a ring of keys.
       for(const [t,f,p,g] of [[0,1344,-.17,.085],[.06,1801,.16,.065],[.081,916,-.21,.059]]){
@@ -294,37 +210,22 @@ function* render(cue,variant){
       }
       break;
     }
-    case 'lunge': {
-      // A short inrush after the silence, impact at 7.97s, then a second
-      // open-jaw syllable. Ringing stops when the picture cuts at 8.78s.
-      hiss(0,.248,121,1720,.315,-.34,.235,.1,1.31);
-      tone(.01,.241,42,110,.25,.21,.217,.22);
-      impact(.25,.87);
-      for(const [t,p,g] of [[.25,-.58,1],[.277,.62,.7],[.296,-.17,.48],[.468,.04,.89],[.49,.29,.45]]){
-        tone(t,.093,248,81,.37*g,p,.002,3);
-        tone(t,.041,913,397,.115*g,p,.001,4);
-        hiss(t,.061,2950,430,.385*g,p,.001,3.8);
+    case 'breach': {
+      // The object passes the torn edge at 7.32 and reaches the glass at 8.44.
+      hiss(.02,.96,148,1630,.24,-.21,.73,.18,1.22);
+      tone(.12,.96,41,137,.18,.1,.87,.3);
+      for(const t of [.18,.31,.69,.77,.82]){
+        glass(t,868+245*rand(),.042,-.17,.15);
+        hiss(t,.058,2650,601,.16,.1,.002,3.1);
       }
-      for(const p of [-.6,.6]){
-        glass(.26+.016*p,1025+49*p,.084,p,.49);
-        glass(.275,1933+20*p,.049,p,.29);
-        hiss(.298,.237,1570,386,.127,p,.003,2.7,1.9);
+      impact(1.12,1.15);
+      tone(1.126,.74,89,30,.74,0,.003,3.2);
+      hiss(1.14,.82,1352,94,.56,.14,.005,2.65);
+      for(let i=0;i<31;i++){
+        const pan=spread(),d=rand(),t=1.124+d*d*.8;
+        hiss(t,.073,4300-1600*d,890,.2*(1-d*.68),pan,.001,3.7);
+        glass(t+.013,1140+1730*rand(),.052*(1-d*.5),pan,.24);
       }
-      for(let i=0;i<15;i++){
-        const p=spread(),t=.279+.49*rand()**2;
-        hiss(t,.032,2910+696*rand(),1136,.118,p,.001,3.9);
-        tone(t,.046,1171+rand()*510,567,.053,p,.001,3.7);
-      }
-      yield* throat(.181,[
-        [0,87,.09,0],[.072,151,.91,.46],[.11,222,1,.95],[.198,167,.81,.71],
-        [.26,75,.22,.35],[.285,64,.08,0],[.332,71,.12,0],[.406,117,.43,.57],
-        [.503,153,.82,.8],[.637,246,1,1],[.691,222,.78,.72],
-        [.788,277,1,.98],[.864,244,.91,.96],[.879,219,.91,0]
-      ],3.75,.12);
-      hiss(.245,.224,801,165,.214,.38,.015,.074,2.1);
-      hiss(.531,.527,836,1448,.185,-.33,.285,.13,1.76);
-      tone(.531,.533,55,137,.242,0,.448,.13);
-      hiss(.684,.381,181,1376,.179,-.07,.343,.1);
       break;
     }
     case 'cipher': {
@@ -497,14 +398,13 @@ function* render(cue,variant){
       }
       hiss(.573,1.42,1276,127,.135,.19,.126,1.46,1.74);
       tone(.569,1.91,570,84,.061,.15,.18,1.74);
-      for(const [t,g,p] of [[.613,.72,.21],[1.48,.38,-.57],[2.31,.21,.43],[3.416,1,0]]){
+      for(const [t,g,p] of [[.613,.72,.21],[1.48,.38,-.57],[2.31,.16,.43]]){
         for(const [lag,v] of [[0,1],[.107,.45],[.244,.28]]){
           hiss(t+lag,.18,2136*g+340,352,.26*g*v,lag?-p:p,.001,3);
           tone(t+lag,.223,495*g+119,336*g+90,.143*g*v,p);
         }
       }
-      tone(3.431,.46,141,48,.33,0,.006,2.16);
-      hiss(3.474,.423,326,111,.21,.22,.016,1.32,1.92);
+      hiss(2.82,1.07,242,65,.078,-.12,.09,1.8,1.92);
       break;
     }
     case 'jump':
@@ -750,7 +650,7 @@ export function makeAudio(context,enabled,reduced){
   // The desktop is usually visible well before the first cue. Prepare PCM in
   // small slices, without opening the audio device or blocking the first frame.
   const jobs=new Map(),ready=new Map();
-  const queue=['servo','infect','tear','lunge','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider'];
+  const queue=['breach','infect','tear','keys','fire','mount','dismount','throw','depth','jump','key','shock','dissolve','spider'];
   function prepare(name,variant=0,deadline=Infinity){
     const id=name+variant;
     if(ready.has(id)||bank.has(id))return;

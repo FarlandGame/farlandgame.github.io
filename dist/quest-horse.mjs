@@ -178,15 +178,35 @@ export function makeHorse(crowned=false){
   dot(-28,121,5,3.5,'#ffcf8c')
  }
  const locks=['#866e71','#b49780','#c7b390','#ffe9b6','#b2a0a0','#e5dcca','#faf6e7']
+ // The dock follows the pelvis. A travelling bend lags progressively
+ // farther behind it along the locks, keeping the tip loose in a gallop.
  function tail(){
-  const swish=sin(time*2.6)
-  for(let i=0;i<22;i++){
-   const q=i/21,w=sin(i*5.3+time*3),curl=sin(i*1.3-time*4)
-   const x=-86-30*q-28*speed+6*w+4*swish
-   const y=13+q*28+46*speed+(10+speed*3)*curl+6*wave
-   curve(i<9?'#4e465a':locks[(i*5)%7],i<8?7:2.8,
-    -66,112+q*4, -88-18*speed,112+q*7, -72-42*q-10*speed+5*curl,46+59*speed+31*q, x,y)
+  const run=speed,beat=phase*turn,rest=sin(time*2.32);
+  const drift=sin(beat-1.85)*run,swish=sin(time*4.13)*run;
+  const rootX=-66,rootY=114;
+  const bend=run*(19*sin(beat-.42)+5*swish);
+  const lift=run*(67+24*drift+12*swish);
+  const root=(i,q)=>{
+    const layer=sin(i*4.79),fan=sin(i*2.48),offset=fan*8;
+    const flick=sin(beat-2.48+.47*fan)+.42*sin(time*6.2-i*.84);
+    const endX=-94-18*q-42*run+(1-run)*rest*14+8*layer+run*(6*drift+5*flick);
+    const endY=16+16*q+lift+offset*(1.4+run)+6*layer+run*13*flick;
+    a.beginPath();a.moveTo(rootX,rootY+4*q)
+    a.bezierCurveTo(-85,118+offset*.5+run*12,-95-14*run,98+offset+bend,
+       -94-18*run,80+offset+run*30+bend*.58)
+    a.bezierCurveTo(-94-25*run,62+offset+run*49+bend*.18,
+       endX+8+7*layer,endY+22-22*run+8*flick*run,endX,endY)
   }
+  for(let i=0;i<22;i++){
+    const q=((i*13)%23)/23;
+    root(i,q);
+    a.lineWidth=i<7?9:i<14?4.2:2.5
+    a.strokeStyle=i<7?'#45394e':i<14?locks[i%3]:locks[2+i%5]
+    a.stroke()
+  }
+  curve('#e0c297',3,-67,116,-82,119,-87,112+run*8,-91,99+run*16+bend*.5)
+  line('#54324c',6,-83,107,-80,118)
+  line('#e5b56c',2.8,-84,108,-81,118)
  }
  function neck(){
   // Pivot the head and crest together while the mane trails behind.

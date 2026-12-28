@@ -1,5 +1,5 @@
 // Violet, Chapter II · The Glasswood
-import {makeInventory} from './quest-inventory.mjs?v=30';
+import {makeInventory} from './quest-inventory.mjs?v=34';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {makeCourt} from './grove-court.mjs';
 import {makeForest,lake,hut,light} from './grove-forest.mjs?v=18';
@@ -8,7 +8,7 @@ import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=15.1';
 import {makeSound} from './grove-sound.mjs';
 import {makeNavigation} from './grove-path.mjs?v=18';
-import {makeMaze,mazeWords,mazeCamera,heart,threshold,west} from './grove-maze.mjs?v=18';
+import {makeMaze,mazeWords,mazeCamera,heart,threshold,west} from './grove-maze.mjs?v=34';
 const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,u)=>a+(b-a)*u;
 const ease=x=>(x=clamp(x),x*x*(3-2*x));
@@ -24,8 +24,11 @@ const lines={
 // A trip out of this document also clears the return if the browser restores
 // the cube screen from its back-forward cache, with no grove currently mounted.
 globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
-export function* prepare(desktop=false){
- const memory=beginVisit();
+export {violetOffer} from './grove-cycle.mjs';
+export {keyChoice,makeReturnFilm} from './grove-return.mjs';
+import {keyIcon} from './key-model.mjs?v=34';
+export function* prepare(desktop=false,useViolet=false){
+ const memory=beginVisit(useViolet);
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
  if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};
@@ -44,7 +47,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 33 20 20 37 7 20Z M2 20h6m24 0h6M20 0v6m0 28v6"/><path fill="currentColor" d="m20 11 5 9-5 9-5-9Z"/></svg>
  <span data-grove-goal></span></button></div>
  <span data-grove-key hidden role="img" aria-label="${secret[5]}" title="${secret[5]}">
-  <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="15" cy="14" r="8"/><path d="m21 20 16 16m-9-9 5-5 3 3m-4 6 5-5 3 3M12 14h6m-3-3v6"/></svg></span>
+  ${keyIcon('gold')}</span>
  <div class="grove-relic" role="status" hidden>${secret[6]}</div>
  <div class="grove-help"><span class="grove-keys"><kbd dir="ltr">W A S D</kbd> ${labels[5]} <i>·</i> <kbd dir="ltr">Shift</kbd> ${labels[6]} <i>·</i> ${labels[7]}</span><span class="grove-touch">${labels[8]}</span></div>
  <button type="button" data-grove-action hidden><kbd>E</kbd><span data-grove-verb></span></button>
@@ -123,7 +126,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=33').catch(err=>{
+  computerModule=import('./desktop.mjs?v=34').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -409,7 +412,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   for(let i=0;i<count;i++)advance(dt/count,w,h)
  }
  function advance(dt,w,h){
-  age+=dt;t+=dt;const was=wake;
+  age+=dt;t+=dt;maze?.tick(dt);const was=wake;
   wake=reduced?1:ease((age-.76)/2.73);
   if(was<1){p.angle=1.1*(1-ease((wake-.54)/.46));if(wake===1)display()}
   if(!played&&age>.51){played=true;audio.cue('wake')}

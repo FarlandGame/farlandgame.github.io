@@ -174,7 +174,10 @@ function audioEngine(enabled){
  function tone(at,f,to,dur,amp,type='sine'){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(max(18,to),at+dur);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(amp,at+.009);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.015)}
  function noise(at,f,dur,amp){const o=ac.createBufferSource(),filter=ac.createBiquadFilter(),g=ac.createGain();o.buffer=buffer;filter.type='bandpass';filter.frequency.value=f;filter.Q.value=2.7;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(amp,at+.005);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(filter);filter.connect(g);g.connect(master);o.start(at);o.stop(at+dur+.01)}
  function cue(type,i=0){if(!enabled||dead||document.hidden)return;unlock();if(!ac||ac.state!=='running')return;const at=ac.currentTime+.015;try{
-  if(type==='pulse'){tone(at,62,37,.24,.17);tone(at+.23,51,34,.19,.10)}
+  if(type==='type'){noise(at,950+164*i,.026,.039);tone(at,185+i*19,71,.023,.031,'triangle')}
+  else if(type==='lock'){noise(at,2310,.071,.12);tone(at,i?360:240,i?120:80,.096,.11,'triangle')}
+  else if(type==='execute'){noise(at,1100,.13,.23);tone(at,138,32,.6,.28);noise(at+.085,3620,.26,.125)}
+  else if(type==='pulse'){tone(at,62,37,.24,.17);tone(at+.23,51,34,.19,.10)}
   else if(type==='beat'){const notes=[48,48,51,43,48,55,46,43],base=440*2**((notes[Math.floor(i/4)%notes.length]-69)/12);if(i%2===0){tone(at,125,43,.18,.23);tone(at+.014,base,base*.98,.24,.105,'triangle')}else{noise(at,1800,.085,.12);tone(at,base*2,base*1.5,.095,.042,'sine')}noise(at+.075,4800,.035,.055);if(i%8===0){tone(at,base*2,base*2.01,.52,.032,'triangle');tone(at,base*2.996,base*3,.48,.022,'sine')}}
   else if(type==='hover'){const f=[260,405,570,335,720,480,195,910][i];for(let k=0;k<2+i%3;k++){noise(at+k*.025,760+i*390+k*240,.048,.10);tone(at+k*.025,f*(1+k*.33),f*.62,.047,.048,i%2?'triangle':'sawtooth')}}
   else if(type==='ready'){noise(at,1850,.17,.17);noise(at+.12,3900,.12,.09);tone(at,460,660,.18,.07,'triangle')}
@@ -191,6 +194,7 @@ function audioEngine(enabled){
  }catch{}}
  return {cue,unlock,setSound(value){enabled=value;if(value){unlock();if(master)master.gain.setTargetAtTime(.32,ac.currentTime,.025)}else if(master)master.gain.setTargetAtTime(.0001,ac.currentTime,.015)},visibility(){if(ac){if(document.hidden)ac.suspend().catch(()=>{});else if(enabled)unlock()}},destroy(){dead=true;ac?.close().catch(()=>{})}};
 }
+let visitedWorld=null;
 window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button><button type="button" data-violet-exit></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
@@ -322,8 +326,18 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(playhead>=filmDuration)finishArt()
  }
  const layer=surface(1,1),cc=layer.getContext('2d');if(!cc)return null;
- const texture=codeTexture(),cinemaV5=window.FarlandVioletCinema,handsV5=cinemaV5?.makeHands(),hand=handsV5?.[0]||handTexture(false),rightHand=handsV5?.[1]||handTexture(true),cinema=cinemaV5?cinemaV5.create(hand,rightHand):cinemaRenderer(hand,rightHand),audio=audioEngine(sound),abort=new AbortController(),opts={signal:abort.signal};
- const finaleAPI=window.FarlandVioletFinale,finale=finaleAPI?.create({left:hand,right:rightHand}),finalSound=finaleAPI?.createSound(sound);let finalStarted=false,hitPlayed=false;
+ const texture=codeTexture(),audio=audioEngine(sound),abort=new AbortController(),opts={signal:abort.signal};
+ const finaleAPI=window.FarlandVioletFinale;
+ let hand,rightHand,cinema,finale,finalSound,finalStarted=false,hitPlayed=false;
+ // Shortcuts and the second passage never allocate the hand rasters or dust.
+ function prepareHands(){
+  if(cinema)return;
+  const art=window.FarlandVioletCinema,hands=art?.makeHands();
+  hand=hands?.[0]||handTexture(false);rightHand=hands?.[1]||handTexture(true);
+  cinema=art?art.create(hand,rightHand):cinemaRenderer(hand,rightHand);
+  finale=finaleAPI?.create({left:hand,right:rightHand});
+  finalSound=finaleAPI?.createSound(sound)
+ }
  const progressStatus=document.createElement('div');progressStatus.className='sr';progressStatus.setAttribute('role','progressbar');progressStatus.setAttribute('aria-label',lang==='fa'?'آماده‌سازی نمای بعدی':'Preparing next scene');progressStatus.setAttribute('aria-valuemin','0');progressStatus.setAttribute('aria-valuemax','100');progressStatus.hidden=true;screen.append(progressStatus);
  const fxSound=window.FarlandVioletFX?.createSound(sound),tension=window.FarlandVioletV7?.createTension(sound);
  const go=$('[data-violet-continue]'),back=$('[data-violet-back]'),mute=$('[data-violet-mute]'),replay=$('[data-violet-replay]'),exit=$('[data-violet-exit]'),status=$('[data-violet-status]'),channel=$('[data-violet-channel]');
@@ -334,14 +348,18 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  const START=.78,ART=7.1;
  // Download the world only on a Violet playthrough. Generate its textures
  // during the black Loading sequence, keeping the music clock independent.
+ let choice=null,transmission=null;
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=33').catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=34').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
  }
+ function clearChoice(){choice?.remove();choice=null}
+ function clearTransmission(){transmission?.destroy();transmission=null}
  function unloadWorld(){
+  clearChoice();clearTransmission();
   attempt++;grove?.destroy();grove=null;worldJobs=null;worldReady=false;
   screen.querySelector('.grove-error')?.remove()
  }
@@ -354,20 +372,21 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=33').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=34').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
    if(!module){unavailable();return}
-   worldJobs=module.prepare(pcPreview)
+   worldJobs=module.prepare(pcPreview,!!transmission)
   }).catch(unavailable)
  }
  function updateWorld(dt){
-  if(phase==='loading'&&worldJobs&&!worldReady){
+  if(phase==='loading'&&worldJobs&&!worldReady&&(!transmission||age>1.8)){
    const start=performance.now();
-   do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<6)
+   do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<(transmission||modest?3:6))
   }
-  if(phase==='loading'&&(pcPreview||age>=finaleAPI.LOADING)&&worldReady){
+  if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||age>=finaleAPI.LOADING)){
+   clearTransmission();
    setStage('grove');root.focus({preventScroll:true});
    grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'?shortcut:null});worldReady=false;
    last=0;return
@@ -801,7 +820,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   // Land the data on the moving fingertips. The turn through the centre
   // shares a tangent between both halves of each cubic.
   const q=smooth((t-1.85)/4.59);
-  const pose=cinemaV5?.handPose?.(W,H,0,q);
+  const pose=window.FarlandVioletCinema?.handPose?.(W,H,0,q);
   const gap=pose?.gap??mix(.55*W,.109*W,q),rise=pose?.rise??gap*.18;
   c.save();c.scale(w/W,h/H);c.globalCompositeOperation='lighter';
   for(const lane of lanes){
@@ -902,12 +921,23 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
     finale.progress(c,w,h,p,t,reduced,1,music);const value=String(Math.floor(p*100));if(progressStatus.getAttribute('aria-valuenow')!==value)progressStatus.setAttribute('aria-valuenow',value)}else artScene(reduced?0:t)}
   else if(phase==='contact')finale?.contact(c,w,h,Math.min(age,finaleAPI.CONTACT));
   else if(phase==='dust')finale?.dust(c,w,h,age);
+  else if(phase==='loading'&&transmission)transmission.draw(c,w,h,age);
   else if(phase==='loading')finale?.loading(c,w,h,age%finaleAPI.LOADING,reduced);
   else if(phase==='grove')grove?.draw(c,w,h);
   else if(phase==='hold')finale?.black(c,w,h);
  }
- function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
- function start(){if(phase!=='ready'||go.hidden||dead)return;fetchWorld();preloadTrack();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
+ function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;choice=visitedWorld?.keyChoice(screen,lang,go,audio.cue);audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
+ function start(){
+  if(phase!=='ready'||go.hidden||dead)return;
+  const special=choice?.selected();clearChoice();
+  if(special){
+   transmission=visitedWorld.makeReturnFilm(screen,canvas,lang,reduced,modest,audio.cue);
+   stopTrack();tension?.stop();stills=null;clearBackdrop();photoFrame=-1;
+   layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;
+   root.focus({preventScroll:true});audio.cue('vortex');last=0;
+   loadWorld();draw();if(!raf&&!document.hidden)raf=requestAnimationFrame(loop);return
+  }
+  fetchWorld();preloadTrack();prepareHands();if(!reduced){finalSound?.prime();seedParticles()}layer.width=layer.height=1;go.hidden=true;picks.forEach(b=>b.hidden=true);hover=-1;root.focus({preventScroll:true});audio.cue('break');fxSound?.start();tension?.sequence();reference?.prime();if(reduced){enterArt();draw();if(!raf)raf=requestAnimationFrame(loop);return}handCue=false;setStage('sequence');draw()}
  function loop(now){raf=0;if(dead||document.hidden)return;budget(now);const dt=last?min(phase==='grove'?.56:.25,max(0,(now-last)/1000)):0;last=now;clock+=dt;age+=dt;if(phase==='intro'||phase==='ready'){tension?.pulse(clock)}if(phase==='intro'&&age>=START)showReady();advancePhoto();if(phase==='sequence'){fxSound?.advance(age);if(age>=2.05&&!handCue){handCue=true;audio.cue('hands')}if(age>=ART){enterArt()}}else if(phase==='art')advanceTrack(dt);
  if(phase==='contact'){if(age>=finaleAPI.HIT&&!hitPlayed){hitPlayed=true;finalSound?.play('hit')}if(age>=finaleAPI.CONTACT){finale.contact(c,w,h,finaleAPI.CONTACT);finale.captureDust(canvas,w,h);setStage('dust');finalSound?.play('dust')}}
  else if(phase==='dust'&&age>=finaleAPI.DISSOLVE){finale.reset();loadWorld();audio.cue('crystal')}
@@ -921,7 +951,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
   if(gain)gain.gain.setTargetAtTime(sound ? .74 : 0,musicContext.currentTime,.012);
   if(!sound)retryTrack.hidden=true;
-  else{if(phase!=='grove')preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
+  else{if(!transmission&&phase!=='grove')preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
   grove?.setSound(sound);syncSound();onSound(sound)},opts);retryTrack.addEventListener('click',()=>{if(!sound){sound=true;audio.setSound(true);fxSound?.setSound(true);finalSound?.setSound(true);tension?.setSound(true);reference?.setSound(true);syncSound();onSound(true)}bufferStalled=false;preloadTrack();playTrack()},opts);
  track.addEventListener('error',()=>{if(track.error)mediaFailure(track.error)},opts);
  track.addEventListener('loadedmetadata',seekTrack,opts);
@@ -933,7 +963,14 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  if(shortcut){
   go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
- }else{restart();preloadTrack()}
+ }else{
+  restart();
+  if(!visitedWorld?.violetOffer()){preloadTrack();prepareHands()}
+ }
+ window.addEventListener('pageshow',e=>{
+  if(!e.persisted||dead)return;
+  clearChoice();if(phase==='loading')onBack()
+ },opts);
  return {destroy,handleEscape:()=>grove?.handleEscape()};
 };
 })();

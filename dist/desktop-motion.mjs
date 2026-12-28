@@ -110,5 +110,11 @@ export function performanceAt(t){
   const [door,angle,gripY]=sample(hinge,t)
   const [open,smile,aperture,gaze]=sample(face,t)
   const lids=aperture*blink(t-9.25)*blink(t-15.58)
-  return {x,y,scale,tilt,door,angle,gripY,open,smile,lids,gaze}
+  // The glance leads each turn. Keep the eye motion deterministic if the
+  // browser skips one or more frames while decoding the audio.
+  const pulse=(at,w)=>Math.exp(-(((t-at)/w)**2))
+  const glance=-.19*pulse(6.91,.16)+.14*pulse(8.26,.16)-.13*pulse(10.55,.31)
+      +.19*pulse(12.19,.26)-.11*pulse(15.71,.19)+.08*pulse(16.14,.24)
+  const brow=pulse(7.39,.51)-.52*pulse(9.76,.51)+.61*pulse(12.50,.31)+pulse(16.81,.77)
+  return {x,y,scale,tilt,door,angle,gripY,open,smile,lids,gaze:gaze+glance,brow}
 }

@@ -389,12 +389,12 @@ function throwStone(c,m,model,t,reduced){
  for(let n=23;n>=0;n--){
   const v=n ? .07+r()*.16:1,lag=n?r()*.3:0,dx=n?(r()-.5)*.46:0,dy=n?(r()-.5)*.36:0
   const a=age-lag
-  if(a<0||a>2.91)continue
+  if(a<0||a>3.28)continue
   const x=.128*min(1,c.canvas.width/m.f)+(-.219+dx)*a,y=1.02+(-.64+dy)*a,z=-.24-.25*a+1.79*a*a
   const pt=project(m,x,y,z)
   if(!pt)continue
   const [u,w,k]=pt,d=k*.063*v
-  c.globalAlpha=1-ease(2.6,2.92,a)
+  c.globalAlpha=1-ease(1.8,3.28,a)
   if(n){
    if(d>1.3){
     c.save();c.translate(u,w);c.rotate(a*5+n);c.scale(d,d)
@@ -403,17 +403,10 @@ function throwStone(c,m,model,t,reduced){
     c.restore()
    }else fill(c,'#ecdbc1',u,w,max(.7,d),max(.85,d*1.4))
   }else{
-   glow(c,u,w,max(9,d*2),'#ffb5735b')
+   if(d>2)glow(c,u,w,d*2,'#ffb5735b')
    if(d>2)rock(c,model,u,w,d,reduced?0:a)
-   else fill(c,'#ffd990',u-1,w-1,2,2)
+   else fill(c,'#b7a4be',u-.6,w-.6,1.2,1.2)
   }
- }
- if(t>=3.38){
-  const v=ease(3.38,4.42,t),[x,y,k]=project(m,-.5,-.85,14)
-  c.globalAlpha=sin(PI*sqrt(v))*.61
-  glow(c,x,y,k*(.67+v),'#e6b090b0')
-  c.strokeStyle='#ffd790';c.lineWidth=1
-  c.beginPath();c.ellipse(x,y,k*(.05+.78*v),k*(.04+.74*v),0,0,TAU);c.stroke()
  }
  c.restore()
 }

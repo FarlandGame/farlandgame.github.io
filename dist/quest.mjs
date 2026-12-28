@@ -4,15 +4,15 @@ import {icon} from './desktop-icons.mjs?v=16';
 import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {makeFire} from './quest-fire.mjs?v=19';
 import {makeRoad} from './quest-road.mjs?v=19';
-import {makeHorse} from './quest-horse.mjs?v=17';
+import {makeHorse} from './quest-horse.mjs?v=34';
 import {makeBank} from './quest-bank.mjs?v=18';
-import {makeShaft} from './quest-shaft.mjs?v=18';
+import {makeShaft} from './quest-shaft.mjs?v=34';
 import {makeAvatar} from './quest-avatar.mjs?v=20';
-import {makeRelic,crown} from './quest-relic.mjs?v=18';
+import {makeRelic,crown} from './quest-relic.mjs?v=34';
 import {prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=18';
 import {makeSpider,SPIDER_END} from './quest-spider.mjs?v=27';
 import {makeEnding,curtain,SHOCK_END,prepareShock} from './quest-effects.mjs?v=26';
-import {words} from './quest-lines.mjs?v=18';
+import {words} from './quest-lines.mjs?v=34';
 
 const {min,max,hypot,round,PI,exp,floor,sin,cos,atan2,abs}=Math;
 const clip=(x,a=0,b=1)=>min(b,max(a,x));
@@ -63,7 +63,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  }
  function say(){
    const last=line===L.dialogue.length-1;
-   $('.q-who').textContent=line===0?L.knight:'Farland_game';
+   $('.q-who').textContent='Farland_game';
    const phrase=$('.q-line');phrase.textContent=L.dialogue[line];
    b('next').hidden=last;$('.q-choices').hidden=!last;
    if(last)focus();
@@ -74,6 +74,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    scene=stage.dataset.stage=name;age=skip=0;dirty=true;auto=false;resetInput();focus();
    const field=FIELD.includes(name),windows=name==='bin'||name==='spider';
    cap=ROAD.includes(name)||name==='fire'?820000:field||name==='dissolve'||name==='shock'?510000:windows?1070000:600000;
+   if((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4)cap=Math.round(cap*.73);
    sky.hidden=!windows;tools.hidden=windows||['white','dissolve','shock'].includes(name);
    controls.hidden=!PLAY.includes(name);
    tip.hidden=!['meadow','ride','escape'].includes(name);mark.hidden=true;
@@ -121,7 +122,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    if(scene==='talk'){
      if(line<L.dialogue.length-1){if(id==='next'||id==='action'){line++;say()}}
      else if(id==='yes'||id==='no'){
-       if(id==='no'&&coronationComplete)memory.refuseAfterCoronation();
+       if(id==='no')memory.refuse(coronationComplete);
        enter(id==='yes'?'dissolve':'shock')
      }
      return
@@ -322,7 +323,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      case 'shock':if(age>=SHOCK_END)enter('bin');break;
      case 'dissolve':if(age>=3.15)return onExit();break;
      case 'spider':if(age>=SPIDER_END)enter('white');break;
-     case 'white':if(age>=2.55)return onThemes();break
+     case 'white':if(age>=2.55)return onThemes('flash');break
    }
    const interval=1/(scene==='talk'?20:30);
    if(!dirty&&dt&&skip<interval-.001)return;

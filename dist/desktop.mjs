@@ -5,15 +5,15 @@ import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {royalNames,royalIcon,makeRoyalGame} from './desktop-royal.mjs?v=33';
 import {makeBloom} from './desktop-bloom.mjs?v=16';
-import {makePeel,warmVisitor} from './desktop-peel.mjs?v=25.1';
+import {makePeel} from './desktop-peel.mjs?v=34';
 import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
-import {makeQuest} from './quest.mjs?v=27';
-import {makeAudio} from './quest-audio.mjs?v=27';
+import {makeQuest} from './quest.mjs?v=34';
+import {makeAudio} from './quest-audio.mjs?v=34';
 
-import {drawCut,drawEmerald} from './desktop-anime.mjs?v=31';
+import {drawCut,drawEmerald} from './desktop-anime.mjs?v=34';
 import {greenLabel} from './quest-inventory.mjs?v=30';
 const ANIME='ANIME';
 const WORD = 'FLOWER', SECRET = 'FARLAND_GAME', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -22,28 +22,9 @@ const keyNames={
   ru:['Золотой ключ','Фиолетовый ключ','Получен фиолетовый ключ'],es:['Llave de oro','Llave violeta','Has conseguido la llave violeta'],
   ko:['황금 열쇠','보라색 열쇠','보라색 열쇠를 얻었습니다'],ja:['金の鍵','紫の鍵','紫の鍵を手に入れた'],zh:['金钥匙','紫色钥匙','已获得紫色钥匙']
 };
-// Simplified silhouettes stay distinct at tray size: trefoil, diamond, emerald.
-function smallKey(metal,rim,edge,head){
-  return `<svg viewBox="0 0 42 42" aria-hidden="true" stroke-linejoin="round">
-    <path d="M15 20 20 15 40 35 35 40 31 36 28 39 24 35 27 32 25 30 22 33 18 29 21 26Z" fill="${metal}" stroke="${edge}" stroke-width="2"/>
-    <path d="M19 18 38 37M23 27l-3 3m9 3-3 3" fill="none" stroke="${rim}" stroke-width="2"/>
-    <path d="M18 24 24 18M31 37 37 31" fill="none" stroke="${metal}" stroke-width="3"/>
-    ${head}
-    <path d="M4 1 5 6 10 7 5 8 4 13 3 8 0 7 3 6ZM28 6 29 10 33 11 29 12 28 16 27 12 23 11 27 10Z" fill="#ffffec"/>
-  </svg>`;
-}
-const goldIcon=smallKey('#ffb224','#fff9ac','#633006',`
-  <path d="M6 13C0 2 15-2 17 6 28 1 30 18 22 18Q21 23 16 23C11 31 1 24 6 17Z" fill="#ffb41f" stroke="#6b340b" stroke-width="2"/>
-  <circle cx="14" cy="14" r="7" stroke="#fff9a6" stroke-width="2" fill="#9c5009"/>
-  <path d="M14 7 16 12 21 14 16 16 14 21 12 16 7 14 12 12Z" fill="#fff696"/>`);
-const violetIcon=smallKey('#a34eff','#f1dcff','#320965',`
-  <circle cx="13" cy="13" r="11" fill="#8622ef" stroke="#320965" stroke-width="2"/>
-  <path d="M13 3 22 13 13 23 4 13Z" fill="#c98aff" stroke="#f8eeff" stroke-width="1.5"/>
-  <path d="M13 6 19 13 13 20 7 13Z" fill="#5721bd"/><path d="M13 6 19 13 13 11 7 13Z" fill="white"/>`);
-const greenIcon=smallKey('#18e8a4','#d4ffde','#013d2f',`
-  <path d="M13 1 17 6 24 5 21 12 26 17 19 19 17 26 12 21 5 24 6 17 1 13 6 9 5 5 9 6Z" fill="#20df9c" stroke="#004432" stroke-width="2"/>
-  <path d="M9 6H17L21 11V16L16 21H11L6 17V10Z" fill="#006057" stroke="#fff2a1" stroke-width="1.7"/>
-  <path d="M9 9 16 8 19 12 14 19 8 14Z" fill="#20efa8"/><path d="M8 14 9 9 16 8 12 11Z" fill="white"/>`);
+import {keyIcon} from './key-model.mjs?v=34';
+const goldIcon=keyIcon('gold'),violetIcon=keyIcon('violet'),greenIcon=keyIcon('green');
+const modest=(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4;
 const baseApps = {
   computer:'Computer',bin:'Recycle Bin',notes:'Read me.txt',photo:'Cabin.jpg',game:'Cube Rush',folder:'Archive'
 };
@@ -70,7 +51,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     violetKey:{label:violetName,icon:violetIcon},
     greenKey:{label:greenLabel(lang),icon:greenIcon}
   };
-  if(!preview){music.warm('flower');warmVisitor()}
+  if(!preview)music.warm('flower');
   const themesLabel=lang==='fa'?'تم‌ها':'Themes',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
   root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
@@ -127,7 +108,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   let forward='',wrong='',minutes=-1,nextTime=0,errors=0,lastInput=0,alertTime=-1;
   let maximized=false,rewardUntil=0;
   const keyring=$('.pc-keyring'),reward=$('.pc-reward');
-  let reel=null,cutMode='',versions=false;
+  let reel=null,versions=false;
   // Rebuild only on mount, award or a history reset. Replaying a film cannot
   // duplicate a key and the order always matches the F inventory.
   function refreshKeys(){
@@ -227,8 +208,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
          ${button('run','Run it',symbol('run')+'<span>Run it</span>','pc-file pc-run')}
          ${button('anime','Anime',symbol('folder')+'<span>Anime</span>','pc-file pc-run pc-anime')}
          <div class="pc-cuts" hidden>
-          ${button('cel','Farland_game • Anime','<img alt="" src="assets/violet/anime31.webp"><span>Farland_game<br>Anime.mp4</span>','pc-file')}
-          ${button('shadow','Farland_game • Anime Skin','<img alt="" src="assets/violet/shadow31.webp"><span>Farland_game<br>Anime Skin.mp4</span>','pc-file')}
+          ${button('cel','Farland_game • Anime','<img alt="" src="assets/violet/anime34.webp"><span>Farland_game<br>Anime.mp4</span>','pc-file')}
          </div>
          ${button('secret','FARLAND_GAME.exe',symbol('run')+'<span>FARLAND_GAME.exe</span>','pc-file pc-run pc-unlisted')}
          <div class="pc-empty" hidden>No items match your search.</div>
@@ -280,7 +260,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     cmd('dir-F').classList.toggle('pc-first',!here);
     $('.pc-files').scrollTop=0;
     filterFiles();
-    const info=versions?'2 items':wrong?'0 items':done||path==='FARLAND'?'1 item':'26 items';
+    const info=versions?'1 item':wrong?'0 items':done||path==='FARLAND'?'1 item':'26 items';
     $('.pc-count').textContent=info;
     $('.sr').textContent='Archive '+[...here].join(' ')+', '+info;
     focus(wrong?$('.pc-lost button'):done?cmd(path===ANIME?(versions?'cel':'anime'):path===WORD?'run':'secret'):cmd(path==='FARLAND'?'dir-_':here?'dir-A':'dir-F'));
@@ -355,23 +335,23 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
      ${button('open-folder','Local Disk (C:)',symbol('folder')+'<span>Local Disk (C:)<i></i><small>7.12 GB free of 64 GB</small></span>')}</div>`;
   }
   function setupFilm(){
-    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt((phase==='peel'?740000:phase==='secret'?728000:1240000)/(width*height)));
+    const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt((modest?506000:phase==='peel'?740000:phase==='secret'?728000:1240000)/(width*height)));
     film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));
-    frame=phase==='bloom'?makeBloom(film):phase==='secret'?makeHeartFilm(film):makePeel(film);
+    frame=phase==='bloom'?makeBloom(film):phase==='secret'?makeHeartFilm(film):makePeel(film,reduced);
     prevFrame=-1;
   }
   function sizeCut(){
-    const limit=phase==='emerald'?1080000:1800000;
+    const limit=modest?525000:phase==='emerald'?1080000:1450000;
     const d=Math.min(window.devicePixelRatio||1,2,Math.sqrt(limit/Math.max(1,width*height)));
     film.width=Math.max(1,Math.round(width*d));film.height=Math.max(1,Math.round(height*d));prevFrame=-1;
   }
-  function playCut(mode){
+  function playCut(){
     const clip=new Audio('assets/violet/threshold30.m4a');
-    reel=clip;cutMode=mode;clip.muted=!sound;
+    reel=clip;clip.muted=!sound;
     const failed=()=>{if(reel===clip){stopCut();showKey('Playback error · Retry')}};
     width=width||screen.clientWidth;height=height||screen.clientHeight;
     close();change('anime');desk.inert=true;desk.hidden=true;reward.hidden=true;
-    sizeCut();film.hidden=false;film.setAttribute('aria-label','Farland_game • '+(mode==='cel'?'Anime':'Anime Skin'));
+    sizeCut();film.hidden=false;film.setAttribute('aria-label','Farland_game • Anime');
     const leave=escapeBar.querySelector('[data-do=exit]');
     leave.title=leave.textContent='Desktop';leave.setAttribute('aria-label',leave.title);
     escapeBar.hidden=false;lastInput=-3;focus(root);
@@ -408,7 +388,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(n===prevFrame)return;
     const c=film.getContext('2d'),w=film.width,h=film.height;
     if(award)drawEmerald(c,w,h,t,greenLabel(lang),reduced);
-    else drawCut(c,w,h,t,cutMode,reduced);
+    else drawCut(c,w,h,t,'cel',reduced);
     prevFrame=n;
   }
   document.addEventListener('visibilitychange',()=>{
@@ -419,7 +399,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   },opts);
   function project(which){
     close();alert.hidden=true;reward.hidden=true;change(which);desk.inert=true;
-    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A one-armed automaton reaches out from behind the wallpaper');
+    film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'A charge flies out of the dark and shatters the monitor');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
     const leave=escapeBar.querySelector('[data-do=exit]');
     leave.title=leave.textContent=which==='secret'?'Desktop':themesLabel;leave.setAttribute('aria-label',leave.title);
@@ -488,7 +468,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(op==='view')$('.pc-grid').classList.toggle('pc-small');
     if(memory.path===ANIME){
       if(op==='anime'){versions=true;showDir();return}
-      if(versions&&(op==='shadow'||op==='cel')){playCut(op);return}
+      if(versions&&op==='cel'){playCut();return}
     }
     if(op==='run'&&memory.path===WORD)project('bloom');
     if(op==='secret'&&memory.path===SECRET)project('secret');
@@ -537,7 +517,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     if(dead)return;
     if(quest){quest.step(dt,w,h);return}
     if(width!==w||height!==h)resize(w,h);
-    const last=age;age=phase==='bloom'||phase==='peel'||(phase==='secret'&&age<19)?music.tick(dt):age+dt;
+    const last=age;age=phase==='bloom'||(phase==='peel'&&age<6.92)||(phase==='secret'&&age<19)?music.tick(dt):age+dt;
     if(phase==='desktop'){
       if(app==='folder'&&!win.hidden&&memory.path.startsWith('FA'))warmHeart();
       if(!reward.hidden&&age>=rewardUntil)reward.hidden=true;
@@ -585,15 +565,13 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       if(age>=24)film.style.opacity=String(Math.max(0,(24.4-age)/.4));
       if(age>=24.4)endSecret();
     }else if(phase==='peel'){
-      // The motor and damaged contacts follow their own cues. Keep the
-      // original rip and impact track intact, including its tail in the cabin.
-      if(last<3.10&&age>=3.10)fx.play('servo');
       if(!music.playing()){
         if(last<1.6&&age>=1.6)fx.play('infect');
-        if(last<3.5&&age>=3.5)score.play('eyes');
         if(last<5.34&&age>=5.34)fx.play('tear');
-        if(last<7.72&&age>=7.72)fx.play('lunge');
       }
+      // Drop the old scare track with the light. The charge has its own impact.
+      if(last<6.92&&age>=6.92)music.play('');
+      if(last<7.32&&age>=7.32)fx.play('breach');
       if(age>=9.5)enterQuest();
     }
   }

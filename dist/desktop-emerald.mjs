@@ -1,3 +1,4 @@
+import {drawKey} from './key-model.mjs?v=34'
 // The Archive's jade key. All motion is sampled from the reward clock so
 // a late frame or a rotated display never restarts the summoning.
 const {sin,cos,PI,min,max,abs,exp,pow,hypot}=Math,TAU=2*PI
@@ -42,144 +43,16 @@ function glint(c,x,y,size,angle=0,col='#a2ffdd'){
  poly(c,[-1.85,0,-.11,-.06,0,-1.23,.09,-.06,1.85,0,.09,.06,0,1.23,-.11,.06],'#fffffd')
  c.restore()
 }
-// A cut octagon with independently lit crown, girdle and reflecting pavilion.
-function stone(c,x,y,w,h,t){
- const opacity=c.globalAlpha;c.save();c.translate(x,y);c.scale(w,h)
- const shape=[-.48,-1,.48,-1,1,-.52,1,.52,.48,1,-.48,1,-1,.52,-1,-.52]
- const side=['#62fff3','#147462','#053e39','#01cd82','#006445','#37ff93','#08844f','#14d8a1']
- const inner=['#009b65','#24ffb9','#02462a','#1be9a6','#a6ffeb','#00944e','#07513f','#17d98c']
- poly(c,shape,'#006942','#000f0d',.1)
- for(let i=0;i<8;i++){
-  const j=(i+1)%8,a=shape[2*i],b=shape[2*i+1],u=shape[2*j],v=shape[2*j+1]
-  const k=.58
-  poly(c,[a,b,u,v,k*u,k*v,k*a,k*b],side[i])
-  poly(c,[a,b,k*a,k*b,k*u,k*v],inner[i])
-  poly(c,[k*a,k*b,k*u,k*v,.12,.08],side[(i+2)%8])
-  c.globalAlpha*=.73*pow(max(0,cos(t+i*PI*.25)),7)
-  poly(c,[a,b,u,v,k*u,k*v],'#edfffe')
-  c.globalAlpha=opacity
- }
- poly(c,shape.map(a=>a*.58),gradient(c,0,-.6,.15,.65,'#00251ec8','#005236cf','#01ce76ad','#c3fff4a8'),'#bcfff785',.025)
- poly(c,[-.48,-1,.48,-1,.25,-.85,-.54,-.82,-.94,-.44,-1,-.52],'#dbfff9')
- line(c,-.86,.45,-.44,.85,'#d7fff2',.045)
- c.restore()
-}
-const patina='#092322',deep='#021010'
-function gilt(c,x,y,w,h){
- return gradient(c,x,y,w,h,'#693b15','#f4bd63','#fff9c9','#98601e','#3f1e0a','#d89a4c','#ffffc6','#b07228','#452311','#fff6bd')
-}
-function spindle(c,y,w,h,gold){
- const rod=gradient(c,-w,0,w,0,'#2c1409','#ffd885','#fff9c5','#cb8135','#975621','#4b260f','#f3bf63','#673919')
- poly(c,[-w,y,-w+2,y-2,w-2,y-2,w,y,w,y+h,w-3,y+h+2,-w+3,y+h+2,-w,y+h],rod,'#19140f',1.8)
- line(c,-w+1,y,w-1,y,'#ffe9a9',1.3);line(c,-w+1,y+h,w-1,y+h,gold,1)
-}
-function stem(c,face,slide,gold,jade,t){
- const stock=gradient(c,-15,0,15,0,'#ffe797','#463011','#006052','#51e4a5','#043b32','#031718','#021318','#126749','#eddf81')
- poly(c,[-15,-46,15,-46,12,100,14,199,0,225,-14,199,-12,100],stock,deep,3)
- for(const x of [-10,-6,6,10])line(c,x,1,x,103,abs(x)===6?'#a1f0be80':'#021b17',1)
- c.save();c.scale(face,1)
- poly(c,[-4,-27,4,-27,3,68,0,90,-3,68],patina,gold,1.65)
- for(let j=0;j<4;j++)poly(c,[-2,5+j*15,0,j*15,2,5+j*15,0,10+j*15],j%2?'#3ce396':'#bdffdf')
- poly(c,[-5,129,5,129,5,191,0,197,-5,191],patina,gold,2)
- for(let j=0;j<4;j++)stone(c,0,137+15*j,2.4,4,t+j)
- c.restore()
- for(const [y,w,h] of [[-32,21,6],[-20,18,14],[-4,22,6],[7,15,3],[93,14,3],[101,19,5],[109,16,10],[121,20,4],[196,18,5]])spindle(c,y,w,h,gold)
- poly(c,[-13,203,13,203,0,228],gold,deep,1.7)
- poly(c,[-6,205,5,205,0,220],jade)
-}
-// The cutout below the centre tooth stays open as the bit turns edge on.
-function wards(c,face,slide,gold,jade,t){
- const bit=[8,119,38,119,44,113,66,113,66,138,55,138,55,129,48,129,48,148,63,148,63,163,48,163,48,182,55,182,55,173,66,173,66,198,44,198,38,192,8,192]
- const layer=(shift,col,edge,width)=>{
-  c.save();c.translate(shift,0);c.scale(face,1)
-  poly(c,bit,col,edge,width);c.restore()
- }
- const count=1+Math.ceil(abs(slide)*5)
- for(let j=0;j<count;j++)layer((j/count*12-6)*slide,j<count/2?deep:'#623516',patina,2)
- c.save();c.translate(6*slide,0);c.scale(face,1)
- poly(c,bit,jade,'#160d08',5);poly(c,bit,null,gold,3.6)
- poly(c,[22,126,37,126,41,134,41,176,37,185,22,185],deep,gold,1.8)
- for(let i=0;i<3;i++){
-  const y=137+18*i
-  poly(c,[25,y,31,y-8,37,y,31,y+8],gold)
-  stone(c,31,y,3.5,4.7,t+1.2*i)
- }
- line(c,47,154,61,154,'#feeb9d',2)
- c.restore()
-}
-function scroll(c,col,ink,w){
- c.beginPath();c.moveTo(6,-71)
- c.bezierCurveTo(35,-59,55,-63,78,-78)
- c.bezierCurveTo(58,-48,107,-30,65,-3)
- c.bezierCurveTo(40,12,24,-16,48,-32)
- c.bezierCurveTo(71,-43,73,-15,57,-14)
- c.bezierCurveTo(65,-28,43,-23,54,-13)
- c.bezierCurveTo(73,-3,80,-42,56,-47)
- c.bezierCurveTo(21,-52,17,-28,6,-23)
- c.closePath();paint(c,col,ink,w)
-}
-function bow(c,face,slide,gold,jade,t){
- c.save();c.translate(0,-118)
- // The recessed metal walls become visible during the axial turn.
- const count=1+Math.ceil(abs(slide)*5)
- for(let layer=0;layer<count;layer++){
-  const i=layer/count*19-9
-  c.save();c.translate(slide*i,0);c.scale(face,1)
-  for(let j=0;j<4;j++){
-   c.rotate(PI*.5);scroll(c,i<1?patina:'#784417',deep,1.7)
-   poly(c,[-18,-57,0,-111,18,-57],patina,deep,1.5)
-  }
-  circle(c,0,0,58,deep)
-  c.restore()
- }
- c.translate(slide*10,0);c.scale(face,1)
- for(let j=0;j<4;j++){
-  c.rotate(PI*.5)
-  scroll(c,jade,deep,6);scroll(c,null,gold,4)
-  c.beginPath();c.moveTo(21,-57);c.quadraticCurveTo(49,-53,67,-64)
-  c.bezierCurveTo(58,-49,88,-35,68,-12);paint(c,null,'#66cf91',1.6)
-  poly(c,[40,-50,77,-77,52,-40],gold,deep,1.5)
-  poly(c,[46,-48,70,-70,52,-44],'#079769')
-  circle(c,58,-20,4,gold,deep,1)
-  circle(c,58,-20,1.8,'#bcffe5')
-  poly(c,[-26,-51,-11,-74,0,-112,11,-74,26,-51],jade,gold,3.8)
-  poly(c,[-12,-69,0,-99,12,-69,0,-49],gold,'#2b1d0e',1)
-  stone(c,0,-70,6.6,13,t+.8*j)
-  for(const s of [-1,1])line(c,s*13,-56,s*8,-62,'#d8ffbc',1.25)
- }
- for(const [r,col] of [[60,deep],[57,gold],[54,patina],[44,gold],[41,deep],[39,jade]])circle(c,0,0,r,col)
- for(let j=0;j<32;j++){
-  c.rotate(TAU/32)
-  if(j%4===0)poly(c,[-4,-49,0,-54,4,-49,0,-44],gold)
-  else circle(c,0,-49,1.5,'#f1cc86')
- }
- c.save();c.rotate(PI/4)
- poly(c,[-30,-30,30,-30,30,30,-30,30],gold,deep,1.6)
- c.restore()
- stone(c,0,0,35,35,t)
- for(let j=0;j<4;j++){
-  c.rotate(PI/2);poly(c,[-5,-42,0,-32,5,-42],gold)
- }
- c.restore()
-}
 function key(c,yaw,t,split,reduced){
- const face=cos(yaw),slide=sin(yaw)*(face<0?-1:1)
- const shift=18*cos(t*3)+9*slide
- const gold=gilt(c,-109+shift,-130,89+shift,65),jade=gradient(c,-90,-110,110,24,'#022824','#0b7450','#37ba8c','#0c4c42','#021413','#0a5847','#54d6a0')
- c.save();c.translate(155*split,110*split);c.rotate(split*.74)
- wards(c,face,slide,gold,jade,t*3);c.restore()
- c.save();c.translate(-60*split,150*split)
- stem(c,face,slide,gold,jade,t*3);c.restore()
- c.save();c.translate(0,-178*split)
- bow(c,face,slide,gold,jade,t*3)
- if(!reduced){
-  c.globalCompositeOperation='lighter'
-  glow(c,10*slide,-118,73,'#00cb80',.18+.08*sin(t*4))
-  for(const [x,y,a,r] of [[-23,-143,1.55,25],[57,-180,1.9,11],[11,-196,2.42,14],[-49,-82,2.97,13]]){
-   glint(c,x*face+slide*10,y,r*pulse(a,.14,t),-.48)
-  }
-  glint(c,32*face+slide*8,137,19*pulse(2.16,.16,t),-.48,'#ffe19f')
+ const turn=yaw+.43
+ drawKey(c,'green',turn,split)
+ if(reduced)return
+ c.save();c.translate(0,-178*split);c.globalCompositeOperation='lighter'
+ const face=cos(turn),slide=sin(turn)
+ for(const [x,y,a,r] of [[-54,-194,1.55,19],[74,-158,2.55,12],[-46,-68,2.97,9]]){
+  glint(c,x*face+slide*14,y,r*pulse(a,.13,t),-.48)
  }
+ glint(c,78*face+slide*8,118,14*pulse(2.16,.16,t),-.48)
  c.restore()
 }
 function seal(c,t,a,round){
@@ -347,7 +220,7 @@ export function drawEmerald(c,w,h,t,label,reduced=false,seeded=false){
   const angle=reduced?.59:.59+.04*drift-1.4*(1-assemble)+.14*bounce-.68*collect
   c.save();c.translate(0,reduced?0:(6*drift-14*bounce)*close)
   c.rotate(angle);c.scale(k,k);c.globalAlpha=start*(1-collect)
-  glow(c,0,-108,202,'#6cffab',.66)
+  glow(c,0,-108,202,'#6cffab',.38)
   glow(c,0,92,106,'#021c16',.85,1.89)
   key(c,yaw,u,reduced?0:1-assemble,reduced)
   c.restore()

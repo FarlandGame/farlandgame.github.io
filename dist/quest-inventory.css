@@ -44,12 +44,13 @@
 .kq-rim {position:absolute;inset:6px;pointer-events:none}
 .kq-rim svg {position:absolute;width:clamp(38px,9vw,66px);height:auto;opacity:.86}
 .kq-rim svg:nth-child(1){left:0;top:0}
+.kq-rim svg:nth-child(-n+2){width:24px}
 .kq-rim svg:nth-child(2){right:0;top:0;transform:rotate(90deg)}
 .kq-rim svg:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}
 .kq-rim svg:nth-child(4){left:0;bottom:0;transform:rotate(270deg)}
 #farland-opening-v4 .kq .kq-close {
- position:absolute;top:10px;inset-inline-end:11px;width:44px;height:44px;
- border-radius:50%;background:none;color:#dfc8a9
+ position:absolute;top:14px;inset-inline-end:14px;width:44px;height:44px;
+ border-radius:50%;background:none;color:#dfc8a9;outline-offset:-5px
 }
 .kq-close svg {height:23px;width:23px}
 #farland-opening-v4 .kq .kq-close:hover {color:#fff;filter:drop-shadow(0 0 5px #ba73fc)}
@@ -74,11 +75,12 @@
 }
 .kq-tray {display:flex;align-items:flex-start;justify-content:center;gap:clamp(5px,1vw,22px);margin-top:clamp(3px,1.4vh,14px)}
 .kq-piece {min-width:0;display:flex;flex-flow:column;align-items:center;position:relative;flex:1}
-.kq-piece svg {
- display:block;width:min(100%,36vh,224px);height:auto;aspect-ratio:1;overflow:visible;
+#farland-opening-v4 .kq-piece :is(svg,canvas) {
+ position:static;display:block;width:min(100%,36vh,224px);height:auto;aspect-ratio:1;overflow:visible;
  background:radial-gradient(ellipse,var(--aura),transparent 69%)
 }
-.kq-piece:only-child svg {width:min(100%,36vh,242px)}
+#farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,36vh,242px)}
+.kq-green {--aura:#0bf4912d;color:#7ef4be}
 .kq-gold {--aura:#de86363b;color:#ffdd97}
 .kq-violet {--aura:#8024e655;color:#dfc0ff}
 .kq-empty {--aura:#9651b726;color:#ddccec}
@@ -93,16 +95,17 @@
 @media(max-height:440px){
  #farland-opening-v4 .kq-panel {width:min(470px,100%);padding-block:14px 17px}
  .kq-divider {height:13px}
- .kq-piece svg,.kq-piece:only-child svg {width:min(100%,35vh,155px)}
+ #farland-opening-v4 .kq-piece :is(svg,canvas),#farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,35vh,155px)}
  #farland-opening-v4 #kq-total{font-size:21px}
 }
 @media(max-height:300px){
- .kq-piece svg,.kq-piece:only-child svg {width:min(100%,28vh)}
+ #farland-opening-v4 .kq-piece :is(svg,canvas),#farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,28vh)}
 }
 @media(prefers-reduced-motion:no-preference){
  .kq-veil {animation:kq-veil .16s ease-out both}
  .kq-panel {animation:kq-lift .23s cubic-bezier(.15,.65,.3,1) both}
  .kq-float {animation:kq-hover 4.1s ease-in-out infinite alternate}
+ .kq-green .kq-float {animation-delay:-1.15s}
  .kq-violet .kq-float {animation-delay:-2.3s}
  @keyframes kq-hover {from{transform:translateY(-2px)}to{transform:translateY(3px)}}
  @keyframes kq-veil {from{opacity:0}}

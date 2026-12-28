@@ -1,14 +1,23 @@
-// The same grove module is re-used across cube selections within one document.
-// Only the two unspent keys cross the boundary. No inventory goes into storage.
-let inheritance=null;
-export function resetCycle(){inheritance=null}
-export function beginVisit(){
+// This module lives only in the grove entry. A reload forgets the entire trip.
+let receipt=null;
+export function resetCycle(){receipt=null}
+export function violetOffer(){
+ if(!receipt)return null;
+ const {coronation,violetKey}=receipt;
+ return {coronation,violetKey,available:coronation&&violetKey}
+}
+export function beginVisit(useViolet=false){
+ // The ordinary route stays playable, including after a declined offer.
+ // An unlocked key opens a door, it isn't removed from the bag.
+ const crowned=!!(useViolet&&violetOffer()?.available);
  const memory={
-  path:'',note:null,goldenKey:false,crowned:!!inheritance,
-  violetKey:inheritance?.violetKey??false,greenKey:inheritance?.greenKey??false,
-  refuseAfterCoronation(){
-   if(!memory.goldenKey||memory.crowned)return;
-   inheritance={violetKey:memory.violetKey,greenKey:memory.greenKey};
+  path:'',note:null,goldenKey:false,crowned,
+  violetKey:!!receipt?.violetKey,greenKey:!!receipt?.greenKey,
+  refuse(coronationComplete){
+   receipt={
+    coronation:!!(receipt?.coronation||(memory.goldenKey&&coronationComplete)),
+    violetKey:memory.violetKey,greenKey:memory.greenKey
+   }
   }
  };
  return memory

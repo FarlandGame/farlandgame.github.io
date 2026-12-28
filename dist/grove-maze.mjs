@@ -1,3 +1,4 @@
+import {drawKey} from './key-model.mjs?v=34'
 // A buried observatory west of the lake. Floor cells, walls and the map use
 // one layout so a path drawn on the map is always physically passable.
 const plan=[
@@ -67,19 +68,15 @@ function flare(c,x,y,r,col,s=1){
 function star(c,x,y,r,col){
  poly(c,col,x,y-r*1.6,x+r*.14,y-r*.18,x+r,y,x+r*.14,y+r*.18,x,y+r*1.6,x-r*.14,y+r*.18,x-r,y,x-r*.14,y-r*.18)
 }
-function key(c,x,y,k,a){
- c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);c.lineJoin='round';
- const g=glaze(c,-50,100,'#d7882c','#fff7a1','#ce7727','#ffdd74','#d1762e','#fffca4');
- for(const [w,col] of [[6,'#532242'],[4,g]]){
-  circle(c,0,-20,13,13,col,w);
-  for(let j=0;j<3;j++){
-   circle(c,cos(j*PI*.5)*13,-20-sin(j*PI*.5)*13,5,5,col,w*.68)
-  }
-  line(c,0,-7,0,39,col,w+1);line(c,0,22,12,22,col,w);line(c,0,32,12,32,col,w);
-  line(c,12,20,12,26,col,w*.82);line(c,12,30,12,36,col,w*.82)
+// The maze and its map share a small, once-rendered metal plate.
+function goldenKey(){
+ const sprite=paint(228,472,c=>{
+  c.translate(114,236);drawKey(c,'gold',.4)
+ })
+ return (c,x,y,k,a)=>{
+  c.save();c.translate(x,y);c.rotate(a);c.scale(k/5.4,k/5.4)
+  c.drawImage(sprite,-114,-236);c.restore()
  }
- for(const h of [-6,-2,14,17])rect(c,-6,h,12,2,'#fffab8');
- line(c,-1,-1,-1,37,'#fffddd',1.2);star(c,0,-20,5,'#fffde1');c.restore()
 }
 function seal(c,x,y,r,t,col='#eccd80'){
  c.save();c.translate(x,y);c.scale(r/100,r/172);
@@ -212,6 +209,18 @@ function lamp(){
 // clear runs and a single corner in sight. Dragging uses normal collision.
 export function makeMaze(){
  const floors=[],blocks=[],lit=lamp(),seen=new Set(),trail=[];
+ const key=goldenKey()
+ let elapsed=0,nextFoot=0
+ function tick(dt){
+  elapsed+=dt
+  let n=0
+  while(n<trail.length&&elapsed-trail[n].time>=5)n++
+  if(n)trail.splice(0,n)
+ }
+ function opacity(m){
+  const p=bound((elapsed-m.time-1.6)/3.4)
+  return .79*(1-p*p*(3-2*p))
+ }
  const isTorch=(i,j)=>free(i,j+1)&&((i*13+j*5)%8===2||i===1&&j===12||i===9&&j===6);
  function pass(x,y){
   for(const a of [-19,19])for(const b of [-13,13]){
@@ -238,7 +247,8 @@ export function makeMaze(){
   seen.add(i+cols*j);
   const prev=trail[trail.length-1];
   if(!prev||hypot(prev.x-p.x,prev.y-p.y)>26){
-   trail.push({x:p.x,y:p.y,a:p.angle});if(trail.length>180)trail.shift()
+   trail.push({x:p.x,y:p.y,a:p.angle,time:elapsed,side:nextFoot?5:-10})
+   nextFoot^=1
   }
  }
  function draw(c,t,view,p,actor,picked){
@@ -258,14 +268,13 @@ export function makeMaze(){
    if(!free(i,j-1))rect(c,x,y,tw,42,glaze(c,y,42,'#050412e8','#03061300'));
    if(!free(i-1,j))rect(c,x,y,9,th,'#07091987');
    if(!free(i+1,j))rect(c,x+tw-8,y,8,th,'#0a0b1a8f');
-   if(seen.has(i+j*cols))rect(c,x+2,y+2,tw-4,th-4,'#9955f913')
   }
   const [hx,hy]=heart;
   for(let i=0;i<trail.length;i++){
    const m=trail[i];
    if(m.x<view.left-6||m.x>view.right+6||m.y<view.top-7||m.y>view.bottom+7)continue;
-   c.save();c.translate(m.x,m.y);c.rotate(-m.a);c.globalAlpha=.25+i/trail.length*.56;
-   rect(c,i%2?6:-10,-6,5,8,'#ce89ff');rect(c,i%2?6:-10,-10,5,3,'#9366ed');c.restore()
+   c.save();c.translate(m.x,m.y);c.rotate(-m.a);c.globalAlpha*=opacity(m);
+   rect(c,m.side,-6,5,8,'#ce89ff');rect(c,m.side,-10,5,3,'#9366ed');c.restore()
   }
   const [ex,ey]=threshold;
   if(x0<=1&&y1>=13){
@@ -336,9 +345,9 @@ export function makeMaze(){
    }
    c.restore()
   }
-  flare(c,x,y,149,'#ff991e95');flare(c,x,y,76,'#ffd66371');
+  flare(c,x,y,126,'#ff991e76');flare(c,x,y,67,'#ffd66354');
   key(c,x,y,1.1+k,-.72+.14*sin(t*1.9)+k*6.3);
-  for(let i=0;i<28;i++){
+  for(let i=0;i<11;i++){
    const a=i*2.4+t*.52,u=(i*.639+.32*t)%1,r=39+19*sin(i)+15*u;
    star(c,x+cos(a)*r*(1+2*k),y+sin(a)*r*.61-u*28,1.3+(1+sin(t*4+i))*1.8,'#ffe795')
   }
@@ -351,8 +360,13 @@ export function makeMaze(){
   rect(c,-.2,-.2,cols+.4,rows+.4,'#15172b');
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)if(free(i,j)){
    rect(c,i,j,1.02,1.02,seen.has(j*cols+i)?'#6a4a8d':'#3a525e');
-   if(seen.has(j*cols+i))circle(c,i+.5,j+.5,.07,.07,'#dcbeff')
   }
+  c.save()
+  for(const m of trail){
+   c.globalAlpha=opacity(m)
+   circle(c,m.x/tw+.5,m.y/th+.5,.07,.07,'#ecdcff')
+  }
+  c.restore()
   flare(c,9.5,7.5,1.2,'#f8ac3fcc');key(c,9.5,7.5,.016,.72);
   poly(c,'#86e9e4',1.1,13.33,1.5,13.73,1.9,13.33);
   for(const [u,v] of [[0,0],[0,rows],[cols,0],[cols,rows]]){
@@ -362,5 +376,5 @@ export function makeMaze(){
   circle(c,px,py,.3,.3,'#e2bdff');circle(c,px,py,.18,.18,'#9136ff');
   c.restore()
  }
- return {pass,walk,draw,map,remember}
+ return {pass,walk,draw,map,remember,tick}
 }

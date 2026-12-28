@@ -4,7 +4,7 @@
  pointer-events:none;display:grid;place-content:center;border:1px solid #eeb86887;border-radius:50%;
  background:radial-gradient(closest-side,#5d3626,#171229f0);box-shadow:inset 0 0 0 3px #141228,0 0 19px #f8a75544
 }
-#farland-opening-v4 [data-grove-key] svg {width:33px;height:33px;fill:none;stroke:#ffdf87;stroke-width:2.3;stroke-linecap:round;filter:drop-shadow(0 0 3px #eb8137)}
+#farland-opening-v4 [data-grove-key] svg {width:33px;height:33px;filter:drop-shadow(0 2px 2px #160c17)}
 #farland-opening-v4 .grove-relic {
  position:absolute;bottom:max(66px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
  color:#fff2cc;width:max-content;max-width:85vw;text-align:center;text-shadow:0 2px 3px #000;

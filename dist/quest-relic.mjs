@@ -1,3 +1,4 @@
+import {drawKey} from './key-model.mjs?v=34'
 // Keyhole Moon. A miniature brass movement suspended over the meadow.
 // Each panel, the turntable and the hinged lid share one orthographic camera.
 const {min,max,sin,cos,hypot,PI,abs}=Math,turn=PI*2
@@ -106,19 +107,10 @@ function emblem(c,x,y,k){
  }
  c.restore()
 }
-// The same trefoil bow, garnet point and two teeth as the labyrinth key.
+// Pivot around the tip while the key turns in the lock.
 function key(c,x,y,scale,a,t){
- c.save();c.translate(x,y);c.rotate(a);c.scale(scale,scale);c.translate(0,-39)
- const g=color(c,-12,-36,9,38,'#d7882c','#fff7a1','#ce7727','#ffdd74','#d1762e','#fffca4')
- c.scale(1-.92*sin(t*PI)**2,1)
- for(const [w,col] of [[6,'#50223d'],[4,g]]){
-  oval(c,0,-20,13,13,col,w)
-  for(let j=0;j<3;j++)oval(c,cos(j*PI*.5)*13,-20-sin(j*PI*.5)*13,5,5,col,w*.68)
-  ray(c,0,-7,0,39,col,w+1);ray(c,0,22,12,22,col,w);ray(c,0,32,12,32,col,w)
-  ray(c,12,20,12,26,col,w*.82);ray(c,12,30,12,36,col,w*.82)
- }
- for(const h of [-6,-2,14,17])tint(c,-6,h,12,2,'#fffab8')
- ray(c,-1,-1,-1,37,'#fffddd',1.2);flash(c,0,-20,5)
+ c.save();c.translate(x,y);c.rotate(a);c.scale(scale/5.4,scale/5.4);c.translate(0,-212)
+ drawKey(c,'gold',.38+t*PI)
  c.restore()
 }
 function gear(c,x,y,r,n,t){

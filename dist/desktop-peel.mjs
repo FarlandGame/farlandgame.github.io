@@ -1,10 +1,9 @@
 import {makeVirus} from './desktop-virus.mjs?v=20'
-import {makeVisitor,warmVisitor} from './desktop-visitor.mjs?v=25.1'
+import {makeCharge} from './desktop-charge.mjs'
 import {makeSplinter} from './desktop-splinter.mjs?v=23'
-export {warmVisitor}
 // The underside of the cabin display. Everything lives on an isolated,
 // transparent canvas. No screen capture or OS windows are involved.
-const { sin, cos, abs, PI, floor, min, max, hypot, atan2 } = Math
+const { sin, cos, PI, floor, min, max, atan2 } = Math
 const sat = x => min(1,max(0,x))
 const mix = (a,b,t) => a+(b-a)*t
 function ease(a,b,t) {
@@ -158,100 +157,6 @@ function surge(t){
  }
  return intensity
 }
-function kick(t,start,rate=18){
- const dt=t-start
- return dt>0?Math.exp(-dt*6.2)*sin(dt*rate):0
-}
-// The rack is still mounted behind the desktop as its adhesive releases.
-// A motor stalls, the shutter hunts for focus, then the whole rack lunges.
-function pose(w,h,t,low){
- const d=min(w,h),mobile=ease(1.23,.54,w/h)
- const E=(a,b)=>ease(a,b,t),v=low?0:1,clock=low?0:t
- const waking=E(2.42,3.54),lock=E(3.43,3.56)-E(4.33,4.52)
- const travel=low?E(2.1,6.2):E(5.04,6.17)
- const drag=E(4.16,4.97)-E(4.99,5.41)
- const twitch=E(6.375,6.47)-E(6.81,6.95)
- const recoil=E(6.95,7.57),attack=v*E(7.717,7.972)
- const second=E(8.166,8.448),snap=E(7.979,8.142)
-
- const charge=low?0:surge(t)
- const shock=low?0:kick(t,7.86,62)*.044+kick(t,8.41,74)*.049
- const kickback=low?0:kick(t,5.72,14)+kick(t,6.4,22)-kick(t,6.84,27)
- const push=v*(attack-.23*snap+.51*second)
- // The waist stays beyond the bottom of the display as the fold opens.
- // On tall screens the head enters from the corner before the chest fills
- // the frame. Never scale the whole figure down to fit its outstretched arm.
- const reveal=low?1:E(5.04,5.83)
- const dolly=v*E(6.88,7.44)
- const waist=h/1990*(1+v*(.019*kickback+.009*sin(clock*2.7)))
- const rest=mix(d*(.000288+.000068*waking+.000028*drag),waist,reveal)
- const k=mix(mix(rest,h/1680,dolly),max(h/1560,min(w/712,h/650)),push)
- const s=attack*(1-.64*snap+.31*second)
- const centre=.5+.088*ease(2.14,1.34,w/h)-.077*mobile
- const x=mix(w-d*(.185+.029*waking),w*mix(centre,.5,dolly),travel)
-   +v*d*((1-attack)*(.012*sin(t*4.2)-.009*kickback)+s*.017*sin(t*40)+.63*shock)
- const y=mix(mix(d*(.188+.019*drag+.006*sin(clock*3.1)),h*(.242+.012*kickback+.026*mobile),reveal),
-   h*(.27+.102*mobile+.014*kickback+.038*recoil),dolly)
-   +v*attack*h*(-.106+.075*mobile+.068*snap-.173*second+shock)
- const roll=v*(.087*sin(2.6*t)+.171*(1-travel)-.23*lock-.083*drag-.29*twitch+.22*recoil
-  +.17*kickback+attack*(-.17-.068*sin(t*24)+.136*snap-.20*second))
- const yaw=v*(.24*(1-travel)-lock*.16-.086*cos(2*t)-.19*twitch-.11*kickback+.08*sin(t*21)*s)
- const pitch=v*(.128*(1-waking)+.087*lock+.038*sin(4*t)+.062*kickback+.10*recoil-.15*attack-.065*second)
- const prepare=v*(E(6.9,7.17)-E(7.67,7.88))
- const jaw=low?.092:.28+.052*cos(t*4.9)-.116*lock-.14*drag-.13*twitch+.062*kickback
-   +.057*prepare-.367*attack+.424*snap-.51*second+.033*sin(t*49)*attack+.12*kick(t,8.445,49)
- const lean=v*(.054*(1-travel)-.065*lock+.049*kickback+.032*sin(t*3.2))
- const lightLevel=low?.76: .36+.42*waking+.09*travel+.25*charge+.056*sin(clock*7.7)-.14*prepare+.11*attack
- return {x,y,k,t,mobile,roll,yaw,pitch,jaw,lean,low,travel,attack,charge,lightLevel}
-}
-// Short the folded sheet to the severed shoulder loom. The arc follows the
-// moving crease and dies as the last contact tears away.
-function tripped(c,fold,actor,t,level){
- const {w,h,q,nx,ny,point}=fold,d=min(w,h)
- const [x,y]=actor.body(928,1280)
- let a=Infinity,b=-Infinity
- for(const p of fold.poly)if(abs(p.p-q)<.001){a=min(a,p.z);b=max(b,p.z)}
- if(a>=b)return
- const at=(x-w)*ny+y*nx
- const [u,v]=point(min(b-3,max(a+3,at-d*.097)),0)
- const r=seed(301+floor(t*34))
- const len=hypot(u-x,v-y)
- if(len<5||len>.78*d)return
- c.save();c.globalAlpha=level;c.lineCap='round';c.lineJoin='round'
- c.globalCompositeOperation='lighter'
- c.beginPath();c.moveTo(x,y)
- for(let i=1;i<17;i++){
-   const j=i/17,l=(.5-r())*len*.13
-   c.lineTo(mix(x,u,j)+l,mix(y,v,j)+(.5-r())*.12*len)
- }
- c.lineTo(u,v)
- stroke(c,'#154bff4d',d*.011);stroke(c,'#6adaffbd',d*.004);stroke(c,'#e6faff',max(.74,d*.00156))
- glow(c,u,v,d*.092,d*.093,'#207affc8');glow(c,x,y,d*.142,d*.137,'#508fff7a')
- glow(c,u,v,d*.131,d*.004,'#90deffda')
- c.restore()
-}
-// Floats and sparks are deterministic on the soundtrack clock.
-function chamber(c,P,w,h){
- const {x,y,k,t,attack,travel,low,charge}=P,d=min(w,h)
- const random=seed(9891),clock=low?0:t
- c.save()
- const depth=1+1.9*attack
- c.globalCompositeOperation='lighter'
- for(let i=0;i<43;i++){
-  const z=random(),v=(random()+clock*(.023+.063*z))%1
-  const px=x+(w*(random()-.5)+sin(i+clock)*d*.041)*depth
-  const py=y+(h*(.6-v)+cos(2*i+clock)*d*.024)*depth
-  const sz=(.4+1.5*z*z)*d/640
-  const bright=.24+.39*z+.16*cos(clock*7+i)
-  c.globalAlpha=bright
-  if(i%5===0)glow(c,px,py,sz*5,sz*5,'#ff390a63')
-  box(c,i%3?'#ac170a':'#ffa467',px,py,sz,sz*(1+attack*11))
- }
- const cx=x+.19*d,cy=y+.68*d
- c.globalAlpha=(1-attack)*(.48+.19*charge)
- glow(c,cx,cy,k*875,k*640,'#78070758')
- c.restore()
-}
 function badSignal(c,w,h,t,intensity){
  if(intensity<=.02)return
  const rand=seed(floor(t*30)*33)
@@ -264,7 +169,7 @@ function badSignal(c,w,h,t,intensity){
  c.restore()
 }
 function blackout(c,w,h,t,low){
- const a=low?ease(8.38,9.37,t):ease(8.79,9.21,t)
+ const a=low?ease(8.68,9.37,t):ease(8.88,9.21,t)
  if(!a)return
  c.save()
  if(low){
@@ -281,59 +186,48 @@ function blackout(c,w,h,t,low){
  }
  c.restore()
 }
-export function makePeel(canvas,files=warmVisitor()){
+// The wall of alert windows grows out of the exposed corner. The lights
+// inside the cabinet go out in sequence before the charge breaks through.
+export function makePeel(canvas,reduced=false){
  const c=canvas.getContext('2d'),backdrop=makeVirus(canvas),fracture=makeSplinter(canvas)
- let actor,glass
- return (seconds,low=false)=>{
+ const charge=makeCharge()
+ let glass
+ return (seconds,low=reduced)=>{
   const w=canvas.width,h=canvas.height,d=min(w,h)
   if(!d)return
   const t=max(0,seconds)
   c.clearRect(0,0,w,h)
   if(t>9.46){box(c,'black',0,0,w,h);return}
-  if(!actor&&files.visitor&&t>.08)actor=makeVisitor(files.visitor)
-  if(actor&&t<2.32)actor.prepare()
   const paper=fold(w,h,t,low)
   if(paper.closed)return
+  charge.prepare(t)
   if(!glass){
    const f=surface(256,256),g=f.createRadialGradient(128,115,53,128,124,182)
    g.addColorStop(0,'#00000700');g.addColorStop(.59,'#0102094b');g.addColorStop(1,'#000006e8')
    box(f,g,0,0,256,256);glass=f.canvas
   }
-  const P=pose(w,h,t,low),{x,y,k,attack,charge,travel}=P
-  const reveal=ease(2.27,3.25,t)
-  const dark=low?0:ease(7.03,7.41,t)*(1-ease(7.704,7.81,t))
+  const travel=ease(5.12,6.25,t),surgeLevel=low?0:surge(t)
+  const x=mix(w-.22*d,w*.5,travel),y=mix(.19*d,h*.45,travel)
+  const impact=t-8.44,shock=low?0:ease(0,.13,impact)
+  const dark=ease(6.62,7.18,t)*(1-ease(7.29,8.47,t))
   c.save()
   if(!paper.off)crease(c,paper)
-  backdrop(t,low,x,y,k*2.35,travel,attack)
-  box(c,'rgba(3,1,7,'+(.085+.21*travel+.29*attack)+')',0,0,w,h)
-  if(reveal>0&&t<9.21){
-    c.save();c.globalAlpha=reveal
-    glow(c,x,y+463*k,943*k,1202*k,'#080207ed')
-    if(!low&&charge)glow(c,x-110*k,y+907*k,k*1062,k*610,'#3477bc68')
-    let coordinates
-    if(actor)coordinates=actor(c,P)
-    // Keep the eye visible if the network is still decoding the full plate.
-    if(!actor)glow(c,x-184*k,y,k*30,k*21,'#ff0c0cfa')
-    if(coordinates&&!low&&t>3.37&&t<5.96&&charge>.081)tripped(c,paper,coordinates,t,charge)
-    c.restore()
-    chamber(c,P,w,h)
-  }
-  c.drawImage(glass,0,0,w,h)
-  if(!low)badSignal(c,w,h,t,.4*charge+.36*attack)
-  if(dark>0){
-    c.save();c.globalAlpha=.989*dark;box(c,'#010105',0,0,w,h)
-    const pinpoint=1-ease(7.41,7.56,t)+ease(7.61,7.74,t)
-    c.globalAlpha=dark*pinpoint
-    glow(c,x-170*k,y,28*k,24*k,'#ff0303ef')
-    glow(c,x-170*k,y,4.6*k,4*k,'#fff1c8')
-    c.restore()
-  }
+  // Pull the wall away from the viewer while the glass stays at its true
+  // panel coordinates. Avoid rerendering an occluded rack after detonation.
+  if(impact<.27){
+   backdrop(t,low,x,y,d/1100,travel,shock)
+   box(c,'rgba(3,1,7,'+(.05+.81*dark+.11*travel)+')',0,0,w,h)
+   c.drawImage(glass,0,0,w,h)
+   if(!low)badSignal(c,w,h,t,.52*surgeLevel+.53*shock)
+   if(impact>.12)box(c,'rgba(3,1,7,'+ease(.12,.27,impact)+')',0,0,w,h)
+  }else box(c,'#030107',0,0,w,h)
+  charge.draw(c,w,h,t,low)
   c.restore()
   if(!paper.off){
     sheet(c,paper,t,low)
     if(!low)fray(c,paper,t)
   }
-  if(t>.8)fracture(t-8.44,low,w*.5,h*.5)
+  if(t>.8)fracture(impact,low,w*.5,h*.5)
   blackout(c,w,h,t,low)
  }
 }

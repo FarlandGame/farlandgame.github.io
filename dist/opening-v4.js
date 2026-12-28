@@ -55,11 +55,18 @@ function themeSlam(){if(!enabled||!bus||ac?.state!=='running'||document.hidden)r
 function stopThemeTimer(){if(themeTimer){clearTimeout(themeTimer);themeTimer=0;}}
 function scheduleThemeTick(){stopThemeTimer();if(closed||!themeStarted||chosenTheme>=0||reduced)return;themeTimer=setTimeout(()=>{themeTimer=0;if(closed||!themeStarted||chosenTheme>=0)return;if(!document.hidden){themeColor((themeIndex+1)%colors.length);themeTick(themeIndex);}scheduleThemeTick();},1040);}
 function resetTheme(){cancelSelection();overlayFlow?.destroy();overlayFlow=null;redFlow?.destroy();redFlow=null;stopThemeTimer();themeStarted=false;themeAge=0;chosenTheme=-1;themeIndex=0;themeTitle.hidden=true;themeTitle.classList.remove('opening-theme-hit');themeStatus.textContent='';for(const b of targets)b.setAttribute('aria-pressed','false');}
-function beginTheme(){if(themeStarted)return;finished=true;phase='done';themeStarted=true;themeAge=reduced?.42:0;chosenTheme=-1;releaseAudio();if(enabled&&ac?.state==='running')makeBus();themeText();themeColor(0);themeTitle.hidden=false;themeTitle.classList.remove('opening-theme-hit');void themeTitle.offsetWidth;themeTitle.classList.add('opening-theme-hit');themeSlam();syncUI();scheduleThemeTick();}
-function returnToThemes(){
+function beginTheme(){if(themeStarted)return;rising=false;finished=true;phase='done';themeStarted=true;themeAge=reduced?.42:0;chosenTheme=-1;releaseAudio();if(enabled&&ac?.state==='running')makeBus();themeText();themeColor(0);themeTitle.hidden=false;themeTitle.classList.remove('opening-theme-hit');void themeTitle.offsetWidth;themeTitle.classList.add('opening-theme-hit');themeSlam();syncUI();scheduleThemeTick();}
+let rising=false;
+function returnToThemes(reason){
   if(closed)return;
   resetTheme();hover=-1;keyFocus=-1;hoverScale.fill(1);hoverLift.fill(0);
   delete html.dataset.farlandTheme;try{localStorage.removeItem('farland-theme-v1');}catch{}
+  if(reason==='flash'&&!reduced){
+    // On the white frame the original cube rig rises back into the shot.
+    // Reuse its split, landings, hitboxes and score. Keep the chosen language.
+    cancelAnimationFrame(raf);raf=0;lastFrame=0;started=true;finished=false;paused=0;
+    rising=true;startBoxes();resizeBuffer();render(t);root.focus({preventScroll:true});animateHover();return
+  }
   beginTheme();resizeBuffer();themeStatus.textContent=themeTitle.textContent;root.focus({preventScroll:true});render(t);animateHover();
 }
 const themeLoadError={
@@ -222,7 +229,7 @@ function scheduleScore(start,part='energy'){
   detonation(at(T.burst));
   return;
   }
-  noise(at(T.drop),5100,220,.99,.44,0,.86);tone(at(T.drop),210,65,1.10,.19,0,'triangle',.88);landSound(at(T.land),0,true);
+  noise(at(T.drop),rising?230:5100,rising?4200:220,.99,.44,0,.86);tone(at(T.drop),rising?51:210,rising?237:65,1.10,.19,0,'triangle',.88);landSound(at(T.land),0,true);
   fracture(at(T.crack),.51);noise(at(T.split),1700,6800,.32,.28,0,.058);tone(at(T.split),95,248,.29,.085,0,'triangle');
   for(let i=0;i<8;i++){const end=T.arrival+i*T.stagger,pan=(i-3.5)/4.6;noise(at(T.split+.06+i*.035),2800,410,.70,.09,pan,.24);landSound(at(end),i);}
   // No score or musical tail in the color selection stage.
@@ -661,7 +668,7 @@ function packedPositions(g){const result=[];const baseWidth=g.base.max-g.base.mi
 function assembled(i,side,angles,center=[0,0,0],spread=1){const q=[(i%2?1:-1)*side*.25,(i&2?1:-1)*side*.25,(i&4?1:-1)*side*.25];return rot(q.map(x=>x*spread),angles).map((x,j)=>x+center[j]);}
 function impactWave(time,at,x,y,scale){const q=(time-at)/.52;if(q<=0||q>=1)return;ctx.save();ctx.strokeStyle='rgba(90,90,105,'+(.19*(1-q)**2)+')';ctx.lineWidth=1.3*(1-q)+.5;ctx.beginPath();ctx.ellipse(x,y,scale*(.45+out(q)*1.85),scale*(.085+out(q)*.22),0,0,TAU);ctx.stroke();ctx.restore();}
 function breakupDust(time,g){const q=(time-T.split)/.82;if(q<=0||q>=1)return;ctx.save();for(const p of fragments){const x=g.cx+Math.cos(p.a)*g.large*out(q)*p.v*2.6,y=g.cy+Math.sin(p.a)*g.large*out(q)*p.v*.90+q*q*g.large*.55;ctx.globalAlpha=(1-q)**2*.66;ctx.translate(x,y);ctx.rotate(p.spin+p.rot*q);ctx.fillStyle=p.color;const s=p.r*Math.max(.7,g.large/150);ctx.fillRect(-s*.5,-s*.5,s,s);ctx.setTransform(D,0,0,D,0,0);}ctx.restore();}
-function boxes(time){const g=geometry(),{s,large,cx,cy}=g;if(time<T.drop)return;const cubes=[];if(time<T.split){const p=clamp((time-T.drop)/(T.land-T.drop)),a=clamp((time-T.land)/.37),b=time>=T.land?Math.sin(a*Math.PI)*large*.10:0,cr=clamp((time-T.crack)/(T.split-T.crack)),dy=mix(-H*.85-large,0,p**2.12)+b;const angles=[mix(-.99,finalAngle[0],out(p))+.055*Math.sin(a*TAU)*(1-a),mix(-1.36,finalAngle[1],out(p)),mix(.44,-.015,out(p))+.04*Math.sin(a*TAU)*(1-a)];const scale=1+.032*Math.sin(cr*Math.PI*4)*cr;shadow(cx,cy+large*.70,large*(.75+.25*p),large*.19,.06+.24*smooth(p));impactWave(time,T.land,cx,cy+large*.70,large*.85);for(let i=0;i<8;i++)cubes.push({pos:assembled(i,large,angles,[0,dy,0],1+.006+cr*.16),a:angles,s:large*.5*scale*.997,color:colors[i]});}
+function boxes(time){const g=geometry(),{s,large,cx,cy}=g;if(time<T.drop)return;const cubes=[];if(time<T.split){const p=clamp((time-T.drop)/(T.land-T.drop)),a=clamp((time-T.land)/.37),b=time>=T.land?Math.sin(a*Math.PI)*large*.10:0,cr=clamp((time-T.crack)/(T.split-T.crack)),dy=rising?mix(-H*.61-large,0,1-(1-p)**2.65)+Math.sin(p*Math.PI)*large*.38+b*.39:mix(-H*.85-large,0,p**2.12)+b;const angles=[mix(rising?1.04:-.99,finalAngle[0],out(p))+.055*Math.sin(a*TAU)*(1-a),mix(-1.36,finalAngle[1],out(p)),mix(.44,-.015,out(p))+.04*Math.sin(a*TAU)*(1-a)];const scale=1+.032*Math.sin(cr*Math.PI*4)*cr;shadow(cx,cy+large*.70+(rising?Math.max(0,-dy):0),large*(.75+.25*p),large*.19,rising?.30*smooth(p):.06+.24*smooth(p));impactWave(time,T.land,cx,cy+large*.70,large*.85);for(let i=0;i<8;i++)cubes.push({pos:assembled(i,large,angles,[0,dy,0],1+.006+cr*.16),a:angles,s:large*.5*scale*.997,color:colors[i]});}
   else{const splitTime=time-T.split,packed=packedPositions(g);breakupDust(time,g);for(let i=0;i<8;i++){const end=T.arrival+i*T.stagger,dur=end-T.split,p=clamp(splitTime/dur),e=inout(p),arc=Math.sin(p*Math.PI),from=assembled(i,large,finalAngle,[0,0,0],1.14),to=packed[i],h=hoverLift[i],sc=hoverScale[i];const lift=arc*(large*.32+((i%3)*.09*large)),landing=clamp((time-end)/.29),bounce=time>=end?Math.sin(landing*Math.PI)*s*.095:0;const pos=[mix(from[0],to[0],e),mix(from[1],to[1],e)+lift+bounce+h,mix(from[2],0,e)];const angle=finalAngle.map((x,j)=>x+arc*(j===0?((i%2?1:-1)*1.1):j===1?((i%3-1)*1.8):((i-3.5)*.14))+(sc-1)*(j===0?.17:j===1?-.13:0));const size=mix(large*.5,s,e)*sc;shadow(cx+pos[0],cy-to[1]+s*.67,s*(.66+.27*sc),s*.18,.19/(1+Math.abs(pos[1]-to[1])/s*.7));impactWave(time,end,cx+to[0],cy-to[1]+s*.67,s*.74);cubes.push({pos,a:angle,s:size,color:colors[i],local:smooth((p-.65)/.35),priority:sc>1.04?1:0});}}
   drawScene(cubes,cx,cy);
   if(time>=T.land&&time<T.land+.48){const q=(time-T.land)/.48;ctx.save();for(let j=0;j<24;j++){const a=j*TAU/24,rr=large*(.50+out(q)*1.07),x=cx+Math.cos(a)*rr,y=cy+large*.68+Math.sin(a)*rr*.15;ctx.globalAlpha=(1-q)**2*.22;ellipse(x,y,2.0+(j%3)*.6,1.0+(j%3)*.3,'#7d7785');}ctx.restore();}
@@ -684,7 +691,7 @@ function resizeBuffer(){
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
  qualityDirty=false;
 }
-function resetQuality(){energyTier=0;slowFrames=0;lastQualityChange=0;qualityDirty=false;}
+function resetQuality(){energyTier=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4?1:0;slowFrames=0;lastQualityChange=0;qualityDirty=false;}
 function monitorEnergy(now,frameMs,drawMs){
  if(phase!=='energy'||reduced||t<T.gather||t>=T.white-.16||energyTier>=2)return;
  const slow=frameMs>24||drawMs>15;
@@ -760,7 +767,7 @@ function frame(now){raf=0;if(closed||paused||overlayFlow)return;const frameMs=la
  const shake=themeStarted&&themeAge<.42;if(shake)themeAge=Math.min(.42,themeAge+dt);const moving=finished&&updateHover(dt);if(qualityDirty||(phase==='energy'&&!burstBuffer&&t>=T.burst))resizeBuffer();const mark=phase==='energy'?performance.now():0;if(!staticMenu||phase!=='language')render(t);if(phase==='energy')monitorEnergy(now,frameMs,performance.now()-mark);if(preview)readPeak();if(!finished||moving||(themeStarted&&themeAge<.42))raf=requestAnimationFrame(frame);if(!finished&&root.dataset.phase!==(t>=T.white?'white':'black'))syncUI();if(root.dataset.controls==='false'&&t>=.46)syncUI();
 }
 function animateHover(){if(!raf&&!closed&&!overlayFlow)raf=requestAnimationFrame(frame);}
-function play(){if(closed)return;releaseAudio();cancelAnimationFrame(raf);raf=0;hover=-1;keyFocus=-1;resetTheme();gate.reset();phase='energy';t=0;resetQuality();resizeBuffer();if(!reduced)prepareVolumes();hoverScale.fill(1);hoverLift.fill(0);finished=false;started=true;paused=0;peak=0;lastFrame=0;origin=performance.now();if(enabled&&ac?.state==='running'){makeBus();if(!reduced){audioStart=ac.currentTime+.08;scheduleScore(audioStart,'energy');origin=performance.now()+80;}}if(reduced)startGate();syncUI();render(t);raf=requestAnimationFrame(frame);}
+function play(){if(closed)return;rising=false;releaseAudio();cancelAnimationFrame(raf);raf=0;hover=-1;keyFocus=-1;resetTheme();gate.reset();phase='energy';t=0;resetQuality();resizeBuffer();if(!reduced)prepareVolumes();hoverScale.fill(1);hoverLift.fill(0);finished=false;started=true;paused=0;peak=0;lastFrame=0;origin=performance.now();if(enabled&&ac?.state==='running'){makeBus();if(!reduced){audioStart=ac.currentTime+.08;scheduleScore(audioStart,'energy');origin=performance.now()+80;}}if(reduced)startGate();syncUI();render(t);raf=requestAnimationFrame(frame);}
 function settle(){stopVolumes();gate.reset();resetTheme();cancelAnimationFrame(raf);raf=0;t=T.end;beginTheme();themeAge=.42;resizeBuffer();render(t);syncUI();}
 function exit(){if(preview){settle();return;}if(closed)return;closed=true;cancelSelection();stopVolumes();overlayFlow?.destroy();overlayFlow=null;redFlow?.destroy();redFlow=null;stopThemeTimer();cancelAnimationFrame(raf);releaseAudio();ac?.close().catch(()=>{});window.removeEventListener('resize',resize);window.removeEventListener('blur',clearHover);document.removeEventListener('visibilitychange',visibility);document.removeEventListener('keydown',key,true);document.removeEventListener('pointerdown',unlockOnGesture,true);document.removeEventListener('keydown',unlockOnGesture,true);document.removeEventListener('click',unlockOnGesture,true);html.classList.remove('farland-opening-v4');if(studio)studio.inert=false;root.remove();window.dispatchEvent(new Event('farland:intro-end'));document.querySelector('#studio .brand')?.focus({preventScroll:true});}
 function setHover(i){if(hover!==i){hover=i;warmTheme(i);if(i>=0)uiSound(i);}animateHover();}
