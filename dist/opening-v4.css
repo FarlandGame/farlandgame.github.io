@@ -11,7 +11,6 @@ html.farland-opening-v4 #farland-opening-v4{display:block;position:fixed;inset:0
 #farland-opening-v4 .opening-controls button:hover{background:#f5f5f5;color:#111}
 #farland-opening-v4[data-phase=white] .opening-controls button{background:#f7f7f7;color:#4d4d4d;border-color:#e4e4e4}
 #farland-opening-v4[data-phase=white] .opening-controls button:hover{background:#191919;color:white;border-color:#191919}
-#farland-opening-v4[data-finished=true] [data-exit]{background:#171717;color:#fff;border-color:#171717}
 #farland-opening-v4 button:focus-visible{outline:2px solid #5887dc;outline-offset:4px}
 #farland-opening-v4 button:disabled{opacity:.55;cursor:default}
 #farland-opening-v4 .cube-target{position:absolute;z-index:2;background:transparent;border:0;padding:0;margin:0;cursor:pointer;border-radius:10px;touch-action:manipulation}

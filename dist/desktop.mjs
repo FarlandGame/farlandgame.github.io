@@ -4,7 +4,7 @@ import {wallpaper} from './desktop-wallpaper.mjs?v=16';
 import {icon} from './desktop-icons.mjs?v=16';
 import {makeGame} from './desktop-arcade.mjs?v=16';
 import {royalNames,royalIcon,makeRoyalGame} from './desktop-royal.mjs?v=33';
-import {makeBloom} from './desktop-bloom.mjs?v=16';
+import {makeBloom} from './desktop-bloom.mjs?v=36';
 import {warmHall} from './desktop-hall.mjs';
 import {makePeel} from './desktop-peel.mjs?v=35';
 import {makeScore} from './desktop-sound.mjs?v=19';
@@ -53,7 +53,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     greenKey:{label:greenLabel(lang),icon:greenIcon}
   };
   if(!preview)music.warm('flower');
-  const themesLabel=lang==='fa'?'تم‌ها':'Themes',goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
+  const goBack=lang==='fa'?'بازگشت به کلبه':'Back to cabin';
   root.className='pc7';root.lang='en';root.dir='ltr';root.tabIndex=-1;
   root.setAttribute('role','region');root.setAttribute('aria-label','Farland_game • Windows 7');
   root.innerHTML=`
@@ -93,7 +93,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
       <div class="pc-confirm">${button('ok','OK','OK')}</div>
     </div>
     <canvas class="pc-film" role="img" hidden></canvas>
-    <div class="pc-escape" hidden>${button('mute','Mute','')}${button('exit',themesLabel,themesLabel)}</div>
+    <div class="pc-escape" hidden>${button('mute','Mute','')}</div>
     <span role="status" class="sr"></span>`;
   const $=q=>root.querySelector(q),cmd=s=>$('[data-do="'+s+'"]');
   if(memory.crowned){
@@ -353,15 +353,13 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     width=width||screen.clientWidth;height=height||screen.clientHeight;
     close();change('anime');desk.inert=true;desk.hidden=true;reward.hidden=true;
     sizeCut();film.hidden=false;film.setAttribute('aria-label','Farland_game • Anime');
-    const leave=escapeBar.querySelector('[data-do=exit]');
-    leave.title=leave.textContent='Desktop';leave.setAttribute('aria-label',leave.title);
     escapeBar.hidden=false;lastInput=-3;focus(root);
     clip.onended=()=>{
       if(reel!==clip)return;
       if(memory.crowned){stopCut();return}
       change('emerald');sizeCut();lastInput=-3;escapeBar.hidden=true;
       film.setAttribute('aria-label',greenLabel(lang));
-      // Playback completed. One award per visit, even if the player skips the flourish.
+      // Playback completed. One award per visit.
       memory.greenKey=true;refreshKeys();
     };
     clip.onerror=failed;clip.play().catch(failed);
@@ -402,8 +400,6 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
     close();alert.hidden=true;reward.hidden=true;change(which);desk.inert=true;
     film.setAttribute('aria-label',which==='bloom'?'A bouquet blooms out of code':which==='secret'?'A stolen heart falls through a tunnel of code':'Four shots tear the screen away. A grenade rolls down the corridor and explodes.');
     film.hidden=false;escapeBar.hidden=false;lastInput=-3;
-    const leave=escapeBar.querySelector('[data-do=exit]');
-    leave.title=leave.textContent=which==='secret'?'Desktop':themesLabel;leave.setAttribute('aria-label',leave.title);
     focus(root);setupFilm();
     if(which==='bloom'){root.style.background='#000';desk.hidden=true;music.play('flower');warmHall();music.warm('meadow')}
     else if(which==='secret')music.play('heart');
@@ -435,17 +431,14 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   }
   function escape(){
     if(quest){quest.escape();return}
-    if(reel)return stopCut();
-    if(phase==='secret')return endSecret();
     if(!alert.hidden){alert.hidden=true;focus(root)}
-    else if(phase!=='desktop')onThemes();
+    else if(phase!=='desktop')return;
     else if(!menu.hidden){launcher(false);focus(cmd('start'))}
     else if(!win.hidden)close();
     else back();
   }
   function command(action) {
     if(action==='mute'){mute();return}
-    if(action==='exit'){if(reel)return stopCut();if(phase==='secret')endSecret();else if(phase!=='desktop')onThemes();return}
     if(action==='ok'){alert.hidden=true;focus(root);return}
     if(phase==='fault'){fault(age>2.55);return}
     if(phase!=='desktop')return;
@@ -573,6 +566,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   change('desktop');resize(screen.clientWidth,screen.clientHeight);
   screen.append(root);volume(sound);clock();focus(root);
   if(preview)enterQuest(preview);
+  else if(shortcut==='bloom')project('bloom');
   else if(shortcut==='breach')project('peel');
   else{
     score.play('start');

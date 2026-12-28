@@ -325,6 +325,11 @@ window.createFarlandLanguageGate=function languageGateFactory(opts){
     if(visible){setHeadline();if(!reduced){const elapsed=age-times.menu;if(elapsed>=nextBeat){playCue('rhythm',beatIndex++%16);const bpm=mix(124,176,smooth(elapsed/20));nextBeat=elapsed+60/bpm/2;}}}return false;
   }
   function reset(){active=false;done=false;age=0;transition=0;selected=-1;headlineIndex=-1;visible=false;nextBeat=0;beatIndex=0;fired.clear();layer.hidden=true;layer.classList.remove('language-arrived');buttons.forEach(b=>b.disabled=false);}
-  function start(){reset();active=true;if(reduced){age=times.menu;visible=true;layer.hidden=false;buttons.forEach(b=>b.disabled=false);layout();setHeadline();}else layout();}
-  return {start,step,draw,layout,reset,buttons,visible:()=>visible&&selected<0,hide:reset,state:()=>({age,selected,visible,transition,done})};
+  function showMenu(){
+    if(!active||visible||done||selected>=0)return;
+    age=times.menu;
+    step(0);
+  }
+  function start(){reset();active=true;if(reduced)showMenu();else layout();}
+  return {start,showMenu,step,draw,layout,reset,buttons,visible:()=>visible&&selected<0,hide:reset,state:()=>({age,selected,visible,transition,done})};
 };

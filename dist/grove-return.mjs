@@ -6,13 +6,13 @@ import {violetOffer} from './grove-cycle.mjs'
 import {keyIcon} from './key-model.mjs?v=34'
 
 const labels={
- fa:['میخوای از کلید بنفش استفاده کنی؟','اول کلید بنفش رو پیدا کن.','اول تاج رو به Farland_game بده و «نه» رو انتخاب کن.','ورود با کلید بنفش','رد کردن'],
- en:['Use the violet key?','Find the violet key first.','Crown Farland_game and choose “No” first.','Enter with the violet key','Skip'],
- es:['¿Usar la llave violeta?','Primero encuentra la llave violeta.','Corona a Farland_game y elige «No».','Entrar con la llave violeta','Saltar'],
- ru:['Использовать фиолетовый ключ?','Сначала найди фиолетовый ключ.','Коронуй Farland_game и выбери «Нет».','Войти с ключом','Пропустить'],
- ja:['紫の鍵を使う？','まず紫の鍵を見つけよう。','Farland_game に王冠を授け、「いいえ」を選ぼう。','紫の鍵で進む','スキップ'],
- ko:['보라색 열쇠를 사용할까요?','먼저 보라색 열쇠를 찾으세요.','Farland_game에게 왕관을 씌우고 ‘아니요’를 선택하세요.','보라색 열쇠로 입장','건너뛰기'],
- zh:['使用紫色钥匙吗？','先找到紫色钥匙。','先为 Farland_game 加冕，再选择“否”。','用紫色钥匙进入','跳过']
+ fa:['میخوای از کلید بنفش استفاده کنی؟','اول کلید بنفش رو پیدا کن.','اول تاج رو به Farland_game بده و «نه» رو انتخاب کن.','ورود با کلید بنفش'],
+ en:['Use the violet key?','Find the violet key first.','Crown Farland_game and choose “No” first.','Enter with the violet key'],
+ es:['¿Usar la llave violeta?','Primero encuentra la llave violeta.','Corona a Farland_game y elige «No».','Entrar con la llave violeta'],
+ ru:['Использовать фиолетовый ключ?','Сначала найди фиолетовый ключ.','Коронуй Farland_game и выбери «Нет».','Войти с ключом'],
+ ja:['紫の鍵を使う？','まず紫の鍵を見つけよう。','Farland_game に王冠を授け、「いいえ」を選ぼう。','紫の鍵で進む'],
+ ko:['보라색 열쇠를 사용할까요?','먼저 보라색 열쇠를 찾으세요.','Farland_game에게 왕관을 씌우고 ‘아니요’를 선택하세요.','보라색 열쇠로 입장'],
+ zh:['使用紫色钥匙吗？','先找到紫色钥匙。','先为 Farland_game 加冕，再选择“否”。','用紫色钥匙进入']
 }
 export function keyChoice(screen,lang,go,click){
  const offer=violetOffer()
@@ -205,26 +205,17 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
  still.width=canvas.width;still.height=canvas.height
  still.getContext('2d').drawImage(canvas,0,0)
  const stream=makeStream(lang,reduced)
- let skip=document.createElement('button')
- skip.type='button';skip.className='violet-skip-code';skip.hidden=true
- skip.textContent=(labels[lang]||labels.en)[4]
- let cut=false,offset=0,frame=-1,prevW=0,prevH=0,next=0,tap=0
+ let frame=-1,prevW=0,prevH=0,next=0,tap=0
  let key,atlas,back
- skip.onclick=()=>{cut=true;skip.hidden=true}
- screen.append(skip);screen.classList.add('violet-override')
+ screen.classList.add('violet-override')
  function draw(c,w,h,age){
   if(w<=0||h<=0)return
-  if(cut){
-   offset=max(0,timeline.seconds-1.75-age)
-   next=timeline.cues.length-1;cut=false
-  }
-  const t=age+offset,tick=floor(t*(reduced?12:modest?24:30))
+  const t=age,tick=floor(t*(reduced?12:modest?24:30))
   while(next<timeline.cues.length&&t>=timeline.cues[next][0])cue(timeline.cues[next++][1])
   if(tick===frame&&w===prevW&&h===prevH)return
   if(prevW!==w||prevH!==h)back=null
   frame=tick;prevW=w;prevH=h
   const v=timeline.at(t),{progress:p,stage,p:section,fault,end}=v
-  skip.hidden=t<4||end>=-.95
   const tall=h>w*1.06,small=h<450
   const margin=round(max(15,min(w*.057,h*.081))),head=max(44,h*.119),foot=h-max(69,h*.121)
   const span=foot-head
@@ -277,7 +268,7 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
   c.restore()
  }
  return {
-  draw,done:age=>age+offset>=timeline.seconds,
-  destroy(){still=key=atlas=back=null;skip.onclick=null;skip.remove();screen.classList.remove('violet-override')}
+  draw,done:age=>age>=timeline.seconds,
+  destroy(){still=key=atlas=back=null;screen.classList.remove('violet-override')}
  }
 }

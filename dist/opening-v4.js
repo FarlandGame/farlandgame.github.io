@@ -87,7 +87,7 @@ function showThemeLoadError(){
 // Load each scene when a visitor shows interest in that colour. Keep the
 // small black player synchronous so a tap can also start its video on iOS.
 const packs=new Map(),styles=new Set();
-let selection=0,warmTimer=0;
+let selection=0,warmTimer=0,paletteFinish=null;
 function loadTheme(id){
  const previous=packs.get(id);
  if(previous)return previous.ready?null:previous.promise;
@@ -117,7 +117,28 @@ function warmTheme(i){
   if(!closed&&themeStarted&&!overlayFlow&&(hover===i||keyFocus===i))loadTheme(themeIds[i])?.catch(()=>{});
  },130)
 }
+// These colours have no separate game. Finish on the selected cube's colour.
+function completePalette(i){
+  const g=geometry(),pos=packedPositions(g)[i],ticket=selection;
+  const cx=(g.cx+pos[0])/W*100,cy=(g.cy-pos[1]-hoverLift[i])/H*100;
+  const film=document.createElement('div');
+  film.setAttribute('aria-hidden','true');
+  film.style.cssText='position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:auto;';
+  root.append(film);
+  const duration=reduced?170:1240,animations=[];
+  for(const delay of reduced?[0]:[0,115,204]){
+    const wave=document.createElement('div');
+    wave.style.cssText='position:absolute;inset:0;background:'+colors[i]+';opacity:'+(reduced||delay===204?1:delay?.46:.24);
+    film.append(wave);
+    const disc=r=>'circle('+r+'% at '+cx+'% '+cy+'%)';
+    const frames=reduced?[{opacity:0},{opacity:1}]:[{clipPath:disc(0)},{clipPath:disc(145)}];
+    if(wave.animate)animations.push(wave.animate(frames,{duration:duration-(reduced?0:270),delay,easing:'cubic-bezier(.64,.02,.17,1)',fill:'both'}));
+  }
+  const timer=setTimeout(()=>{if(!closed&&selection===ticket)exit()},duration);
+  paletteFinish=()=>{clearTimeout(timer);for(const animation of animations)animation.cancel();film.remove()};
+}
 function cancelSelection(){
+ paletteFinish?.();paletteFinish=null;
  clearTimeout(warmTimer);selection++;
  themeTitle.removeAttribute?.('aria-busy');
 }
@@ -163,6 +184,7 @@ function chooseTheme(i,shortcut){
     }else{
       if(enabled&&ac?.state==='running'&&!bus)makeBus();
       uiSound(i,true);
+      completePalette(i);
     }
   }catch(error){
     console.warn('Farland could not start the '+id+' theme.',error);
@@ -699,7 +721,13 @@ function monitorEnergy(now,frameMs,drawMs){
  if((slowFrames>=5||slowFrames>=3&&frameMs>40)&&now-lastQualityChange>425){energyTier++;slowFrames=0;lastQualityChange=now;qualityDirty=true;}
 }
 function resize(){W=Math.max(1,root.clientWidth);H=Math.max(1,root.clientHeight);M=Math.min(W,H);resizeBuffer();layoutTargets();render(t);}
-function syncUI(){root.dataset.controls=String(t>=.46||reduced);root.dataset.phase=t>=T.white?'white':'black';root.dataset.finished=String(finished);soundBtn.textContent=wanted?words[1]:words[0];soundBtn.setAttribute('aria-pressed',String(wanted));root.dataset.audioState=enabled?'playing':wanted?'pending':'muted';root.setAttribute('aria-label',introLabels[lang][0]);soundBtn.title=wanted&&!enabled?introLabels[lang][1]:'';replayBtn.textContent=words[2];replayBtn.hidden=!finished;exitBtn.textContent=finished&&chosenTheme>=0?(preview?words[5]:words[4]):words[3];layoutTargets();}
+function syncUI(){root.dataset.controls=String(t>=.46||reduced);root.dataset.phase=t>=T.white?'white':'black';root.dataset.finished=String(finished);soundBtn.textContent=wanted?words[1]:words[0];soundBtn.setAttribute('aria-pressed',String(wanted));root.dataset.audioState=enabled?'playing':wanted?'pending':'muted';root.setAttribute('aria-label',introLabels[lang][0]);soundBtn.title=wanted&&!enabled?introLabels[lang][1]:'';replayBtn.textContent=words[2];replayBtn.hidden=!finished;
+ const canSkip=phase==='energy'||(phase==='language'&&(gate.state().selected??-1)<0);
+ exitBtn.hidden=exitBtn.disabled=!canSkip;
+ exitBtn.textContent=words[3];
+ root.dataset.step=phase==='language'?(gate.visible?.()?'language':canSkip?'weapon':'depart'):phase;
+ layoutTargets();
+}
 function updateHover(dt){const {s}=geometry();let moving=false;const selected=hover>=0?hover:keyFocus,k=1-Math.exp(-dt*18);for(let i=0;i<8;i++){const on=finished&&selected===i,sc=on?1.40:1,up=on?s*.30:0;hoverScale[i]=mix(hoverScale[i],sc,k);hoverLift[i]=mix(hoverLift[i],up,k);if(Math.abs(hoverScale[i]-sc)<.001)hoverScale[i]=sc;if(Math.abs(hoverLift[i]-up)<.05)hoverLift[i]=up;if(hoverScale[i]!==sc||hoverLift[i]!==up)moving=true;}return moving;}
 function gateSound(kind,i){if(!enabled||!bus||ac?.state!=='running'||document.hidden)return;const at=ac.currentTime+.012,pan=-.33;
  if(kind==='land'){landSound(at,0,true);return;}
@@ -756,10 +784,27 @@ const makeGate=typeof window.createFarlandLanguageGate==='function'
 const gate=makeGate({root,ctx,metrics:()=>({W,H,M}),playCue:gateSound,chooseLanguage:applyChosenLanguage,reduced,requestFrame:()=>animateHover()});
 function startGate(){stopVolumes();phase='language';t=T.white;resizeBuffer();releaseAudio();if(enabled&&ac?.state==='running')makeBus();gate.start();syncUI();}
 function startBoxes(){gate.reset();phase='boxes';t=T.white;releaseAudio();if(enabled&&ac?.state==='running')makeBus();origin=performance.now()-t*1000;if(reduced){t=T.end;beginTheme();return;}if(enabled&&ac?.state==='running'){audioStart=ac.currentTime-t+.08;scheduleScore(audioStart,'boxes');origin+=80;}syncUI();}
+// A skip belongs to the current shot. Only a theme's ending may dismiss the intro.
+function skipStage(){
+ if(closed||finished||overlayFlow||redFlow||exitBtn.disabled)return;
+ if(phase==='energy'){
+  startGate();
+ }else if(phase==='language'&&gate.state().selected>=0){
+  return;
+ }else if(phase==='language'&&gate.visible?.()){
+  applyChosenLanguage('en');
+  startBoxes();
+ }else if(phase==='language'){
+  releaseAudio();
+  if(enabled&&ac?.state==='running')makeBus();
+  gate.showMenu?.();
+ }else return;
+ lastFrame=0;syncUI();render(t);animateHover();trySound();
+}
 function frame(now){raf=0;if(closed||paused||overlayFlow)return;const frameMs=lastFrame?now-lastFrame:0,dt=clamp(frameMs/1000,.001,.1);lastFrame=now;
  // While the HTML language controls wait, only their clock needs ticking.
  const staticMenu=phase==='language'&&gate.visible?.();
- if(phase==='language'){if(gate.step(dt))startBoxes();}
+ if(phase==='language'){if(gate.step(dt))startBoxes();else if(!staticMenu&&gate.visible?.())syncUI();}
  else if(!finished){// The audio clock can stall on a suspended device. Keep visuals moving.
   const elapsed=(now-origin)/1000;
   const sec=enabled&&audioStart&&ac?.state==='running'?clamp(ac.currentTime-audioStart,elapsed-.10,elapsed+.10):elapsed;
@@ -780,14 +825,23 @@ for(let i=0;i<8;i++){const b=document.createElement('button');b.type='button';b.
  b.addEventListener('click',e=>{chooseTheme(i);if(e.detail>0){keyFocus=-1;b.blur();}if(e.pointerType==='touch')setHover(-1);animateHover();});root.append(b);targets.push(b);}
 root.addEventListener('pointerleave',clearHover);root.addEventListener('pointercancel',clearHover);root.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;keyFocus=-1;const b=e.target.closest?.('.cube-target');setHover(b?Number(b.dataset.cube):-1);});
 window.addEventListener('blur',clearHover);
-function key(e){if(e.key==='Escape'){e.preventDefault();if(overlayFlow){if(!overlayFlow.handleEscape?.())returnToThemes();return;}if(!redFlow?.handleEscape())exit();return;}if(e.key==='Tab'&&!preview){const bs=[...root.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(b=>!b.hidden&&!b.disabled&&!b.closest?.('[inert]')&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');if(bs.length){const i=bs.indexOf(document.activeElement);if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){e.preventDefault();bs[e.shiftKey?bs.length-1:0].focus();}}}}
+function key(e){if(e.key==='Escape'){e.preventDefault();if(e.repeat)return;
+ if(overlayFlow)overlayFlow.handleEscape?.();
+ else if(redFlow)redFlow.handleEscape?.();
+ else if(paletteFinish)returnToThemes();
+ else skipStage();
+ return;}if(e.key==='Tab'&&!preview){const bs=[...root.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(b=>!b.hidden&&!b.disabled&&!b.closest?.('[inert]')&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');if(bs.length){const i=bs.indexOf(document.activeElement);if(i===-1||(e.shiftKey&&i===0)||(!e.shiftKey&&i===bs.length-1)){e.preventDefault();bs[e.shiftKey?bs.length-1:0].focus();}}}}
 function visibility(){if(document.hidden){stopThemeTimer();clearHover();if(!finished&&started&&!paused){paused=performance.now();cancelAnimationFrame(raf);raf=0;}if(ac?.state==='running')ac.suspend().catch(()=>{});}else{if(enabled&&ac)ac.resume().catch(()=>{});else if(wanted)trySound();if(themeStarted&&chosenTheme<0)scheduleThemeTick();if(paused){origin+=performance.now()-paused;paused=0;lastFrame=0;animateHover();}}}
 soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted){const nowT=t;enabled=false;releaseAudio();origin=performance.now()-nowT*1000;}else trySound();redFlow?.setSound(wanted);syncUI();});
-replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',exit);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
+replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',skipStage);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
-const inGrove=['grove','maze','desktop','flower','breach','fire','escape','ride','pit','meadow','choice','flash','anime'].includes(introRoute);
+const inGrove=['grove','pond','maze','desktop','flower','bloom','keyfilm','breach','fire','escape','ride','pit','meadow','choice','flash','anime'].includes(introRoute);
 const themesOnly=introRoute==='themes'||inGrove;
-if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute)}
+if(introRoute==='weapon'||introRoute==='language'){
+ started=true;startGate();
+ if(introRoute==='language')gate.showMenu?.();
+ syncUI();render(t);animateHover();
+}else if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute)}
 else play();
 root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.

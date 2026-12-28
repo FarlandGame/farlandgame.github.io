@@ -250,7 +250,7 @@ function audioEngine(enabled){
 let visitedWorld=null;
 window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
- screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button><button type="button" data-violet-exit></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
+ screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
  const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return null;
  const refParams=new URLSearchParams(location.search);
  const reference=refParams.get('violetAudio')==='local'||refParams.get('violetReference')==='local'?
@@ -393,10 +393,10 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  }
  const progressStatus=document.createElement('div');progressStatus.className='sr';progressStatus.setAttribute('role','progressbar');progressStatus.setAttribute('aria-label',lang==='fa'?'آماده‌سازی نمای بعدی':'Preparing next scene');progressStatus.setAttribute('aria-valuemin','0');progressStatus.setAttribute('aria-valuemax','100');progressStatus.hidden=true;screen.append(progressStatus);
  const fxSound=window.FarlandVioletFX?.createSound(sound),tension=window.FarlandVioletV7?.createTension(sound);
- const go=$('[data-violet-continue]'),back=$('[data-violet-back]'),mute=$('[data-violet-mute]'),replay=$('[data-violet-replay]'),exit=$('[data-violet-exit]'),status=$('[data-violet-status]'),channel=$('[data-violet-channel]');
+ const go=$('[data-violet-continue]'),back=$('[data-violet-back]'),mute=$('[data-violet-mute]'),replay=$('[data-violet-replay]'),status=$('[data-violet-status]'),channel=$('[data-violet-channel]');
  back.textContent=words[0];replay.textContent=words[4];
  replay.title=words[4];replay.setAttribute('aria-label',words[4]);
- back.setAttribute('aria-label',words[0]);exit.textContent=words[5];$('[data-violet-label]').textContent=words[1];go.setAttribute('aria-label',words[1]);
+ back.setAttribute('aria-label',words[0]);$('[data-violet-label]').textContent=words[1];go.setAttribute('aria-label',words[1]);
  let w=1,h=1,raf=0,last=0,age=0,clock=0,phase='',dead=false,hover=-1,g,centers=[],handCue=false;
  const START=.78,ART=7.1;
  // Download the world only on a Violet playthrough. Generate its textures
@@ -404,7 +404,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let choice=null,transmission=null;
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=35').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=36').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -425,15 +425,25 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=35').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=36').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
    if(!module){unavailable();return}
+   // Trailer only. A URL must never consume a key or start a crowned run.
+   if(shortcut==='keyfilm'){
+    transmission=module.makeReturnFilm(screen,canvas,lang,reduced,modest,audio.cue);
+    age=0;last=0;audio.cue('vortex');
+    return
+   }
    worldJobs=module.prepare(pcPreview,!!transmission)
   }).catch(unavailable)
  }
  function updateWorld(dt){
+  if(phase==='loading'&&shortcut==='keyfilm'){
+   if(transmission?.done(age))onBack();
+   return
+  }
   if(phase==='loading'&&worldJobs&&!worldReady&&(!transmission||age>1.8)){
    const start=performance.now();
    do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<(transmission||modest?3:6))
@@ -441,7 +451,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||age>=finaleAPI.LOADING)){
    clearTransmission();
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'?shortcut:null});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'||shortcut==='pond'?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -1001,7 +1011,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  function restart(){unloadWorld();loadStills();finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
  function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust','grove'].includes(phase)))raf=requestAnimationFrame(loop)}
  function destroy(){if(dead)return;dead=true;unloadWorld();stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}
- back.addEventListener('click',onBack,opts);exit.addEventListener('click',onExit,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
+ back.addEventListener('click',onBack,opts);go.addEventListener('click',start,opts);replay.addEventListener('click',restart,opts);mute.addEventListener('click',()=>{sound=!sound;audio.setSound(sound);fxSound?.setSound(sound);finalSound?.setSound(sound);tension?.setSound(sound);if(sound&&(phase==='intro'||phase==='ready'))tension?.begin();reference?.setSound(sound);track.muted=!sound;
   if(gain)gain.gain.setTargetAtTime(sound ? .74 : 0,musicContext.currentTime,.012);
   if(!sound)retryTrack.hidden=true;
   else{if(!transmission&&phase!=='grove')preloadTrack();if(inFilm()&&(!driver||driver==='media'&&track.paused))playTrack()}
@@ -1014,7 +1024,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
  if(shortcut){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze'].includes(shortcut));draw();
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','keyfilm'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{
   restart();

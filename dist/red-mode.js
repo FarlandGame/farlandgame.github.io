@@ -4,7 +4,7 @@
   const copy = {
     fa: {
       door:'دروازهٔ سرخ', selected:'تم رنگی قرمز انتخاب شد', whisper:'چیزی آن‌طرفِ صفحه بیدار شده است.',
-      enter:'ورود به سایت', sure:'مطمئنی؟', yes:'آره، مطمئنم', back:'برگشت', warning:'اگر ادامه بدهی، او هم تو را می‌بیند.',
+      enter:'باز کردن دروازه', sure:'مطمئنی؟', yes:'آره، مطمئنم', back:'برگشت', warning:'اگر ادامه بدهی، او هم تو را می‌بیند.',
       watcher:'نگهبان بیدار است', eyeHint:'نزدیک‌تر بیا. او نگاهت را دنبال می‌کند.', signal:'سیگنال دست',
       challenge:'سه قفل. یک نگهبان.', choose:'الگو را با دستت اجرا کن، یا با دکمه‌ها قفل را باز کن.',
       camera:'فعال‌کردن دوربین', manual:'بدون دوربین بازی کن', privacy:'تصویر دوربین فقط روی دستگاه تو پردازش می‌شود؛ هیچ تصویری ارسال یا ذخیره نمی‌شود.',
@@ -16,12 +16,12 @@
       open:'کف دست باز', fist:'مشت', next:'حرکت بعدی: {pose}', manualHint:'روی حرکت درست بزن؛ کلید O برای دست باز و F برای مشت هم کار می‌کند.',
       correct:'درست است. او عصبانی‌تر شد.', unlocked:'قفل باز شد. آمادهٔ الگوی بعدی باش.',
       wrong:'حرکت اشتباه. یک قفل به عقب برگشتی.', firstWrong:'حرکت اشتباه. این قفل دوباره بسته شد.',
-      victory:'قفل آخر شکست.', welcome:'به جهان فارلند خوش آمدی.', skip:'عبور از چالش',
-      error:'چالش در این مرورگر اجرا نشد. می‌توانی وارد سایت شوی.', lockLabel:'قفل‌های بازشده'
+      victory:'قفل آخر شکست.', welcome:'به جهان فارلند خوش آمدی.',
+      error:'تصویر نمایش داده نشد. با دکمه‌ها ادامه بده.', lockLabel:'قفل‌های بازشده'
     },
     en: {
       door:'THE CRIMSON DOOR', selected:'Red color theme selected', whisper:'Something on the other side has awakened.',
-      enter:'Enter site', sure:'Are you sure?', yes:'Yes, I’m sure', back:'Go back', warning:'If you go further, it sees you too.',
+      enter:'Open the gate', sure:'Are you sure?', yes:'Yes, I’m sure', back:'Go back', warning:'If you go further, it sees you too.',
       watcher:'THE WATCHER IS AWAKE', eyeHint:'Come closer. It follows your gaze.', signal:'HAND SIGNAL',
       challenge:'Three locks. One watcher.', choose:'Perform the pattern with your hand, or use the buttons to unlock the door.',
       camera:'Enable camera', manual:'Play without camera', privacy:'Camera images are processed only on your device. Nothing is sent or saved.',
@@ -33,12 +33,12 @@
       open:'Open palm', fist:'Fist', next:'Next: {pose}', manualHint:'Choose the correct pose. Keyboard: O for open palm, F for fist.',
       correct:'Correct. Its anger is growing.', unlocked:'Lock opened. Get ready for the next pattern.',
       wrong:'Wrong gesture. You went back one lock.', firstWrong:'Wrong gesture. This lock has reset.',
-      victory:'The final lock is broken.', welcome:'Welcome to Farland’s world.', skip:'Skip challenge',
-      error:'This browser could not run the challenge. You can still enter the site.', lockLabel:'Locks opened'
+      victory:'The final lock is broken.', welcome:'Welcome to Farland’s world.',
+      error:'Visuals unavailable. Continue with the buttons.', lockLabel:'Locks opened'
     },
     zh: {
       door:'猩红之门', selected:'已选择红色主题', whisper:'屏幕那头，有什么东西醒了。',
-      enter:'进入网站', sure:'确定要继续吗？', yes:'确定，继续', back:'返回', warning:'再往前走，它也会看见你。',
+      enter:'打开大门', sure:'确定要继续吗？', yes:'确定，继续', back:'返回', warning:'再往前走，它也会看见你。',
       watcher:'守望者醒了', eyeHint:'再靠近一点。它的目光正追随着你。', signal:'手势信号',
       challenge:'三把锁，一名守望者。', choose:'按顺序做出手势，或点击按钮开锁。',
       camera:'开启摄像头', manual:'不用摄像头，改用按钮', privacy:'摄像头画面仅在你的设备上处理，不会上传或保存。',
@@ -50,12 +50,12 @@
       open:'张开手掌', fist:'握拳', next:'下一个手势：{pose}', manualHint:'点击对应的手势，或按 O 键张开手掌，按 F 键握拳。',
       correct:'对了。它更愤怒了。', unlocked:'锁开了。准备好下一组手势。',
       wrong:'手势错误。你退回了上一把锁。', firstWrong:'手势错误。这把锁又锁上了。',
-      victory:'最后一把锁碎了。', welcome:'欢迎来到 Farland 的世界。', skip:'跳过挑战',
-      error:'此浏览器无法运行挑战，你仍然可以进入网站。', lockLabel:'已打开的锁'
+      victory:'最后一把锁碎了。', welcome:'欢迎来到 Farland 的世界。',
+      error:'画面无法显示。请使用按钮继续。', lockLabel:'已打开的锁'
     },
     ja: {
       door:'深紅の扉', selected:'赤のカラーテーマを選択しました', whisper:'画面の向こうで、何かが目を覚ました。',
-      enter:'サイトへ進む', sure:'本当に進みますか？', yes:'はい、進みます', back:'戻る', warning:'先へ進めば、向こうからも見られる。',
+      enter:'扉を開ける', sure:'本当に進みますか？', yes:'はい、進みます', back:'戻る', warning:'先へ進めば、向こうからも見られる。',
       watcher:'監視者が目覚めた', eyeHint:'近づいて。視線があなたを追っている。', signal:'ハンドシグナル',
       challenge:'三つの鍵。一人の監視者。', choose:'手でパターンを再現するか、ボタンで鍵を開けてください。',
       camera:'カメラを有効にする', manual:'カメラなしで遊ぶ', privacy:'カメラ画像はこの端末内だけで処理され、送信も保存もされません。',
@@ -67,12 +67,12 @@
       open:'パー', fist:'グー', next:'次：{pose}', manualHint:'正しいポーズを押してください。キーボードでは O がパー、F がグーです。',
       correct:'正解。怒りが増している。', unlocked:'鍵が開いた。次のパターンに備えて。',
       wrong:'違うポーズです。一つ前の鍵に戻りました。', firstWrong:'違うポーズです。この鍵がリセットされました。',
-      victory:'最後の鍵が壊れた。', welcome:'ファーランドの世界へようこそ。', skip:'チャレンジをスキップ',
-      error:'このブラウザーではチャレンジを実行できません。サイトには進めます。', lockLabel:'開いた鍵'
+      victory:'最後の鍵が壊れた。', welcome:'ファーランドの世界へようこそ。',
+      error:'映像を表示できません。ボタンで進めてください。', lockLabel:'開いた鍵'
     },
     ru: {
       door:'БАГРОВАЯ ДВЕРЬ', selected:'Выбрана красная цветовая тема', whisper:'По ту сторону экрана что-то проснулось.',
-      enter:'Войти на сайт', sure:'Ты уверен?', yes:'Да, я уверен', back:'Назад', warning:'Если пойдёшь дальше, оно тоже тебя увидит.',
+      enter:'Открыть врата', sure:'Ты уверен?', yes:'Да, я уверен', back:'Назад', warning:'Если пойдёшь дальше, оно тоже тебя увидит.',
       watcher:'СТРАЖ ПРОСНУЛСЯ', eyeHint:'Подойди ближе. Его взгляд следит за тобой.', signal:'СИГНАЛ РУКИ',
       challenge:'Три замка. Один страж.', choose:'Повтори последовательность рукой или открой замки кнопками.',
       camera:'Включить камеру', manual:'Играть без камеры', privacy:'Изображение обрабатывается только на твоём устройстве. Ничего не отправляется и не сохраняется.',
@@ -84,12 +84,12 @@
       open:'Ладонь', fist:'Кулак', next:'Дальше: {pose}', manualHint:'Выбери правильный жест. На клавиатуре: O — ладонь, F — кулак.',
       correct:'Верно. Его гнев растёт.', unlocked:'Замок открыт. Приготовься к следующей последовательности.',
       wrong:'Неверный жест. Ты вернулся на один замок назад.', firstWrong:'Неверный жест. Этот замок снова закрыт.',
-      victory:'Последний замок сломан.', welcome:'Добро пожаловать в мир Farland.', skip:'Пропустить испытание',
-      error:'Этот браузер не смог запустить испытание. На сайт всё равно можно войти.', lockLabel:'Открытые замки'
+      victory:'Последний замок сломан.', welcome:'Добро пожаловать в мир Farland.',
+      error:'Изображение недоступно. Продолжай с помощью кнопок.', lockLabel:'Открытые замки'
     },
     es: {
       door:'LA PUERTA CARMESÍ', selected:'Tema de color rojo seleccionado', whisper:'Algo al otro lado de la pantalla ha despertado.',
-      enter:'Entrar al sitio', sure:'¿Estás seguro?', yes:'Sí, estoy seguro', back:'Volver', warning:'Si sigues adelante, también podrá verte.',
+      enter:'Abrir la puerta', sure:'¿Estás seguro?', yes:'Sí, estoy seguro', back:'Volver', warning:'Si sigues adelante, también podrá verte.',
       watcher:'EL VIGILANTE HA DESPERTADO', eyeHint:'Acércate. Su mirada te sigue.', signal:'SEÑAL DE LA MANO',
       challenge:'Tres cerraduras. Un vigilante.', choose:'Repite el patrón con tu mano o usa los botones para abrir la puerta.',
       camera:'Activar cámara', manual:'Jugar sin cámara', privacy:'Las imágenes se procesan solo en tu dispositivo. No se envían ni se guardan.',
@@ -101,12 +101,12 @@
       open:'Palma abierta', fist:'Puño', next:'Siguiente: {pose}', manualHint:'Elige el gesto correcto. Teclado: O para palma abierta y F para puño.',
       correct:'Correcto. Su ira crece.', unlocked:'Cerradura abierta. Prepárate para el siguiente patrón.',
       wrong:'Gesto incorrecto. Has retrocedido una cerradura.', firstWrong:'Gesto incorrecto. Esta cerradura se ha reiniciado.',
-      victory:'La última cerradura se ha roto.', welcome:'Bienvenido al mundo de Farland.', skip:'Saltar el reto',
-      error:'Este navegador no pudo ejecutar el reto. Puedes entrar al sitio.', lockLabel:'Cerraduras abiertas'
+      victory:'La última cerradura se ha roto.', welcome:'Bienvenido al mundo de Farland.',
+      error:'No se puede mostrar la imagen. Continúa con los botones.', lockLabel:'Cerraduras abiertas'
     },
     ko: {
       door:'진홍빛 문', selected:'빨간색 테마가 선택되었습니다', whisper:'화면 너머에서 무언가 깨어났습니다.',
-      enter:'사이트 입장', sure:'정말 들어가시겠습니까?', yes:'네, 들어가겠습니다', back:'돌아가기', warning:'더 다가가면, 그것도 당신을 보게 됩니다.',
+      enter:'문 열기', sure:'정말 들어가시겠습니까?', yes:'네, 들어가겠습니다', back:'돌아가기', warning:'더 다가가면, 그것도 당신을 보게 됩니다.',
       watcher:'감시자가 깨어났습니다', eyeHint:'가까이 오세요. 시선이 당신을 따라갑니다.', signal:'손 신호',
       challenge:'세 개의 자물쇠. 한 명의 감시자.', choose:'손으로 순서를 따라 하거나 버튼으로 자물쇠를 여세요.',
       camera:'카메라 켜기', manual:'카메라 없이 플레이', privacy:'카메라 영상은 기기 안에서만 처리되며 전송하거나 저장하지 않습니다.',
@@ -118,8 +118,8 @@
       open:'손바닥 펴기', fist:'주먹', next:'다음: {pose}', manualHint:'맞는 동작을 누르세요. 키보드 O는 손바닥, F는 주먹입니다.',
       correct:'정답. 분노가 커지고 있습니다.', unlocked:'자물쇠가 열렸습니다. 다음 순서를 준비하세요.',
       wrong:'틀린 동작입니다. 이전 자물쇠로 돌아갔습니다.', firstWrong:'틀린 동작입니다. 이 자물쇠가 초기화되었습니다.',
-      victory:'마지막 자물쇠가 부서졌습니다.', welcome:'Farland의 세계에 오신 것을 환영합니다.', skip:'도전 건너뛰기',
-      error:'이 브라우저에서 도전을 실행할 수 없습니다. 사이트에는 입장할 수 있습니다.', lockLabel:'열린 자물쇠'
+      victory:'마지막 자물쇠가 부서졌습니다.', welcome:'Farland의 세계에 오신 것을 환영합니다.',
+      error:'화면을 표시할 수 없습니다. 버튼으로 계속하세요.', lockLabel:'열린 자물쇠'
     }
   };
   const handHints={
@@ -200,19 +200,18 @@
           </div>
           <p class="red-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         </aside>
-        <button type="button" class="red-skip" data-red-skip>${c.skip}</button>
       </section>
       <div class="red-victory" hidden><h2 tabindex="-1">${c.victory}</h2></div>
       <aside class="red-console red-finale-loading" data-red-finale-status hidden style="left:50%;right:auto;top:auto;bottom:15%;transform:translateX(-50%);width:min(84%,420px);box-sizing:border-box;text-align:center;z-index:8">
         <p role="status" aria-live="polite" style="font-size:16px;line-height:1.7;margin:0 0 12px" data-red-finale-message></p>
         <button type="button" class="red-primary" data-red-finale-retry style="font-size:16px;margin:0" hidden>${c.clownRetry}</button>
-      </aside>
-      <button type="button" class="red-skip red-finale-skip" data-red-finale-skip hidden>${c.enter}</button>`;
+        <button type="button" class="red-back" data-red-finale-back hidden>${c.back}</button>
+      </aside>`;
     root.append(layer);
     const $=selector=>layer.querySelector(selector);
     const stageCanvas=$('.red-stage'),selection=$('.red-selection'),entry=$('[data-red-enter]'),back=$('[data-red-back]');
     const eyeUI=$('.red-eye-interface'),cameraChoice=$('.red-camera-choice'),puzzle=$('.red-puzzle'),feedback=$('.red-feedback');
-    const finaleStatus=$('[data-red-finale-status]'),finaleMessage=$('[data-red-finale-message]'),finaleRetry=$('[data-red-finale-retry]');
+    const finaleStatus=$('[data-red-finale-status]'),finaleMessage=$('[data-red-finale-message]'),finaleRetry=$('[data-red-finale-retry]'),finaleBack=$('[data-red-finale-back]');
     const video=$('video'),videoFrame=$('.red-video-frame'),handCanvas=$('.red-hand-points'),handCtx=handCanvas.getContext('2d');
     const audio=window.createFarlandRedAudio?.();
     let visual,seal,finale;
@@ -267,7 +266,6 @@
       }
       const choosing=['selected','confirm','warning'].includes(next);selection.hidden=!choosing;stageCanvas.hidden=choosing;
       eyeUI.hidden=next!=='eye'||!eyeShown;$('.red-victory').hidden=next!=='victory';
-      $('[data-red-finale-skip]').hidden=next!=='finale';
       finaleStatus.hidden=true;
       onPhase?.();
     }
@@ -281,6 +279,7 @@
       const message=status==='error'?c.clownFailed:status==='blocked'?c.clownBlocked:status==='buffering'?c.clownBuffering:c.clownLoading;
       if(finaleMessage.textContent!==message)finaleMessage.textContent=message;
       finaleRetry.hidden=!state.canRetry;
+      finaleBack.hidden=!onBack||!(failed||state.canRetry);
       finaleRetry.textContent=status==='blocked'?c.clownPlay:c.clownRetry;
     }
     function shake(stronger=false){if(reduced)return;root.classList.remove('red-impact','red-deep-impact');void root.offsetWidth;root.classList.add('red-impact');if(stronger)root.classList.add('red-deep-impact');later(()=>root.classList.remove('red-impact','red-deep-impact'),450);}
@@ -506,8 +505,7 @@
     listen(entry,'click',enter);listen(back,'click',goBack);
     listen($('[data-red-camera]'),'click',startCamera);listen($('[data-red-manual]'),'click',()=>startManual());
     listen($('[data-red-mode]'),'click',()=>mode==='manual'?startCamera():startManual());
-    listen($('[data-red-skip]'),'click',()=>onExit?.());
-    listen($('[data-red-finale-skip]'),'click',()=>onExit?.());
+    listen(finaleBack,'click',()=>{if(phase==='finale'&&!finaleStatus.hidden&&!finaleBack.hidden)onBack?.();});
     listen(finaleRetry,'click',()=>{if(phase==='finale'){finale?.retry();audio?.resume();updateFinaleStatus();}});
     layer.querySelectorAll('[data-pose]').forEach(button=>listen(button,'click',()=>gesture(button.dataset.pose)));
     listen(root,'pointermove',event=>{

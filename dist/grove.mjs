@@ -25,7 +25,7 @@ const lines={
 // the cube screen from its back-forward cache, with no grove currently mounted.
 globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
 export {violetOffer} from './grove-cycle.mjs';
-export {keyChoice,makeReturnFilm} from './grove-return.mjs';
+export {keyChoice,makeReturnFilm} from './grove-return.mjs?v=36';
 import {keyIcon} from './key-model.mjs?v=34';
 export function* prepare(desktop=false,useViolet=false){
  const memory=beginVisit(useViolet);
@@ -126,7 +126,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=35').catch(err=>{
+  computerModule=import('./desktop.mjs?v=36').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
@@ -584,6 +584,10 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  camera(0,width,height,true);display();
  if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()
+ }else if(shortcut==='pond'){
+  shortcut=null;age=5;wake=1;played=true;
+  p.x=lake[0];p.y=lake[1]+60;p.angle=PI;
+  camera(0,width,height,true);display()
  }else if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
  return {draw,step,
   handleEscape(){if(court?.talking){court.goodbye();return true}if(inventory.opened){inventory.toggle();return true}if(!computer)return escapeMaze();if(station)station.escape();else back();return true},

@@ -102,7 +102,6 @@
 #farland-opening-v4 [data-stage=grove] .violet-nav button:hover {background:#241b39;border-color:#dcc7f0}
 #farland-opening-v4 [data-stage=grove] .violet-nav :is([data-violet-back],[data-violet-replay],[data-violet-mute]) {height:36px;min-width:36px;width:36px;gap:0;font-size:0;padding:0}
 #farland-opening-v4 [data-stage=grove] .violet-nav [data-violet-back]::before {transform:rotate(45deg);width:9px;height:9px;margin-inline-start:4px}
-#farland-opening-v4 [data-stage=grove] .violet-nav [data-violet-exit] {direction:inherit}
 #farland-opening-v4 .grove-error {justify-content:center}
 #farland-opening-v4 .grove-ui {position:absolute;inset:0;z-index:3;touch-action:none;cursor:crosshair;color:#f8f5ff;-webkit-tap-highlight-color:transparent}
 #farland-opening-v4 :where(.grove-ui) button {color:inherit;cursor:pointer;font:inherit;border:0;margin:0;background:none;touch-action:manipulation}
@@ -229,14 +228,12 @@
 #farland-opening-v4 .violet-lock:is([aria-pressed=true],:focus-visible,:enabled:hover){border-color:#cc99ff;background:linear-gradient(104deg,#32184b,#13091e)}
 #farland-opening-v4 .violet-override .violet-nav{opacity:1!important;top:10px}
 #farland-opening-v4 .violet-override .violet-nav button:not([data-violet-mute]){display:none}
-#farland-opening-v4 .violet-override [data-violet-mute],#farland-opening-v4 .violet-skip-code{
+#farland-opening-v4 .violet-override [data-violet-mute]{
  position:absolute;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;min-height:34px;
  border:1px solid #a478d640;background:#07020cde;font:inherit;color:#d9b9ff;border-radius:4px;cursor:pointer;
 }
 #farland-opening-v4 .violet-override .violet-nav {position:static}
 #farland-opening-v4 .violet-override [data-violet-mute]{left:var(--edge);height:34px;padding:0 9px}
-#farland-opening-v4 .violet-skip-code {left:calc(var(--edge) + 49px);padding:3px 16px}
-#farland-opening-v4 .violet-skip-code:hover{border-color:#cf90ff;color:white}
 @media(max-height:650px){
  #farland-opening-v4 .violet-return{--rail:max(env(safe-area-inset-bottom),3%);--go-height:44px}
  #farland-opening-v4 .violet-lock{min-height:44px;padding:6px 10px;font-size:14px;gap:8px;bottom:calc(var(--rail) + var(--go-height) + 6px)}
