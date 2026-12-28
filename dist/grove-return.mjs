@@ -193,7 +193,7 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
  let still=document.createElement('canvas')
  still.width=canvas.width;still.height=canvas.height
  still.getContext('2d').drawImage(canvas,0,0)
- const stream=makeStream(lang,reduced)
+ const stream=makeStream(reduced)
  let frame=-1,prevW=0,prevH=0,next=0,tap=0
  let key,atlas,back
  screen.classList.add('violet-override')

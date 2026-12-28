@@ -13,26 +13,60 @@ const scripts=[
  ['GATE','seal   complete','open   door / north','load   forest.II','ready  archive','world  02  [READY]']
 ]
 const names=['VIOLET.KEY','GLASSWOOD','LINK ERROR','RELINK','BEACONS','WORLD.02']
-const subtitles={
- fa:['باز کردن قفل با کلید بنفش','ردیابی مسیر جنگل','ارتباط با دروازه قطع شد','مسیر جایگزین پیدا شد','سه مسافر در انتظارند','دروازه باز شد'],
- en:['Turning the violet key','Tracing the forest path','Gate connection lost','Alternate route found','Three travellers await','The gate is open'],
- ru:['Поворот фиолетового ключа','Поиск тропы в лесу','Связь с вратами потеряна','Найден обходной путь','Три путника ждут','Врата открыты'],
- es:['Girando la llave violeta','Trazando la ruta del bosque','Conexión con la puerta perdida','Ruta alternativa encontrada','Tres viajeros te esperan','La puerta está abierta'],
- ja:['紫の鍵を回す','森の小道をたどる','門との接続が切れた','別の道を発見','三人の旅人が待っている','門が開いた'],
- ko:['보라색 열쇠를 돌리는 중','숲길 추적 중','관문 연결 끊김','다른 길 발견','세 여행자가 기다린다','문이 열렸다'],
- zh:['转动紫色钥匙','追踪林间小径','与大门的连接中断','找到备用路线','三位旅人正在等你','大门已开启']
+// Custom display capitals on a 100-unit cap line. Only the six headings
+// use this cut. Build each word once, without waiting for a font download.
+const glyphs={
+ A:[96,'M0 100 38 0H58L96 100H77L69 78H27L19 100ZM33 62H63L48 21Z'],
+ B:[85,'M0 0H69L82 13V40L73 49L85 61V86L71 100H0ZM18 16V41H59L64 36V21L59 16ZM18 57V84H61L67 78V63L61 57Z'],
+ C:[85,'M17 0H85L78 17H25L18 24V76L25 83H85L78 100H17L0 83V17Z'],
+ D:[90,'M0 0H67L90 23V77L67 100H0ZM18 17V83H59L72 70V30L59 17Z'],
+ E:[79,'M0 0H79L72 16H18V41H70L64 57H18V84H79L72 100H0Z'],
+ G:[90,'M17 0H89L82 17H25L18 24V76L25 83H72V59H43L49 43H90V100H17L0 83V17Z'],
+ I:[18,'M0 0H18V100H0Z'],
+ K:[90,'M0 0H18V42H32L66 0H88L48 49L90 100H66L32 59H18V100H0Z'],
+ L:[75,'M0 0H18V83H75L68 100H0Z'],
+ N:[91,'M0 100V0H18L73 71V0H91V100H73L18 29V100Z'],
+ O:[92,'M17 0H75L92 17V83L75 100H17L0 83V17ZM25 17 18 24V76L25 83H67L74 76V24L67 17Z'],
+ R:[89,'M0 0H70L85 15V47L71 61H58L89 100H66L36 61H18V100H0ZM18 16V45H61L67 39V22L61 16Z'],
+ S:[84,'M15 0H83L76 16H23L18 21V36L23 41H69L84 56V85L69 100H0L7 84H61L66 79V63L61 58H15L0 43V15Z'],
+ T:[90,'M0 0H90L83 17H53V100H35V17H0Z'],
+ V:[95,'M0 0H20L48 76L76 0H95L58 100H37Z'],
+ W:[133,'M0 0H19L37 72L58 0H75L96 72L114 0H133L106 100H87L66 31L46 100H27Z'],
+ Y:[96,'M0 0H22L48 43L74 0H96L57 61V100H39V61Z'],
+ '0':[83,'M17 0H66L83 17V83L66 100H17L0 83V17ZM24 16 17 23V65L59 16ZM66 35 24 84H59L66 77Z'],
+ '2':[80,'M0 0H65L80 15V44L65 59H24L18 65V83H80L73 100H0V58L15 43H57L62 38V22L57 17H0Z'],
+ '.':[19,'M0 81H19V100H0Z'],
+ ' ':[25,'']
+}
+function lettering(word){
+ const path=new Path2D()
+ let width=0
+ for(const char of word){
+  const [advance,outline]=glyphs[char]
+  if(outline)path.addPath(new Path2D(outline),new DOMMatrix().translate(width,0))
+  width+=advance+15
+ }
+ return {path,width:width-15}
+}
+function heading(c,word,right,top,space,cap){
+ const scale=min(cap/100,space/word.width)
+ c.save()
+ c.translate(round(right-scale*word.width),round(top))
+ c.scale(scale,scale)
+ const lilac=c.createLinearGradient(0,0,0,100)
+ lilac.addColorStop(0,'#e1baff')
+ lilac.addColorStop(.54,'#cd9cff')
+ lilac.addColorStop(1,'#b785fa')
+ c.fillStyle=lilac
+ c.fill(word.path,'evenodd')
+ c.restore()
 }
 const mono='px ui-monospace,Consolas,"Liberation Mono",monospace'
-const face='px Vazirmatn,system-ui,sans-serif'
 function text(c,word,x,y,ink,size,align='right',width=1e4,font=mono,bold=false){
  c.font=(bold?'bold ':'')+size+font
  c.fillStyle=ink;c.textAlign=align;c.fillText(word,round(x),round(y),width)
 }
 function rect(c,x,y,w,h,ink){c.fillStyle=ink;c.fillRect(round(x),round(y),w,h)}
-function led(c,x,y,s,color){
- c.save();c.translate(x,y);c.rotate(Math.PI/4)
- c.fillStyle=color;c.fillRect(-s*.5,-s*.5,s,s);c.restore()
-}
 function rows(){
  const out=[]
  for(const [stage,[word,...phrases]] of scripts.entries()){
@@ -140,21 +174,16 @@ function enter(c,x,y,w,h,s,age,quiet){
  const label='> RUN  WORLD.02'
  text(c,label.slice(floor(label.length*(1-smooth((age+.94)/.56)))),x-key-s,y+s*.34,'#f4ebff',s*1.08,'right',w-key-s*1.1,mono,true)
 }
-export function makeStream(lang,reduced){
- const bank=rows(),langpack=subtitles[lang]||subtitles.en
+export function makeStream(reduced){
+ const bank=rows(),headings=names.map(lettering)
  return function stream(c,x,y,w,h,s,t,stage,p,progress,fault,end){
   const bad=stage===2
-  const red=bad?'#ff8862':'#b791f9',title=names[stage]
-  const small=max(9,round(s*.77)),head=min(h*.26,s*4.7),tail=min(h*.26,s*4.5)
-  const ht=min(s*1.84,head*.44),sub=min(head*.32,s*1.05)
+  const red=bad?'#ff8862':'#b791f9',title=headings[stage]
+  const small=max(9,round(s*.77)),head=min(h*.22,s*3.14),tail=min(h*.26,s*4.5)
+  const cap=min(s*1.64,head*.57)
   const right=x+w
   c.save();c.textBaseline='alphabetic';c.direction='ltr'
-  led(c,x+s*.35,y+ht*.61,s*.56,red)
-  text(c,'0'+(1+stage)+' / 06',x+s*1.19,y+ht*.76,red,small,'left',w*.24)
-  text(c,title,right,y+ht*.9,bad?'#ffbaa7':'#efeaff',ht,'right',w*.64,mono,true)
-  c.direction=lang==='fa'?'rtl':'ltr'
-  text(c,langpack[stage],right,y+ht*1.04+sub*1.22,bad?'#ffab8d':'#ccaefb',sub,'right',w,face)
-  c.direction='ltr'
+  heading(c,title,right,y+(head-cap)*.32,w*.89,cap)
   const a=y+head,b=y+h-tail,body=b-a
   rect(c,x,a,w,1,bad?'#c74739':'#543775')
   code(c,bank,right,a+s*.55,w,body-s*.9,s,20*stage+min(19.94,p*20),bad,reduced,progress)
