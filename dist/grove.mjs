@@ -2,7 +2,8 @@
 import {makeInventory} from './quest-inventory.mjs?v=34';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {makeCourt} from './grove-court.mjs';
-import {makeForest,lake,hut,light} from './grove-forest.mjs?v=18';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=40';
+import {stone} from './grove-stone.mjs';
 import {makeHero} from './grove-hero.mjs?v=15.1';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=15.1';
@@ -254,6 +255,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
     a=lerp(o.x,p.x,k);b=lerp(o.y,p.y,k);pursuit=target
    }
   }
+  // A tap on the engraving approaches its readable side, even from behind.
+  if(!inside&&!court&&stone.hit(a,b))[a,b]=stone.front;
   if(!inside&&canFindGold()&&hypot(a-west[0],b-west[1]+45)<111){[a,b]=west;intent='maze'}
   if(!inside&&abs(a-hut[0])<260&&b>hut[1]-389&&b<hut[1]+36){a=440;b=-1747;intent='enter'}
   if(inside&&a>0&&a<246&&b< -98&&b> -287){a=125;b=-65;intent='pc'}
@@ -584,9 +587,9 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  camera(0,width,height,true);display();
  if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()
- }else if(shortcut==='pond'){
-  shortcut=null;age=5;wake=1;played=true;
-  p.x=lake[0];p.y=lake[1]+60;p.angle=PI;
+ }else if(shortcut==='pond'||shortcut==='stone'){
+  [p.x,p.y]=shortcut==='stone'?stone.front:[lake[0],lake[1]+60];
+  shortcut=null;age=5;wake=1;played=true;p.angle=PI;
   camera(0,width,height,true);display()
  }else if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
  return {draw,step,

@@ -478,7 +478,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
 
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=39').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=40').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -519,7 +519,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||age>=finaleAPI.LOADING)){
    clearTransmission();
    setStage('grove');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'||shortcut==='pond'?shortcut:null});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -1092,7 +1092,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
  if(shortcut){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','keyfilm'].includes(shortcut));draw();
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','stone','keyfilm'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{
   restart();

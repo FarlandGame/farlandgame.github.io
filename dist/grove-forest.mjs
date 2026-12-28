@@ -1,4 +1,5 @@
 // The hollows · a hand-plotted walk through a field of type.
+import {stone,makeInscription} from './grove-stone.mjs';
 import {makeSunroad} from './grove-sunroad.mjs';
 import {west} from './grove-maze.mjs?v=18';
 // Coordinates are in the projected ground plane, +y points towards the viewer.
@@ -263,6 +264,7 @@ export function makeForest(water,crowned=false){
  const lamps=[[-210,57],[-503,-233],[-552,-521],[-285,-832],[78,-989],[460,-1090],[244,-1221],[108,-1430],[399,-1572],[568,-1748]];
  function add(x,y,kind,s,index,radius){
   if((kind==='tree'||kind==='rock')&&x< -160&&x>west[0]-175&&y> -113&&y<(kind==='tree'?420*s+52:133))return;
+  if(!royal&&stone.obscuredBy(x,y,kind,s))return;
   if(royal&&(kind==='tree'||kind==='rock')&&royal.clear(x,y,kind,s))return;
   const obj={x,y,kind,s,index,alpha:1};objects.push(obj);
   if(radius)obstacles.push({x,y,r:radius})
@@ -312,6 +314,11 @@ export function makeForest(water,crowned=false){
   add(x,y,'gate',s,6+floor(extension()*3),49*s)
  }
  if(royal)royal.populate(add,obstacles);
+ else{
+  add(stone.x,stone.y,'inscription',1,0,58);
+  for(const dx of [-105,105])obstacles.push({x:stone.x+dx,y:stone.y,r:58})
+ }
+ let inscription;
  add(...hut,'cabin',1,0,0);
  objects.sort((a,b)=>a.y-b.y);
  function picture(i){return pics[i]??=(i>=6?boulder(i+6):fir(157+i*59,i%2===0))}
@@ -383,6 +390,10 @@ export function makeForest(water,crowned=false){
    const {x,y,s,index,kind}=o;
    if(!drawn&&y>hero.y){drawHero();drawn=true}
    if(o.draw){c.save();o.draw(c);c.restore()}
+   else if(kind==='inscription'){
+    inscription??=makeInscription({hut,canvas,random,light,poly,line,oval});
+    c.save();c.translate(x,y);inscription(c,t,hero);c.restore()
+   }
    else if(kind==='royal'){royal.draw(c,t,o,hero)}
    else if(kind==='lamp'){
     c.drawImage(lantern,x-49.6,y-111.2,99.2,129.6);
