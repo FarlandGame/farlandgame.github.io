@@ -1,14 +1,14 @@
-// The northeast clearing belongs to the original walk only.
+// The far western clearing belongs to the original walk only.
 const {abs,sin,cos,min,max,hypot,floor}=Math;
-const x=1310,y=-1930;
+const x=-1900,y=-1820;
 export const stone={
  x,y,front:[x,y+205],
  hit(a,b){return abs(a-x)<164&&b>y-240&&b<y+12},
  obscuredBy(a,b,kind,s){
   const u=abs(a-x),v=b-y;
-  if(kind==='rock')return u<178&&v> -50&&v<96;
+  if(kind==='rock')return u<178&&v> -50&&v<45;
   // Test the tapered crowns too, not just the trunks.
-  return kind==='tree'&&v>0&&v<425*s+6&&u<130+max(10,125*s-.29*v)
+  return kind==='tree'&&v>0&&v<425*s+6&&u<124+max(10,120*s-.30*v)
  }
 };
 
@@ -28,8 +28,8 @@ export function makeInscription({hut,canvas,random,light,poly,line,oval}){
  const c=layer();
  light(c,8,-4,218,'#010210ff',.25);
  oval(c,12,-2,184,24,'#050715bd');
- const edge=[-175,-15,-169,-75,-162,-89,-164,-142,-151,-190,-126,-220,-85,-232,-78,-241,-21,-253,21,-251,38,-245,87,-242,123,-223,128,-208,144,-201,158,-158,155,-136,170,-111,176,-57,172,-40,183,-8,139,7,62,10,-99,10,-136,3];
- const face=[-151,-29,-144,-91,-147,-119,-134,-177,-110,-204,-67,-216,-55,-223,-4,-228,41,-222,78,-224,110,-204,119,-186,127,-178,136,-149,133,-132,145,-104,153,-36,121,-15,24,-10,-98,-13];
+ const edge=[-175,-15,-169,-75,-162,-89,-164,-142,-158,-187,-137,-205,-101,-222,-88,-221,-72,-242,-32,-259,1,-254,18,-247,27,-251,84,-236,104,-212,125,-199,138,-196,158,-158,155,-136,170,-111,176,-57,172,-40,183,-8,139,7,62,10,-99,10,-136,3];
+ const face=[-151,-29,-144,-91,-147,-119,-139,-173,-101,-190,-67,-213,-55,-225,-23,-236,46,-215,70,-214,91,-195,103,-171,127,-167,136,-149,133,-132,145,-104,153,-36,121,-15,24,-10,-98,-13];
  c.save();
  poly(c,edge,wash(c,-145,-210,95,-42,'#9db6c7','#3e4b69','#202338','#100f20','#161d2c'));c.clip();
  poly(c,[-174,-7,-158,-196,-95,-229,-145,-105,-129,-50,-100,6],'#475479');
@@ -69,7 +69,7 @@ export function makeInscription({hut,canvas,random,light,poly,line,oval}){
   }
  }
  seam(face.slice(2,28),'#b0d0e484','#192237b0');
- seam([-148,-182,-121,-217,-82,-232,-75,-239,-22,-251,22,-248,41,-243],'#d8edf4de','#92aec7');
+ seam([-152,-190,-134,-204,-103,-219,-88,-218,-71,-241,-31,-257,14,-246],'#d8edf4de','#92aec7');
  for(const vein of [[-69,-250,-64,-234,-74,-211,-71,-199,-88,-191,-95,-173,-114,-162,-121,-135],
   [-71,-202,-53,-210,-43,-207],[134,-199,117,-160,126,-144,114,-133],
   [-156,-66,-117,-82,-97,-72,-88,-79],[66,8,88,-23,113,-30,109,-51,129,-70,144,-68,166,-104],
@@ -91,7 +91,7 @@ export function makeInscription({hut,canvas,random,light,poly,line,oval}){
    c.fillStyle='#a6d7ae8c';c.fillRect(u-2,v-size*.72,2.5,1.3)
   }
  }
- for(const tuft of [[-117,-215,32],[-86,-229,22],[29,-244,24],[106,-222,27],[-151,-92,16],[155,-106,11]])moss(...tuft);
+ for(const tuft of [[-121,-211,21],[-85,-223,19],[41,-243,26],[114,-204,16],[-151,-92,16],[155,-106,11]])moss(...tuft);
  for(let i=0;i<34;i++){
   const u=(r()>.5?1:-1)*(86+r()*99),v=r()*21-9,k=3+r()*12;
   poly(c,[u-k,v,u-k*.6,v-k*.74,u+k*.23,v-k,u+k,v-3,u+k*.6,v+2,u-k*.6,v+3],'#161c2a');
@@ -103,43 +103,105 @@ export function makeInscription({hut,canvas,random,light,poly,line,oval}){
   line(c,u,v,u+lean,v-h,pick(['#265458','#15262c','#080e1e','#2f424c']),1+r()*2);
   if(i%7===0){c.fillStyle='#b8f8ffab';c.fillRect(u+lean,v-h,1.7,1.7)}
  }
- const g=layer();g.lineJoin='round';g.textAlign='center';
- // Dark upper bevel, sky-lit lip and inlaid colour inside each cut.
- function cut(tint,ink,draw){
-  for(const [dy,colour,expand] of [[2,'#b6cce39e',3],[-2,'#050815',4],[0,'#0c1120',2],[0,ink,0]]){
-   g.save();g.translate(0,dy);g.fillStyle=g.strokeStyle=colour;
-   if(!expand){g.shadowColor=tint;g.shadowBlur=7}
-   draw(expand);g.restore()
+ // Hand-cut paths in local stone coordinates. Small chips and gaps stay fixed
+ // while the camera moves. Each pass shares the same crooked centreline.
+ const g=layer(),cuts=[];
+ function gouge(points,width=3.2){
+  const trail=[];
+  for(let i=2;i<points.length;i+=2){
+   const a=points[i-2],b=points[i-1],dx=points[i]-a,dy=points[i+1]-b;
+   const count=Math.ceil(hypot(dx,dy)/2.4);
+   for(let j=0;j<count;j++){
+    const f=j/count;
+    trail.push([a+dx*f+(r()-.5)*.96,b+dy*f+(r()-.5)*1.05,width*(.68+r()*.54)])
+   }
+  }
+  trail.push([...points.slice(-2),.37*width]);
+  trail[0][2]*=.55;
+  cuts.push(trail)
+ }
+ // Mixed-case letter shapes, not a typeset label. Each row has its own drift.
+ const alphabet={
+  A:[19,[0,28,5,12,10,-2,14,11,20,28],[1,18,17,15]],
+  n:[14,[0,28,1,8],[0,21,4,14,10,8,13,11,14,27]],
+  i:[4,[2,10,1,28],[2,2,3,0]],
+  m:[22,[0,29,1,9],[1,21,5,12,9,9,11,13,11,27],[11,19,18,8,21,11,22,27]],
+  e:[14,[0,20,13,16,11,10,7,8,2,12,0,22,4,28,10,27,14,23]],
+  F:[17,[0,29,2,11,2,0],[0,2,18,-1],[0,14,14,12]],
+  a:[14,[12,13,8,9,4,10,0,19,1,26,5,27,10,22,13,15],[13,8,12,23,15,28]],
+  r:[12,[0,28,1,10],[1,20,5,12,12,8]],
+  l:[5,[2,-1,0,23,1,28,5,26]],
+  d:[15,[13,12,6,9,1,15,0,24,4,28,9,24,13,17],[15,-2,12,24,14,28]],
+  _:[16,[0,32,9,31,16,31]],
+  g:[14,[13,14,8,9,4,11,0,21,2,26,6,26,12,18],[13,9,12,30,9,36,5,38,0,35]]
+ };
+ function scratch(word,u,v,k,slope){
+  for(const ch of word){
+   const [advance,...paths]=alphabet[ch],lean=r()*.22-.075,h=k*(.89+r()*.21);
+   const b=v+u*slope+(r()-.5)*4;
+   for(const path of paths){
+    const points=[];
+    for(let i=0;i<path.length;i+=2){
+     const x0=path[i],y0=path[i+1];
+     points.push(u+k*(x0+(24-y0)*lean)+r()-.5,b+h*y0+r()-.5)
+    }
+    gouge(points,k*(2.6+r()*.85))
+   }
+   u+=k*(advance+4.8+r()*1.7)
   }
  }
- function name(s,v,size,top,base,tint){
-  g.font='bold '+size+'px Georgia, "Times New Roman", serif';
-  cut(tint,wash(g,0,v-size*.8,0,v+5,base,top,top,base),extra=>{
-   if(extra){g.lineWidth=extra;g.strokeText(s,0,v,251)}
-   else g.fillText(s,0,v,251)
-  })
+ scratch('Anime',-68,-193,1.32,-.063);
+ scratch('Farland_game',-125,-138,1.09,.027);
+
+ // A single chalk spiral unwinds towards the computer inside the cabin.
+ // Rotate the arrow by the bearing from the reading spot, not the boulder's top.
+ const angle=Math.atan2(hut[1]-stone.front[1],hut[0]-stone.front[0]);
+ const shaft=[];
+ for(let i=0;i<=48;i++){
+  const f=i/48,a=3.26-f*7.94;
+  const radius=7+f*19;
+  shaft.push(-65+cos(a)*radius*1.17,-60+sin(a)*radius)
  }
- name('Anime',-156,43,'#e3fff0','#62cdb4','#43e4ad9a');
- name('Farland_game',-102,39,'#f8edff','#c098fb','#b470ffad');
- for(const sign of [-1,1]){
-  g.save();g.scale(sign,1);
-  poly(g,[69,-172,79,-176,115,-172,79,-168],'#0e1423');
-  poly(g,[70,-171,79,-174,112,-171,79,-170],'#b9f6cece');g.restore()
+ shaft.push(-46,-33,-26,-37,-9,-44,6,-52,24,-58,41,-59);
+ function arrow(p){
+  const points=[];
+  for(let i=0;i<p.length;i+=2){
+   const u=p[i],v=p[i+1]+59;
+   points.push(u*cos(angle)-v*sin(angle),-59+u*sin(angle)+v*cos(angle))
+  }
+  gouge(points,4.6)
  }
- const toward=Math.atan2(y-hut[1],x-hut[0]);
- const monitor=new Path2D('M-92 -69h52v32h-52z M-66 -37v9 M-80 -28h28');
- const folder=new Path2D('M-78 -44v-19h9l4 4h12v15z M-78 -54h25');
- const shaft=new Path2D('M-44 0h126 M-44 0l19 -11 M-44 0l19 11 M54 0l13 -9 M54 0l13 9 M69 0l13 -9 M69 0l13 9');
- cut('#ffbc5355',wash(g,0,-68,0,-28,'#e8b467','#fff3c8','#ffd684'),extra=>{
-  g.lineWidth=extra+3.2;g.stroke(monitor);
-  g.lineWidth=extra+2.6;g.stroke(folder);
-  g.translate(26,-56);g.rotate(toward);g.lineWidth=extra+4.1;g.stroke(shaft)
- });
- // A few flecks cut across the letters so the surface stays continuous.
- g.globalCompositeOperation='destination-out';g.fillStyle='#0005';
- for(let i=0;i<680;i++)g.fillRect(r()*260-130,r()*168-191,r()*2,.4+r()*1.6);
- const dust=Array.from({length:15},()=>[r()*358-179,r()*6.28,r()*52]);
- return (ctx,t,hero)=>{
+ arrow(shaft);arrow([18,-74,42,-59,20,-45]);
+ // A rough CRT and a tabbed folder, drawn with the same incisions.
+ gouge([56,-77,79,-80,113,-79,111,-42,57,-40,56,-79],3.5);
+ gouge([82,-41,81,-31,68,-28,99,-30],3.4);
+ gouge([68,-50,67,-69,79,-70,84,-65,102,-66,99,-51,68,-50],2.8);
+ gouge([69,-60,100,-62],2.2);
+ g.lineCap='round';
+ for(const [dx,dy,extra,ink] of [[.6,1.5,2,'#b8bba96b'],[-.8,-1.1,2.8,'#060c17d9'],[0,0,0,'#f5f6f0']]){
+  for(const path of cuts)for(let i=1;i<path.length;i++){
+   const [a,b,w]=path[i-1],[u,v,q]=path[i];
+   g.globalAlpha=extra?1:.55+r()*.44;
+   line(g,a+dx,b+dy,u+dx,v+dy,ink,(w+q)*.5+extra)
+  }
+ }
+ for(const path of cuts)for(const [a,b,w] of path){
+  if(r()<.42){
+   g.globalAlpha=r()*.43;
+   line(g,a-2,b+1,a+r()*4,b-2,'#ffffff',.45+r()*1.15);
+   g.fillStyle='#ffffff';g.fillRect(a+(r()-.5)*w*2,b+(r()-.5)*w*2,1.3,.9)
+  }
+ }
+ g.globalAlpha=1;g.globalCompositeOperation='destination-out';
+ for(let i=0;i<3900;i++){
+  g.fillStyle=pick(['#0005','#0009','#000b']);
+  g.fillRect(r()*263-131,r()*180-200,.4+r()*1.8,.6+r()*1.2)
+ }
+ // A split in the slate continues through the chalk rather than under it.
+ for(const [a,b,u,v] of [[-74,-211,-33,-170],[-33,-170,-14,-153],[7,-60,41,-105],[41,-105,53,-138]]){
+  line(g,a,b,u,v,'#0007',1.15)
+ }
+ return (ctx,_time,hero)=>{
   const dx=hero.x-x,dy=hero.y-y;
   const near=fade((510-hypot(dx,dy))/210);
   // Keep the traveller visible when they go around the back of the slate.
@@ -149,16 +211,5 @@ export function makeInscription({hut,canvas,random,light,poly,line,oval}){
   if(!near)return;
   ctx.globalAlpha*=near*(1-behind);
   ctx.drawImage(g.canvas,-220,-288,440,340);
-  light(ctx,0,-155,145,'#69f4bd12',.38);
-  light(ctx,0,-104,176,'#b367fa21',.35);
-  light(ctx,-66,-49,55,'#ffbf4d24');
-  const beat=(t*.37)%1;
-  light(ctx,99-119*beat,-68+19*beat,20,beat<.84?'#ffe59246':'#ffda7413');
-  for(const [u,a,h] of dust){
-   const px=u+sin(t+a)*8,py=-h+sin(t*.55+a)*13-6,b=.6+.56*cos(a+t*1.6);
-   if(b<.1)continue;
-   light(ctx,px,py,11*b,a>3?'#60ffd76f':'#b784ff8f');
-   oval(ctx,px,py,1.6*b,1.6*b,'#e0faff')
-  }
  }
 }
