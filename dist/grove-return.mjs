@@ -121,11 +121,10 @@ function exposure(w,h,x,y,size,modest){
  }
  return a
 }
-function annotations(c,w,h,m,s,t,v,reduced){
- const {progress,stage}=v,fail=stage===2
- const ink=fail?'#ff6448':'#bb8bff'
+function annotations(c,w,h,m,s,{progress,stage}){
+ const ink=stage===2?'#ff6448':'#bb8bff'
  const top=round(max(25,h*.062)),bottom=round(h-max(59,h*.086))
- const size=round(min(17,max(10,s*.85))),tight=w<480
+ const size=round(min(17,max(10,s*.85)))
  c.save()
  c.translate(m,top-size*.36);c.scale(size/14,size/14)
  c.fillStyle=ink
@@ -138,12 +137,6 @@ function annotations(c,w,h,m,s,t,v,reduced){
  c.font='bold '+size+'px ui-monospace,Consolas,monospace'
  c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#eee5ff'
  c.fillText('FARLAND_GAME',m+size*2.11,top)
- if(!tight){
-  c.fillStyle='#a08bc1'
-  c.fillText(' /  GLASSWOOD   II',m+size*10,top)
- }
- c.textAlign='right';c.fillStyle=ink
- c.fillText(fail?'04F1  ──  ERR':tight?'GLASSWOOD II':'CH.02   /   VIOLET',w-m,top)
  const n=max(32,min(152,floor((w-2*m)/7))),step=(w-m*2)/n
  for(let i=0;i<n;i++){
   const hot=i/n<=progress
@@ -153,10 +146,6 @@ function annotations(c,w,h,m,s,t,v,reduced){
  }
  const marker=round(w-m-progress*(w-2*m))
  c.fillStyle='#fff';c.fillRect(marker-1,bottom-10,2,13)
- if(w>530){
-  c.fillStyle=fail?'#ffaf86':'#b698db';c.font='bold '+max(10,size-1)+'px monospace'
-  c.fillText(fail?'ECHO     /     04F1':'SECTOR    '+(stage<3?'04F1':'04F2')+'     ·     '+(stage<3?'A':'B'),w-m,bottom+size*1.7)
- }
 }
 // A ring of key data resolves into oblique topographic scan lines.
 function transfer(c,x,y,size,p,quiet){
@@ -254,7 +243,7 @@ export function makeReturnFilm(screen,canvas,lang,reduced,modest,cue){
    transfer(c,cx,cy,size,p,reduced)
    c.restore()
    c.globalAlpha=alpha*(1-ramp(.025,.32,end))
-   annotations(c,w,h,margin,font,t,v,reduced)
+   annotations(c,w,h,margin,font,v)
    stream(c,tx,ty,tw,th,font,t,stage,section,p,fault,end)
    if(!reduced&&fault>0){
     const tear=max(0,1-abs(p-.482)*57,1-abs(p-.569)*83)
