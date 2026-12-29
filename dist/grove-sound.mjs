@@ -118,6 +118,20 @@ export function makeSound(context) {
     hit(at + .112, hz * .998, hz, 3.1, amp * .36, -pan, .14);
   }
 
+  // One moving resonance for the swollen wooden lid, and two bands of air
+  // for the growing sprig. Interpolate on the audio clock, even at low fps.
+  function texture(at, pan, q, points) {
+    const v = voice(points[0][1], pan, .81 + random() * .15, q);
+    v.level.setValueAtTime(0, at);
+    v.pitch.setValueAtTime(points[0][1], at);
+    for (const [dt, hz, amp] of points) {
+      v.pitch.exponentialRampToValueAtTime(hz, at + dt);
+      v.level.linearRampToValueAtTime(amp, at + dt);
+    }
+    v.src.start(at, random() * grain.duration);
+    v.src.stop(at + points[points.length - 1][0] + .01);
+  }
+
   function update(t, inside, water = 0, near = 0) {
     if (!master || ac.state !== 'running' || (t < nextMix && t > nextMix - .2)) return;
     const at = ac.currentTime;
@@ -157,6 +171,63 @@ export function makeSound(context) {
     if (name === 'wind') {
       hit(at, 440, 168, 1.85, .31, -.34, .34, .85);
       hit(at+.12, 230, 142, .72, .12, .33, .057, 3.5);
+    } else if (name === 'locked') {
+      // The bolt meets a hard stop. No ringing release.
+      impact(at, 141, .21, .16);
+      hit(at + .009, 1670, 380, .13, .29, -.08, .002, 1.4);
+      hit(at + .091, 297, 123, .14, .096);
+    } else if (name === 'latch') {
+      // An inserted key pushes each pin up before the shackle springs free.
+      hit(at, 1840, 480, .29, .32, -.14, .036, 1.39);
+      clink(at + .034, 1180, .21, -.16);
+      for (const [dt, hz] of [[.19, 975], [.298, 1625], [.372, 813], [.426, 1438]]) {
+        clink(at + dt, hz, .13, dt - .29);
+      }
+      hit(at + .46, 270, 1320, .205, .31, .1, .145, 3.6);
+      impact(at + .68, 114, .46, .278);
+      hit(at + .681, 4180, 394, .243, .74, -.05, .002, .81);
+      clink(at + .699, 1557, .38, .17);
+      clink(at + .79, 893, .19, -.14);
+      hit(at + .811, 1842, 1558, .44, .038, -.16);
+    } else if (name === 'hinge') {
+      impact(at, 81, .27, .41);
+      texture(at, -.26, 3.7, [
+        [.042, 183, .41], [.22, 296, .67], [.26, 274, .13], [.36, 341, .54],
+        [.53, 459, .34], [.57, 398, .06], [.69, 416, .42], [.867, 220, 0]
+      ]);
+      hit(at + .067, 740, 255, .67, .29, .27, .161, 2);
+      hit(at + .183, 297, 330, .22, .044, -.14, .021);
+      hit(at + .365, 346, 495, .41, .051, .18, .034);
+      impact(at + .855, 91, .36, .41);
+      hit(at + .858, 1080, 176, .32, .42, .12, .002, .9);
+      clink(at + .902, 732, .143, -.27);
+    } else if (name === 'unfurl') {
+      // Breath in the stem splits into two soft rustling lobes. Flecks of
+      // digital static open in uneven clusters, then give way to quiet air.
+      texture(at, -.43, 2.6, [
+        [.33, 248, .415], [.94, 780, .35], [1.63, 1250, .198],
+        [2.64, 2010, .27], [3.35, 2650, .12], [3.82, 1590, 0]
+      ]);
+      texture(at + .19, .47, 4.8, [
+        [.4, 468, .36], [1.45, 1660, .203], [2.18, 1160, .34],
+        [2.95, 3390, .207], [3.69, 1860, 0]
+      ]);
+      for (const [i, dt] of [.16, .46, .91, 1.14, 1.53, 1.937, 2.29, 2.72, 3.21].entries()) {
+        const side = (i % 2 ? .46 : -.46) * (.64 + .36 * random());
+        const hz = 710 + random() * 860 + dt * 390;
+        hit(at + dt, hz, hz * 2.04, .084, .175, side, .009, 1.37);
+        hit(at + dt + .037, hz * .62, hz * 1.44, .164, .045, side, .009);
+      }
+      hit(at + 2.55, 3322, 3387, 1.41, .012, -.29, .61);
+      hit(at + 2.61, 3467, 3384, 1.45, .011, .28, .63);
+    } else if (name === 'gather') {
+      // A brief inward rush folds into a single shard of ringing glass.
+      hit(at, 2940, 384, .37, .28, -.31, .158, 1.3);
+      hit(at + .035, 267, 1634, .293, .057, .33, .158);
+      impact(at + .197, 149, .172, .29);
+      hit(at + .2, 1412, 1410, .62, .094, -.18, .004);
+      hit(at + .204, 3344, 3274, .51, .031, .24, .003);
+      hit(at + .252, 1398, 1413, .58, .049, .43, .074);
     } else if (name === 'drop') {
       hit(at, 517, 143, .42, .22, .15, .013, 2.3);
       hit(at+.05, 1200, 160, .28, .24, -.1, .002, .92);

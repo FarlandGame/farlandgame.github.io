@@ -1,3 +1,5 @@
+import {sprigName} from './grove-petal.mjs';
+import {drawLilac} from './grove-lilac.mjs';
 import {drawKey} from './key-model.mjs?v=34'
 // The inventory reads the same key flags as the cabin and the labyrinth.
 // No storage or gameplay changes belong to this view.
@@ -54,18 +56,23 @@ export function makeInventory({screen,lang,memory,onChange}){
  let allowed=false,opened=false,previous=null,held=-1,blocked=[]
  function refresh(){
   if(!opened)return
-  const next=(memory.goldenKey?1:0)+(memory.violetKey?2:0)+(memory.greenKey?4:0)
+  const next=(memory.goldenKey?1:0)+(memory.violetKey?2:0)+(memory.greenKey?4:0)+(memory.lilac?8:0)
   if(held===next)return
   held=next
   const keys=[]
   if(held&1)keys.push(['gold',gold])
   if(held&2)keys.push(['violet',violet])
   if(held&4)keys.push(['green',greenLabel(lang)])
-  total.textContent=count(keys.length)
+  total.textContent=keys.length||!(held&8)?count(keys.length):sprigName(lang)
+  if(held&8)keys.push(['lilac',sprigName(lang)])
   if(!keys.length)keys.push(['empty',empty])
   tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}">${piece(type)}<span>${name}</span></div>`).join('')
   for(const el of tray.querySelectorAll('canvas[data-metal]')){
    const c=el.getContext('2d')
+   if(el.dataset.metal==='lilac'){
+    c.translate(el.width/2,el.height*.94);c.scale(2.43,2.43)
+    drawLilac(c,1,3.8,true);continue
+   }
    c.translate(el.width/2+4,el.height/2+9);c.rotate(-.68);c.scale(1.02,1.02)
    drawKey(c,el.dataset.metal,.43)
   }

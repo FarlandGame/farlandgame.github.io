@@ -80,6 +80,7 @@
  background:radial-gradient(ellipse,var(--aura),transparent 69%)
 }
 #farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,36vh,242px)}
+.kq-lilac {--aura:#ac62ff47;color:#ebc5ff}
 .kq-green {--aura:#0bf4912d;color:#7ef4be}
 .kq-gold {--aura:#de86363b;color:#ffdd97}
 .kq-violet {--aura:#8024e655;color:#dfc0ff}

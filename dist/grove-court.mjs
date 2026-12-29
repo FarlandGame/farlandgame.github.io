@@ -39,9 +39,9 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
   const text=west?cabin+'  ↗':'↖  '+trail;
   if(!noSwap&&swap.textContent!==text){swap.textContent=text;swap.dir='ltr'}
  }
- function start(next,arriving=false){
+ function start(next,arriving=false,beside=false){
   reset();age=0;scene=next;ui.dataset.trial=scene;swipe=p.swing=p.speed=0;
-  if(next==='bridge'){game=makeBridge({lang,reduced,cue,hero,arriving});cue('wind')}
+  if(next==='bridge'){game=makeBridge({lang,reduced,cue,hero,arriving,beside,memory});cue('wind')}
   if(next==='ruin'){game=null;cue('bump')}
  }
  function returnToForest(respawn){
@@ -60,7 +60,8 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
   }
   game.step(dt,dx,dy);
   if(game.result==='back')onBack();
-  else if(game.result==='fall')returnToForest(true)
+  else if(game.result==='fall')returnToForest(true);
+  else if(game.result==='no-key'){finished=true;reset();onThemes('flash')}
  }
  function update(dt){
   if(swipe>0){swipe+=dt/.49;if(swipe>=1)swipe=0}
@@ -72,7 +73,8 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
   else game.draw(c,w,h)
  }
  return {setActive,update,step,draw,start,hold,stop,leave(){returnToForest(false)},
-  interact(){if(scene==='bridge')game.interact()},
+  interact(){if(scene==='bridge'&&game.interact())reset()},
+  get cinematic(){return game?.cinematic},get canInspect(){return game?.canInspect},
   get falling(){return game?.falling},get scene(){return scene},get prompt(){return game?.prompt||''},
   get west(){return west},guide}
 }

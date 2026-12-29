@@ -37,7 +37,7 @@ export function* prepare(desktop=false,useViolet=false,previewCrown=false,option
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
  if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};
- const western=memory.crowned&&['crossing','bridge','hunt'].includes(options.shortcut);
+ const western=memory.crowned&&['crossing','bridge','chest','chest-locked','hunt'].includes(options.shortcut);
  if(western)warmBridge();
  const hero=makeHero(),cabin=makeCabin();yield;
  const water=makeWater();yield;
@@ -140,7 +140,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    notice=picking=0;message.hidden=true;
    station?.resetKeys();inventory.refresh();display()
  },opts);
- const bagReady=()=>!crossing&&(computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas&&!court?.scene);
+ const bagReady=()=>!crossing&&(computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas&&(!court?.scene||court.canInspect));
  let bagVisible=false;
  function syncBag(){
    const value=bagReady();
@@ -229,7 +229,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }
  function interact(){
   if(crossing||busy||computer||wake<1||picking)return;
-  if(court?.scene){court.interact();return}
+  if(court?.scene){court.interact();syncBag();display();return}
   if(atlas){changeMaze(false);return}
   const n=nearby();if(!n)return;
   reset();p.speed=0;
@@ -325,7 +325,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }
  const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  window.addEventListener('keydown',e=>{
-  if(crossing||inventory.opened||computer||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(crossing||inventory.opened||computer||court?.cinematic||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
   if(court&&!inside&&wake>=1&&!busy&&(k==='KeyJ'||k==='Space'&&!e.target?.closest?.('button:focus-visible:not(.sun-slash)'))){
    e.preventDefault();if(!e.repeat){if(!court.scene)cancel();court.hold(true)}return
@@ -347,7 +347,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'||e.code==='KeyJ')court?.hold(false)},opts);
  window.addEventListener('blur',reset,opts);document.addEventListener('visibilitychange',reset,opts);
  ui.addEventListener('pointerdown',e=>{
-  if(crossing||court?.scene==='ruin'||e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
+  if(crossing||court?.cinematic||court?.scene==='ruin'||e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
   e.preventDefault();if(atlas){map(false);return}cancel();ui.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
   stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px'
@@ -510,7 +510,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    t+=dt;
    const x=pointer?.drag?pointer.dx:down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
    const y=pointer?.drag?pointer.dy:down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
-   court.step(dt,x,y);
+   court.step(dt,x,y);syncBag();
    if(court.falling)woods.primeHome(w,h);
    audio.update(t,true,0,0);display();return
   }
@@ -694,9 +694,11 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('pointerup',unlock,{...opts,once:true});
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
- if(court&&['crossing','bridge','hunt','ruin'].includes(shortcut)){
+ if(court&&['crossing','bridge','chest','chest-locked','hunt','ruin'].includes(shortcut)){
   age=5;wake=1;played=true;[p.x,p.y]=approach;p.angle=-PI/2;
-  if(shortcut!=='crossing')court.start(shortcut==='hunt'?'bridge':shortcut);
+  const beside=shortcut==='chest'||shortcut==='chest-locked';
+  if(shortcut==='chest-locked')memory.greenKey=false;
+  if(shortcut!=='crossing')court.start(beside||shortcut==='hunt'?'bridge':shortcut,false,beside);
   camera(0,width,height,true);display();shortcut=null
  }else if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()

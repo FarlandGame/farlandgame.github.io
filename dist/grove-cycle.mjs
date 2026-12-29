@@ -12,7 +12,7 @@ export function ruinChance(deaths){
 export function beginVisit(useViolet=false,previewCrown=false){
  const crowned=previewCrown||!!(useViolet&&violetOffer()?.available);
  const memory={
-  path:'',note:null,goldenKey:false,crowned,safeOpened:false,
+  path:'',note:null,goldenKey:false,crowned,safeOpened:false,lilac:false,
   // The crown and the violet passage use their keys. Only the forest
   // preview supplies a borrowed emerald, never an ordinary playthrough.
   violetKey:!crowned&&!!receipt?.violetKey,

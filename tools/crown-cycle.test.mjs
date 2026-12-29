@@ -125,6 +125,32 @@ test('Opening the safe does not leak into a new visit or create a key',()=>{
 import {makeBridge} from '../dist/grove-bridge.mjs';
 import {makeHunt} from '../dist/grove-hunt.mjs';
 
+test('Leaving the failed attempt before the hammer lands still starts Violet from zero',()=>{
+ resetCycle();
+ const first=beginVisit();
+ first.goldenKey=first.violetKey=true;first.refuse(true);
+ const memory=beginVisit(true);
+ assert(memory.crowned&&!memory.greenKey&&violetOffer().available);
+ const trial=makeBridge({memory,beside:true});
+ trial.step(.1);assert.ok(violetOffer().available);
+ trial.interact();trial.step(.03);
+ assert.equal(violetOffer(),null);
+ const fresh=beginVisit(true);
+ assert(!fresh.crowned&&!fresh.goldenKey&&!fresh.greenKey&&!fresh.violetKey&&!fresh.lilac)
+});
+test('Unlocking the new chest does not start a later quest',()=>{
+ resetCycle();
+ const first=beginVisit();
+ first.goldenKey=first.violetKey=first.greenKey=true;first.refuse(true);
+ const memory=beginVisit(true);
+ const trial=makeBridge({memory,beside:true});
+ trial.interact();trial.step(8);
+ assert.ok(memory.lilac&&memory.greenKey&&!memory.safeOpened);
+ assert.equal(makeBridge({memory,beside:true}).prompt,'');
+ resetCycle();
+ assert.equal(beginVisit().lilac,false)
+});
+
 for(const fps of [12,30,60,144]){
  function cross(bridge,dx){
   for(let i=0;i<12*fps;i++){
@@ -132,17 +158,48 @@ for(const fps of [12,30,60,144]){
    bridge.step(1/fps,dx,correct)
   }
  }
- test('Cross both ways without the vault or a key interaction at '+fps+'fps',()=>{
+ test('The locked chest can be passed without interacting at '+fps+'fps',()=>{
   for(const hasKey of [true,false]){
    const trial=makeBridge({hasKey});
    cross(trial,-1);
    assert.equal(trial.progress,1);
-   assert.equal(trial.prompt,'');
-   trial.interact();trial.step(5);
-   assert.equal(trial.result,'');
+   assert.equal(trial.prompt,'Open chest');
    cross(trial,1);
-   trial.interact();assert.equal(trial.result,'back')
+   trial.interact();trial.step(1.12);assert.equal(trial.result,'back')
   }
+ });
+ test('A single lilac is given on E only at the left cliff at '+fps+'fps',()=>{
+  const cues=[],memory=beginVisit(false,true);
+  const trial=makeBridge({lang:'fa',memory,cue:n=>cues.push(n)});
+  for(let i=0;i<fps*2;i++)trial.step(1/fps,-1,0);
+  assert.equal(trial.interact(),false);
+  cross(trial,-1);
+  assert.equal(trial.prompt,'باز کردن صندوق');
+  cues.length=0;
+  assert.ok(trial.interact());assert.equal(trial.canInspect,false);
+  for(let i=0;i<fps*6;i++){
+   trial.step(1/fps,1,1);trial.interact()
+  }
+  assert(!memory.lilac&&trial.cinematic);
+  assert.equal(trial.progress,1);
+  for(let i=0;i<fps*2;i++)trial.step(1/fps);
+  assert.equal(trial.prompt,'');
+  assert.ok(memory.greenKey&&memory.lilac&&trial.canInspect&&!trial.cinematic);
+  assert.equal(trial.interact(),false);
+  assert.deepEqual(cues,['latch','hinge','unfurl','gather']);
+  assert.equal(makeBridge({memory,beside:true}).interact(),false);
+  cross(trial,1);
+  trial.interact();trial.step(1.12);assert.equal(trial.result,'back');
+  assert(!beginVisit().lilac)
+ });
+ test('The overhead trap ends the visit only on an unkeyed attempt at '+fps+'fps',()=>{
+  const cues=[],memory=beginVisit(true);
+  const trial=makeBridge({memory,beside:true,cue:n=>cues.push(n)});
+  trial.step(8);assert.equal(trial.result,'');assert.equal(cues.length,0);
+  trial.interact();
+  for(let i=0;i<fps*5;i++){trial.step(1/fps,1,1);trial.interact()}
+  assert.equal(trial.result,'no-key');assert(!memory.lilac);
+  assert.deepEqual(cues,['locked','ratchet','piston','crush','vent'])
  });
  test('Uncorrected wind defeats the traveller at '+fps+'fps',()=>{
   const trial=makeBridge({hasKey:true});
