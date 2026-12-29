@@ -1,7 +1,7 @@
 import {makeTimber} from './grove-timber.mjs';
 import {horizon,air,prefetch,haze,shelf} from './grove-ravine.mjs';
 import {shadeView} from './grove-shade.mjs';
-import {undercroft,tumble,descent,landing,hitTime,revive} from './grove-drop.mjs';
+import {undercroft,tumble,descent,landing,hitTime,revive,warmShaft} from './grove-drop.mjs';
 
 const {sin,cos,PI,max,min,abs,floor,exp}=Math,span=1420,start=1544,end=-78;
 const clamp=(v,a=0,b=1)=>max(a,min(v,b));
@@ -26,18 +26,22 @@ function stroke(c,f,w,...p){path(c,p);c.lineWidth=w;c.strokeStyle=f;c.stroke()}
 let pending=false;
 export function warmBridge(){
  if(pending||typeof document==='undefined')return;
- pending=true;prefetch();
+ pending=true;prefetch();warmShaft();
  const {warm}=makeTimber({span,reduced:false});
  if(globalThis.requestIdleCallback)requestIdleCallback(warm,{timeout:320});
  else setTimeout(warm,12)
 }
-export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
+export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=false}={}){
  warmBridge();
  const {timber,anchor}=makeTimber({span,reduced});
  const text=captions[lang]||captions.en;
  const touch=globalThis.matchMedia?.("(pointer: coarse)")?.matches;
  let x=start,t=0,faceDir=-1.34,stride=0,speed=0,wind=0,sway=0,velocity=0;
  let mode='',age=0,result='',foot=0;
+ // Bridge coordinates remain fixed for the balance simulation. Only the safe
+ // approach on the right bank extends beyond the edge of the shot.
+ let bank=arriving?1:0,departing=false;
+ function leave(){departing=true;arriving=false}
  const progress=()=>(start-x)/(start-end);
  const onRope=()=>x>0&&x<span;
  function step(dt,dx=0,dy=0){
@@ -48,6 +52,18 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
    if(prev<hitTime&&age>=hitTime)cue('iron');
    if(prev<hitTime+.55&&age>=hitTime+.55)cue('burst');
    if(age>=revive)result='fall';
+   return
+  }
+  if(arriving||departing||dx>.1&&x===start){
+   if(dx>.1)leave();
+   else if(dx<-.1&&departing){arriving=true;departing=false}
+   const dir=departing?1:-1;
+   faceDir+= (dir*1.34-faceDir)*min(1,dt*24);
+   bank=clamp(bank+dir*dt/(reduced?.42:1.08));
+   speed=.91;stride+=dt*(reduced?16:21);
+   if(stride-foot>PI){foot=stride;cue('step')}
+   if(bank===0)arriving=false;
+   if(bank===1&&departing)result='back';
    return
   }
   // Use small substeps so an identical gust is recoverable on slower displays.
@@ -73,15 +89,46 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
   }
  }
  function interact(){
-  if(!mode&&!result&&x>span+40)result='back'
+  if(!mode&&!result&&!arriving&&x>span+40)leave()
  }
  function sag(a){
   const n=clamp(a/span);
-  return 4*n*(1-n)*(96+(reduced?0:sin(t*3.84)*2.3+sway*8))+
-   7*max(0,1-abs(x-a)/174)*sin(PI*n)
+  // A boot depresses the rope. Release that weight at the slip and let a
+  // damped wave travel to the posts while the camera falls below the deck.
+  const delta=abs(x-a),bell=sin(PI*n),load=max(0,1-delta/174);
+  if(reduced)return 384*n*(1-n)+7*load*bell;
+  const slip=max(0,age-delta/535);
+  const pressure=slip?cos(slip*18)*exp(-slip*5):1;
+  const footfall=mode?0:1.9*speed*abs(sin(stride));
+  return 4*n*(1-n)*(96+sin(t*3.84)*2.3+sway*8*pressure)+
+   (7+footfall)*load*bell*pressure
+ }
+ // Rain gathers on the fibres. A hard step scatters it outward.
+ function spray(c,left,right,falling){
+  c.save();
+  const a=max(0,floor(left/51)),b=min(27,floor(right/51));
+  for(let j=a;j<=b;j++){
+   const u=(t*(.62+.07*(j%6))+j*.707)%1;
+   const dx=j*51+13,dy=sag(dx);
+   c.globalAlpha=.54*(1-u*u);
+   const f=clamp((u-.36)*1.74),y=dy+24+f*f*130;
+   stroke(c,j%3?'#cee5ef':'#ffda9c',1.13,dx,y,dx+.6,y+f*8+1.8)
+  }
+  if(falling&&age<1.2){
+   c.translate(x,sag(x)+12);
+   for(let j=0;j<37;j++){
+    const a=age-j%9*.012;
+    if(a<0)continue;
+    const b=(j%2?1:-1)*(13+j%11*7);
+    const u=b*(.14+a),v=440*a*a-(j%8)*17*a;
+    c.globalAlpha=.86*(1-clamp(a/1.05));
+    stroke(c,j%3?'#bcdae5':'#ebb672',.72+j%3*.36,u,v,u-b*.035,v-18*a+2)
+   }
+  }
+  c.restore()
  }
  function hud(c,w,h){
-  if(mode)return;
+  if(mode||departing||arriving)return;
   const amber='#ffe1a3',red='#ff7766',pale='#fff6d7';
   const k=min(1.22,w/360,max(.74,h/680));
   c.save();c.translate(w/2,Math.max(w<510?91:64,h*.112));c.scale(k,k);
@@ -118,8 +165,8 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
   const falling=mode==='fall',depth=falling?descent(age):0;
   const impact=max(0,age-hitTime);
   const chasm=sag(x),release=clamp(x,116,span-116);
-  const base=min(h/502,w/364);
-  const k=base*(1+(reduced?0:.42*smooth((depth-.34)/.66)+.31*smooth(impact/1.25)));
+  const base=min(h/502,w/400);
+  const k=base*(1+(reduced?0:.64*smooth((depth-.34)/.66)+.31*smooth(impact/1.25)));
   const vw=w/k,vh=h/k,seek=x-min(vw*.095,104)*clamp((x+56)/225);
   const camX=seek+(release-seek)*smooth(age/1.57);
   // Feet occupy the lower third of the frame. The lens follows the actual
@@ -137,13 +184,17 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
    c.save();c.translate(span,0);c.scale(-1,1);shelf(c,vw,clock,true);c.restore();anchor(c,span,clock)
   }
   const seeDeck=camY-vh/2<246;
-  if(seeDeck)timber(c,left,right,false,sag,clock,sway);
+  if(seeDeck){
+   timber(c,left,right,false,sag,clock,sway);
+   if(!reduced)spray(c,left,right,falling)
+  }
   if(falling){
    if(seeDeck)timber(c,left,right,true,sag,clock,sway);
    tumble(c,{hero,x,ground:chasm,age,depth,sway,t,release,reduced,stride,angle:faceDir})
   }else{
-   haze(c,x,chasm+4,36,7,'#080216ed');
-   c.save();c.translate(x,chasm-1);c.rotate((reduced?.08:.31)*sway);
+   const footX=x+bank*(camX+vw/2+48-x);
+   haze(c,footX,chasm+4,36,7,'#080216ed');
+   c.save();c.translate(footX,chasm-1);c.rotate((reduced?.08:.31)*sway);
    haze(c,0,-42,74,79,'#7134d490');
    hero(c,clock,faceDir,stride,speed,1,{crowned:true,swing:0});
    c.restore();
@@ -156,5 +207,5 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero}={}){
   hud(c,w,h);c.restore()
  }
  return {step,interact,draw,get progress(){return progress()},get balance(){return sway},
-  get falling(){return mode==='fall'},get result(){return result},get prompt(){return mode||result?'':x>span+40?text[2]:''}}
+  get falling(){return mode==='fall'},get result(){return result},get prompt(){return mode||result||arriving||departing?'':x>span+40?text[2]:''}}
 }

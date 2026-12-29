@@ -1,5 +1,4 @@
 // Keep the forest and the rope crossing in the same crowned visit.
-import {entrance} from './grove-pass.mjs';
 import {makeBridge} from './grove-bridge.mjs';
 import {drawRuin} from './grove-ruin.mjs';
 const words={
@@ -12,7 +11,7 @@ const words={
  zh:['沿左侧林间小路走到吊桥','挥剑','小屋','通往吊桥的小路']
 };
 const blade='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 56 24 40" stroke="#f4b24e" stroke-width="6"/><path d="M19 38 49 8 59 5 56 16 26 46Z" fill="#fcb633" stroke="#ffefa6" stroke-width="2"/><path d="M23 41 58 6 49 9 19 38Z" fill="#fffdd5"/><path d="M11 30 16 30 34 48 34 53M7 51 13 57" fill="none" stroke="#ffdc77" stroke-width="4"/><path fill="#c471ff" stroke="#fff4dd" stroke-width="1.5" d="M16 42 22 36 28 42 22 48Z"/></svg>';
-export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake,onThemes,onGuide}){
+export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake,onBack,onThemes,onGuide}){
  const [guide,attack,cabin,trail]=words[lang]||words.en;
  const host=document.createElement('div');
  host.className='sun-road';host.hidden=true;host.dir=lang==='fa'?'rtl':'ltr';
@@ -40,16 +39,15 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
   const text=west?cabin+'  ↗':'↖  '+trail;
   if(!noSwap&&swap.textContent!==text){swap.textContent=text;swap.dir='ltr'}
  }
- function start(next){
+ function start(next,arriving=false){
   reset();age=0;scene=next;ui.dataset.trial=scene;swipe=p.swing=p.speed=0;
-  if(next==='bridge'){game=makeBridge({lang,reduced,cue,hero});cue('wind')}
+  if(next==='bridge'){game=makeBridge({lang,reduced,cue,hero,arriving});cue('wind')}
   if(next==='ruin'){game=null;cue('bump')}
  }
  function returnToForest(respawn){
   reset();game=null;scene='';delete ui.dataset.trial;
   west=respawn;
-  p.x=respawn?0:entrance[0]+184;p.y=respawn?0:entrance[1]+16;p.angle=1.1;
-  if(respawn){memory.path='';memory.note=null}
+  if(respawn){p.x=p.y=0;p.angle=1.1;memory.path='';memory.note=null}
   onWake(respawn)
  }
  function step(dt,dx,dy){
@@ -61,7 +59,7 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
    return
   }
   game.step(dt,dx,dy);
-  if(game.result==='back')returnToForest(false);
+  if(game.result==='back')onBack();
   else if(game.result==='fall')returnToForest(true)
  }
  function update(dt){
@@ -73,7 +71,7 @@ export function makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake
   if(scene==='ruin')drawRuin(c,w,h,age,hero,reduced);
   else game.draw(c,w,h)
  }
- return {setActive,update,step,draw,start,hold,stop,
+ return {setActive,update,step,draw,start,hold,stop,leave(){returnToForest(false)},
   interact(){if(scene==='bridge')game.interact()},
   get falling(){return game?.falling},get scene(){return scene},get prompt(){return game?.prompt||''},
   get west(){return west},guide}

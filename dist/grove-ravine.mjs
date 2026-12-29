@@ -1,135 +1,246 @@
-// Physical layers are drawn separately. The distant light field supplies ink
-// for the mountains. Louder, wider glyphs belong to the rock in front.
-const {sin,cos,PI,max,min,abs,floor}=Math,TAU=PI*2;
+// Night over the west cut. Four plates, each with a different travel distance.
+// Pines are stamped from inked branches. The moon and waterfalls use the same
+// rows of type as the traveller. Nothing here depends on a background download.
+import {warmBluff} from './grove-bluff.mjs';
+export {shelf} from './grove-bluff.mjs';
+const {sin,cos,PI,max,min,abs,floor,sqrt,pow}=Math,TAU=PI*2;
 const clamp=x=>max(0,min(1,x));
 const noise=i=>{const n=sin(i*127.113+552)*43758.5;return n-floor(n)};
+function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296}
 export function haze(c,x,y,rx,ry,color){
  c.save();c.translate(x,y);c.scale(rx,ry);
  const g=c.createRadialGradient(0,0,0,0,0,1);
  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');
  c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
 }
-function buffer(w,h){
- const v=document.createElement('canvas');v.width=w;v.height=h;
+function wash(c,w,y,h,...stops){
+ const g=c.createLinearGradient(0,y,0,y+h);
+ stops.forEach((color,i)=>g.addColorStop(i/(stops.length-1),color));
+ c.fillStyle=g;c.fillRect(0,y,w,h)
+}
+function line(c,color,b,x,y,u,v){
+ c.beginPath();c.strokeStyle=color;c.lineWidth=b;c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+}
+function pin(c,x,y,z){
+ haze(c,x,y,z*5,z*4,'#85dbfc55');
+ line(c,'#d6f2ffe6',.85,x,y-z,x,y+z);
+ line(c,'#d6f2ffe6',.7,x-z*.68,y,x+z*.68,y)
+}
+function plate(w,h,fn,scale=1){
+ const v=document.createElement('canvas');v.width=Math.ceil(w*scale);v.height=Math.ceil(h*scale);
  v.addEventListener('contextlost',()=>{v.discarded=true},{once:true});
- return v
+ const c=v.getContext('2d',{willReadFrequently:true});
+ c.scale(scale,scale);fn(c,w,h);return v
 }
-const quiet=fn=>globalThis.requestIdleCallback?requestIdleCallback(fn,{timeout:500}):setTimeout(fn,1);
-// A small grid of inked 0/1 sorts. In the foreground they are picked up
-// by moonlit edges and disappear into solid shadow in the crevices.
-function ink(image,bank){
- const w=image.naturalWidth,h=image.naturalHeight;
- const layer=buffer(w,h),c=layer.getContext('2d',{willReadFrequently:true});
- const size=bank?10:7,s=bank?7:5;
- const sheet=buffer(s*29,size*23),d=sheet.getContext('2d',{willReadFrequently:true});
- d.fillStyle=bank?'#171433':'#111432';d.fillRect(0,0,sheet.width,sheet.height);
- d.font='bold '+size+'px monospace';d.textBaseline='top';
- for(let j=0;j<23;j++)for(let i=0;i<29;i++){
-  const k=j*29+i;
-  d.fillStyle=noise(k+733)<.14?'#847ba2':noise(k)<.22?'#abbbe6':'#f4fcff';
-  d.fillText(noise(k*2+5)>.5?'1':'0',i*s,j*size+.3)
+function sky(c,w,h){
+ const r=rng(52);
+ wash(c,w,0,h,'#080e22','#182746','#4d788a','#162940','#0c1327');
+ haze(c,805,241,563,336,'#7ec0d564');
+ for(let i=0;i<560;i++){
+  const x=r()*w,y=r()*370,f=r();
+  if(f>.963)pin(c,x,y,1.4+r()*2.9);
+  else {c.fillStyle=f<.69?'#a6c1e555':'#d2e2ff9c';c.fillRect(x,y,1.4,1.2)}
  }
- c.drawImage(image,0,0);
- c.globalCompositeOperation='multiply';c.globalAlpha=bank?.57:.35;
- c.fillStyle=c.createPattern(sheet,'repeat');c.fillRect(0,0,w,h);
- // The paper in the pattern must not fill the negative space between the branches.
- if(bank){c.globalCompositeOperation='destination-in';c.globalAlpha=1;c.drawImage(image,0,0)}
- c.globalCompositeOperation='source-over';c.globalAlpha=1;
- return layer
-}
-let peaks,rock;
-function plane(name,bank){
- const img=new Image(),entry={img,paint:null,waiting:false};
- img.decoding='async';
- function prep(){
-  if(entry.waiting||!img.naturalWidth)return;
-  entry.waiting=true;
-  quiet(()=>{try{entry.paint=ink(img,bank)}finally{entry.waiting=false}})
- }
- entry.source=()=>{
-  if(entry.paint&&!entry.paint.discarded)return entry.paint;
-  if(!img.complete||!img.naturalWidth)return null;
-  prep();return img
- };
- img.onload=prep;
- img.src=new URL('./assets/violet/'+name+'44.webp',import.meta.url).href;
- return entry
-}
-export function prefetch(){
- if(!globalThis.Image||peaks)return;
- peaks=plane('ravine',false);rock=plane('ledge',true)
-}
-function terrainFallback(c,w,h){
- const g=c.createLinearGradient(0,0,0,h);
- g.addColorStop(0,'#101633');g.addColorStop(.45,'#596497');g.addColorStop(1,'#131632');
- c.fillStyle=g;c.fillRect(0,0,w,h);
- for(let z=0;z<4;z++){
-  c.beginPath();c.moveTo(0,h);
-  for(let i=0;i<=120;i++)c.lineTo(w*i/120,h*(.21+.15*z+.24*sin(PI*i/120)+.07*noise(i+z*7)+.05*cos(i*.22+z)));
-  c.lineTo(w,h);c.fillStyle=['#394273','#252e58','#182046','#131733'][z];c.fill()
- }
-}
-export function horizon(c,w,h,progress,dive,t,reduced){
- const sky=peaks?.source();
- if(sky){
-  // Crop without anamorphic stretch. Keep the moon visible on phones.
-  const scale=max(w*1.08/sky.width,h*1.055/sky.height);
-  const W=scale*sky.width,H=scale*sky.height;
-  const x=(w-W)*(.39+(reduced?0:(.5-progress)*min(.82,.24*w/max(1,W-w))));
-  const y=-min(H-h,H*.04)-dive*H*.51;
-  c.drawImage(sky,x,y,W,H);
-  const fog=c.createLinearGradient(0,y+H*.72,0,y+H*.999);
-  fog.addColorStop(0,'#08132a00');fog.addColorStop(1,'#101934');
-  c.fillStyle=fog;c.fillRect(0,max(0,y+H*.72),w,h)
- }else terrainFallback(c,w,h);
- c.fillStyle='#11133233';c.fillRect(0,0,w,h);
- if(!reduced){
-  for(let i=0;i<5;i++){
-   const x=w*(noise(i)+.12*sin(.2*t+i)-.15*progress),y=h*(.43+.1*i-.28*dive);
-   haze(c,x,y,w*.36,h*.046,'#c8c7ff23')
+ // Windswept horizontal marks in the cloud banks.
+ for(let j=0;j<33;j++){
+  const u=r()*w,v=66+r()*302,a=70+r()*219,d=7+r()*25;
+  haze(c,u,v,a,d,j%3?'#101a3668':'#b2e3ee28');
+  for(let k=0;k<20;k++){
+   const x=(r()-.5)*1.68;
+   const y=v-5*x+sin(8*x)*2+(r()-.5)*d;
+   line(c,j%3?'#09102921':'#cbfdff19',.5+r()*1.7,u+x*a,y,u+x*a+r()*a*.34,y-1.6)
   }
  }
- if(dive>.001){
-  c.save();c.globalAlpha=clamp(dive*1.32);
-  const g=c.createLinearGradient(0,0,0,h);
-  g.addColorStop(0,'#0c142f');g.addColorStop(.56,'#363263');g.addColorStop(1,'#171024');
-  c.fillStyle=g;c.fillRect(0,0,w,h);c.restore()
+}
+function luna(c){
+ const r=rng(191);
+ c.translate(270,270);
+ haze(c,0,0,266,266,'#93f0fa57');haze(c,0,0,142,142,'#bdfff3ad');
+ c.save();c.beginPath();c.arc(0,0,85,0,TAU);c.clip();
+ const g=c.createRadialGradient(-44,-48,6,0,0,94);
+ g.addColorStop(0,'#ffffdb');g.addColorStop(.63,'#cbeae1');g.addColorStop(.9,'#91c3cd');g.addColorStop(1,'#eeffec');
+ c.fillStyle=g;c.fillRect(-86,-86,172,172);
+ for(let i=0;i<87;i++){
+  const a=r()*TAU,s=sqrt(r())*87,u=cos(a)*s,v=sin(a)*s,d=1+r()**3*34;
+  haze(c,u,v,d,d*.82,i%4?'#3865908a':'#ffffdbc9')
+ }
+ // Cut away horizontal strips; retain the tiny counters of the type.
+ c.font='bold 9px monospace';c.textBaseline='top';c.textAlign='center';
+ for(let y=-87;y<=86;y+=8){
+  c.fillStyle='#14325229';c.fillRect(-89,y+7,178,1);
+  for(let x=-85;x<=86;x+=5){
+   const u=x/86,v=y/86;
+   const q=sin(7*u+sin(3*v))+cos(10*v-u*3)+sin(6*v+cos(u*5));
+   c.fillStyle=q+.56*r()>1.1?'#284368a5':r()<.2?'#29618b79':'#faffde';
+   c.fillText(r()>.49?'0':'1',x,y)
+  }
+ }
+ c.restore();c.strokeStyle='#fffde2cd';c.lineWidth=1.4;c.stroke();
+ for(let i=0;i<50;i++){
+  const y=r()*35+11,x=r()*81-134;
+  line(c,i%3?'#14254730':'#dfffe83d',.6+r()*2.8,x,y,x+r()*164,y-.7)
  }
 }
-// Use the exposed face below the lip for the strata lower in the chasm.
-export function strata(){return rock?.source()}
-export function shelf(c,w,t,right){
- const ledge=rock?.source(),W=max(582,w*.60+186);
- const k=W/1214;
- if(ledge){
-  c.drawImage(ledge,-W,-778*k,1254*k,1254*k);
-  // Disrupt the mirrored outline on the far bank with a broken pier
-  // and a low bank of leaves in the same contact plane as the boots.
-  c.save();
-  c.fillStyle='#070c1f';c.fillRect(-W,473*k,W*.76,1380);
-  const g=c.createLinearGradient(0,143*k,0,475*k);
-  g.addColorStop(0,'#0a0c1900');g.addColorStop(1,'#070c1f');
-  c.fillStyle=g;c.fillRect(-W,143*k,W*.76,337*k);
-  c.restore()
- }else{
-  c.fillStyle='#131929';c.fillRect(-W,-2,W,1550);c.fillStyle='#498177';c.fillRect(-W,-4,W,6);
+function cedar(c,w,h,index,ink,edge){
+ const r=rng(893+index*355);
+ c.translate(w/2,h);
+ const bend=(r()-.5)*.18,lean=v=>.5*bend*h*v*v;
+ line(c,ink,2,0,0,lean(1),-h);
+ for(let k=0;k<27;k++){
+  const u=k/27,v=1-u*.91,X=lean(v),Y=-h*v;
+  for(let d of [-1,1]){
+   if(r()<.08)continue;
+   const l=d*w*(.035+pow(u,.87)*.455)*(.37+.61*r());
+   const b=h*(.009+.104*u)*(.26+.62*r());
+   c.fillStyle=ink;c.beginPath();c.moveTo(X,Y-4);
+   c.quadraticCurveTo(X+l*.6,Y+b*.78,X+l,Y+b);
+   for(let i=9;i>0;i--){
+    const f=i/10,x=X+l*f,y=Y+b*(f+.14)+(1-f)*(.06*h+3)*(.18+r());
+    c.lineTo(x,y);c.lineTo(x-l*.126,y+r()*h*.038)
+   }
+   c.lineTo(X,Y+6);c.fill();
+   if(d>0||r()<.19)line(c,edge,.6+r(),X+l*.42,Y+b*.45,X+l,Y+b)
+  }
  }
- // The flame falls across the last few yards of the footpath.
- haze(c,-8,-3,125,33,'#ffac4752');
- c.save();c.font='bold 6px monospace';c.textAlign='center';c.textBaseline='middle';
- for(let i=0;i<142;i++){
-  const a=-noise(i+179)*361-13,b=noise(i+811)**1.58*117+3;
-  c.fillStyle=i%4?'#b2f3ec':'#bb84ff';c.globalAlpha=.24+.15*sin(t*1.13+i*31);
-  c.fillText(i%3?'1':'0',a,b)
+}
+function pines(c,r,w,base,height,ink,edge,density=1){
+ const stamps=Array.from({length:6},(_,n)=>plate(62,198,(g,W,H)=>cedar(g,W,H,n,ink,edge)));
+ for(let x=-32;x<w+18;){
+  const y=base(x),H=height(x)*(.37+r()**1.9*.85),W=H*(.21+.24*r());
+  c.drawImage(stamps[floor(6*r())],x-W/2,y-H+3,W,H+5);
+  x+=max(2,(2+.27*W)*density)
  }
- for(let i=0;i<24;i++){
-  const a=-20-333*noise(i+45)+10*sin(t+i),b=-4-(41+66*noise(i))*abs(sin(t*.21+i));
-  const p=sin(t*.78+4*i)**4;
-  if(p<.15)continue;
-  c.globalAlpha=p;haze(c,a,b,8,8,right?'#83ffdc76':'#ffc27386');
-  c.fillStyle=right?'#baffea':'#ffe196';c.fillText(i%2?'1':'0',a,b)
+}
+const W=2220,H=800;
+function hill(c,r,w,base,height,ink,edge,density){
+ c.fillStyle=ink;c.beginPath();c.moveTo(0,H);
+ for(let x=0;x<=w+6;x+=5)c.lineTo(x,base(x)-r()*5);
+ c.lineTo(w,H);c.closePath();c.fill();
+ pines(c,r,w,base,height,ink,edge,density)
+}
+function far(c,w){
+ const r=rng(6372);
+ const fold=x=>.54*abs(x-936)+21*sin(.022*x)+10*sin(.039*x);
+ hill(c,r,w,x=>378-fold(x)*.36,x=>50+12*sin(.02*x),'#2d4960','#799caeae',.66);
+ haze(c,980,338,780,105,'#c7f9f94f');
+ hill(c,r,w,x=>422-fold(x+130)*.36+24*cos(x*.014),x=>58+16*sin(.05*x),'#203950','#87bfd58f',.68);
+ haze(c,1020,436,760,156,'#b7edf591');
+ for(let k=0;k<11;k++){
+  const x=325+r()*1510,y=365+sin(x*.008+2)*52+r()*42;
+  haze(c,x,y,150+r()*310,8+r()*22,'#d0ffff26')
  }
- c.restore()
+}
+// Split basalt wall with ledges, wet facets and strands of descending type.
+const crest=x=>488-min(320,abs(x-1010)*.33)+17*sin(.016*x)+6*sin(.032*x+2);
+const falls=[[742,34],[793,8],[1362,17],[1415,57],[1489,10]];
+function gorge(c,w){
+ const r=rng(141);
+ c.save();c.beginPath();c.moveTo(0,H);
+ for(let x=0;x<w+8;x+=6)c.lineTo(x,crest(x)-r()*4);
+ c.lineTo(w,H);c.clip();
+ wash(c,w,0,H,'#0a192b','#14253c','#254264','#382e5a');
+ for(let x=0;x<w;){
+  const y=crest(x)-8,d=9+r()**2*54;
+  for(let i=0;i<12;i++){
+   const k=r()*d,l=(1-r())**2*221+21,a=x+k,b=y+r()*136;
+   c.fillStyle=i===0?'#0a152cad':i%3?'#aaf8fc0b':'#0c10324b';
+   c.beginPath();c.moveTo(a,b-56);c.lineTo(a+d*.33,b-50);c.lineTo(a+d*.23,b+l);c.lineTo(a-3,b+l+17);c.fill();
+   line(c,'#9edfff20',.55,a,b,a-2,b+l)
+  }
+  x+=d
+ }
+ c.restore();
+ pines(c,r,w,crest,x=>74+27*sin(x*.03),'#14263a','#427087b5',.64);
+ for(const [x,d] of falls){
+  const y=crest(x);
+  const mist=c.createLinearGradient(x-d,y,x+d,y);
+  mist.addColorStop(0,'#8be9ee00');mist.addColorStop(.5,'#73e8ed47');mist.addColorStop(1,'#8be9ee00');
+  c.fillStyle=mist;c.fillRect(x-d,y,d*2,317);
+  for(let n=0;n<d*1.5;n++){
+   const a=x+(r()-.5)*d,k=crest(a),len=25+r()**.65*228;
+   line(c,n%4?'#99d9ea41':'#b4f1ff87',.54+r(),a,k,a+1+r()*4,k+len);
+   if(n%2)continue;
+   c.fillStyle=n%3?'#9bd3ea9f':'#c4fff7d0';c.font='bold 7px monospace';
+   for(let j=0;j<len;j+=9)if(r()>.59)c.fillText(r()<.5?'0':'1',a,k+j)
+  }
+  haze(c,x,y+173,d+66,133,'#9cdef841')
+ }
+ wash(c,w,480,320,'#6060a000','#736ab26b','#191735');
+ haze(c,1080,554,720,154,'#9991d196')
+}
+function hollow(c,w){
+ const r=rng(1551);
+ const edge=x=>min(720,742-abs(x-1150)*.39)+22*sin(x*.013)+15*sin(x*.018);
+ hill(c,r,w,edge,x=>124+53*cos(.032*x),'#0e1a32','#4e7792b3',.77);
+ haze(c,1287,671,866,175,'#605ca376');
+ hill(c,r,w,x=>877-.55*abs(x-1070)+23*sin(.011*x),x=>156+67*sin(x*.018),'#091124','#284562bc',.65)
+}
+// Prepare one depth per idle turn as the player approaches the bend.
+// Memory is bounded and a discarded plate can be painted independently.
+const art=[sky,luna,far,gorge,hollow],sheets=[],sizes=[.56,1,.59,.8,.72];
+function sheet(i){
+ if(!sheets[i]||sheets[i].discarded)sheets[i]=plate(i===1?540:W,i===1?540:H,art[i],sizes[i]);
+ return sheets[i]
+}
+let waiting=false;
+export function prefetch(){
+ if(waiting||!globalThis.document)return;
+ waiting=true;warmBluff();
+ let n=0;
+ const schedule=fn=>globalThis.requestIdleCallback?requestIdleCallback(fn,{timeout:200}):setTimeout(fn,15);
+ function prep(){
+  sheet(n++);
+  if(n<art.length)schedule(prep);else waiting=false
+ }
+ schedule(prep)
+}
+export function horizon(c,w,h,progress,dive,t,reduced){
+ // Preserve the moon in tall views and keep the bridge silhouette legible.
+ const k=max(h/H,w/1780),u=w/k,v=h/k,pan=clamp(progress)-.5;
+ c.save();
+ c.fillStyle='#0a1125';c.fillRect(0,0,w,h);
+ if(dive<.975){
+  c.scale(k,k);
+  const left=(i)=>(u-W)/2+pan*min(390,u*.26)*i;
+  const dy=(i)=>-dive*(210+260*i)-max(0,H-v)*.12;
+  c.drawImage(sheet(0),left(.12),dy(.08),W,H);
+  const moonX=u/2-min(.21*u,245)+pan*min(46,.065*u);
+  const moonY=min(v*.31,204)+dy(.08)*.6;
+  const radius=min(270,u*.37,v*.41);
+  c.drawImage(sheet(1),moonX-radius,moonY-radius,2*radius,2*radius);
+  for(let j=0;j<4;j++){
+   const f=j*.74;
+   haze(c,moonX-55+94*sin(.08*t+f),moonY+radius*(.14+j*.048),201+19*j,5+3*j,j===1?'#16274686':'#99d7e433')
+  }
+  c.drawImage(sheet(2),left(.27),dy(.27),W,H);
+  c.save();c.translate(left(.57),dy(.57));c.drawImage(sheet(3),0,0,W,H);
+  c.font='bold 8px monospace';
+  for(const [x,d] of falls){
+   if(x+left(.57)<-90||x+left(.57)>u+90)continue;
+   for(let j=0;j<d*.64;j++){
+    const a=x+(noise(j+352)-.5)*d,p=(noise(j+531)+t*(.62+noise(j+44)*.55))%1,b=crest(a)+p*200;
+    c.globalAlpha=.74*sin(PI*p);c.fillStyle='#d3fff9';c.fillText(j%3?'1':'0',a,b)
+   }
+  }
+  c.restore();
+  for(let i=0;i<7;i++){
+   const x=u*(noise(i+71)+.07*sin(.12*t+i))+.1*u*pan;
+   haze(c,x,382+35*i+dy(.6),290+130*noise(23+i),17+13*sin(i*3.1+2),'#b1ced527')
+  }
+  c.drawImage(sheet(4),left(1),dy(1),W,H);
+  // All layers meet the shadow of the gorge below the nearest tree line.
+  // Cover the overscan as the camera follows the traveller downward.
+  const floorY=dy(1)+H;
+  if(floorY<v+1){
+   c.fillStyle='#091124';c.fillRect(0,floorY-1.5,u,v-floorY+3);
+   wash(c,u,floorY-65,65,'#09112400','#091124')
+  }
+ }
+ c.restore();
+ if(dive>0){
+  c.save();c.globalAlpha=clamp(dive*1.9);
+  wash(c,w,0,h,'#080d24','#222544','#0d0d1c');c.restore()
+ }
 }
 export function air(c,w,h,t,wind,fall,depth){
  const n=min(140,55+floor(w*h/21300));

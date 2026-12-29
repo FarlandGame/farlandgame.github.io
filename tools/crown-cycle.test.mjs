@@ -185,3 +185,24 @@ test('The traveller descends continuously and lands before dispersing',()=>{
  trial.step(.02);
  assert.equal(trial.result,'fall')
 });
+
+test('A traveller walks in from the bank, can turn around, and can leave with E or by walking right',()=>{
+ for(const reduced of [false,true]){
+  for(const key of ['walk','interact']){
+   const trial=makeBridge({lang:'fa',arriving:true,reduced});
+   assert.equal(trial.prompt,'');
+   for(let i=0;i<75;i++)trial.step(1/60);
+   assert.equal(trial.prompt,'برگشت به جنگل');
+   assert.equal(trial.progress,0);
+   trial.step(.1,1);
+   assert.equal(trial.prompt,'');
+   assert.equal(trial.result,'');
+   for(let j=0;j<9;j++)trial.step(1/60,-1);
+   assert.equal(trial.result,'');
+   assert.ok(trial.prompt);
+   if(key==='walk')for(let j=0;j<12;j++)trial.step(.1,1);
+   else {trial.interact();for(let j=0;j<12;j++)trial.step(.1)}
+   assert.equal(trial.result,'back')
+  }
+ }
+});

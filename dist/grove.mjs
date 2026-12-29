@@ -5,15 +5,15 @@ import {entrance} from './grove-pass.mjs';
 import {makeCourt} from './grove-court.mjs';
 import {shadeView} from './grove-shade.mjs';
 import {warmBridge} from './grove-bridge.mjs';
-import {makeForest,lake,hut,light} from './grove-forest.mjs?v=44';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=45';
 import {stone} from './grove-stone.mjs';
-import {makeHero} from './grove-hero.mjs?v=44';
+import {makeHero} from './grove-hero.mjs?v=45';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
 import {makeWater} from './grove-water.mjs?v=44';
 import {makeSound} from './grove-sound.mjs';
 import {makeNavigation} from './grove-path.mjs?v=42';
 import {makeMaze,mazeWords,mazeCamera,heart,threshold,west} from './grove-maze.mjs?v=34';
-const approach=[entrance[0]+342,entrance[1]+38];
+const [bendX,bendY]=entrance,approach=[bendX+342,bendY+38];
 const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,u)=>a+(b-a)*u;
 const ease=x=>(x=clamp(x),x*x*(3-2*x));
@@ -69,6 +69,36 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  let walking=[],pointer=null,follow=false,lastStep=0,verbIndex=-1,moveTime=0,door=0,played=false,ambience=0;
  const navBar=screen.querySelector('.violet-nav');
  let station=null,computerModule=null;
+ // The camera settles at the last bend. The exit is a screen edge, not a
+ // proximity trigger. The same frame is used walking back into the forest.
+ let crossing=null;
+ function leftEdge(){return bendX-min(1180,width/(2*cam.k))-50}
+ function cross(toBridge){
+  reset();p.speed=0;
+  crossing={toBridge,age:0,swapped:false};
+  ui.inert=true;syncBag()
+ }
+ function edgeStep(dt){
+  t+=dt;
+  const q=crossing;
+  q.age+=dt;
+  const close=reduced?.1:.29,open=reduced?.13:.42;
+  if(!q.swapped&&q.age>=close){
+   q.swapped=true;
+   // Hold the darkest point for exactly the scene change.
+   q.age=close;
+   if(q.toBridge)court.start('bridge',true);
+   else court.leave();
+   display()
+  }
+  q.shade=ease(q.swapped?1-(q.age-close)/open:q.age/close);
+  ui.style.opacity=1-q.shade;
+  if(q.age>=close+open){
+   crossing=null;ui.style.removeProperty('opacity');ui.inert=false;reset();
+   if(!q.toBridge)walking=[[bendX+10,bendY]];
+   syncBag();display()
+  }
+ }
  if(shortcut==='castle'||shortcut==='verdict'){
   memory.safeOpened=shortcut==='castle';shortcut='choice'
  }
@@ -77,9 +107,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function wakeHere(restart){
   moveTime=lastStep=p.stride=p.speed=0;zoom=1;
   if(restart){age=wake=0;played=false;used=false;door=0;inventory.refresh()}
+  if(!restart){
+   p.x=bendX;p.y=bendY;p.angle=PI*.5;
+   camera(0,width,height,true);
+   p.x=leftEdge()+60;moveTime=3
+  }
   camera(0,width,height,true);display()
  }
- const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake:wakeHere,onThemes:endVisit,onGuide:guideWalk}):null;
+ const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake:wakeHere,onBack:()=>cross(false),onThemes:endVisit,onGuide:guideWalk}):null;
  if(court)ui.classList.add('crowned');
 
  const canFindGold=()=>!memory.crowned&&!memory.goldenKey;
@@ -105,7 +140,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    notice=picking=0;message.hidden=true;
    station?.resetKeys();inventory.refresh();display()
  },opts);
- const bagReady=()=>computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas&&!court?.scene;
+ const bagReady=()=>!crossing&&(computer?!!station?.interactive():wake>=1&&!busy&&!picking&&!atlas&&!court?.scene);
  let bagVisible=false;
  function syncBag(){
    const value=bagReady();
@@ -193,7 +228,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   door=inside?0:1;camera(1,width,height,true)
  }
  function interact(){
-  if(busy||computer||wake<1||picking)return;
+  if(crossing||busy||computer||wake<1||picking)return;
   if(court?.scene){court.interact();return}
   if(atlas){changeMaze(false);return}
   const n=nearby();if(!n)return;
@@ -225,7 +260,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   return woods
  }
  function guideWalk(){
-  if(busy||computer||wake<1||court?.scene)return;
+  if(crossing||busy||computer||wake<1||court?.scene)return;
   if(lost){if(!picking)map(!atlas);return}
   if(follow){cancel();display();return}
   const n=nearby();
@@ -235,8 +270,11 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   else{
    const {trail,nearest}=guideRoute();
    const [d,n]=nearest(p.x,p.y),next=min(trail.length-1,Math.ceil(n+(d<60?.24:0)));
-   walking=nav.walk(p.x,p.y,...trail[next],false);
-   walking.push(...trail.slice(next+1))
+   if(!court?.west||p.x>bendX||abs(p.y-bendY)>=96){
+    walking=nav.walk(p.x,p.y,...trail[next],false);
+    walking.push(...trail.slice(next+1))
+   }
+   if(court?.west)walking.push([bendX-1290,bendY])
   }
   display()
  }
@@ -273,8 +311,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(!walking.length)intent='';
    return
   }
-  if(!inside&&court&&a<=entrance[0]+10&&abs(b-entrance[1])<145){
-   [a,b]=entrance
+  if(!inside&&court&&a<bendX&&abs(b-bendY)<145){
+   a=a<leftEdge()+110?bendX-1290:a;b=bendY
   }
   // A tap on the engraving approaches its readable side, even from behind.
   if(!inside&&!court&&stone.hit(a,b))[a,b]=stone.front;
@@ -287,7 +325,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }
  const moves=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
  window.addEventListener('keydown',e=>{
-  if(inventory.opened||computer||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(crossing||inventory.opened||computer||e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.code;
   if(court&&!inside&&wake>=1&&!busy&&(k==='KeyJ'||k==='Space'&&!e.target?.closest?.('button:focus-visible:not(.sun-slash)'))){
    e.preventDefault();if(!e.repeat){if(!court.scene)cancel();court.hold(true)}return
@@ -309,7 +347,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'||e.code==='KeyJ')court?.hold(false)},opts);
  window.addEventListener('blur',reset,opts);document.addEventListener('visibilitychange',reset,opts);
  ui.addEventListener('pointerdown',e=>{
-  if(court?.scene==='ruin'||e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
+  if(crossing||court?.scene==='ruin'||e.target.closest?.('button')||e.button>0||busy||picking||computer||wake<1||pointer)return;
   e.preventDefault();if(atlas){map(false);return}cancel();ui.setPointerCapture(e.pointerId);
   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,drag:false};
   stick.style.left=e.clientX+'px';stick.style.top=e.clientY+'px'
@@ -328,7 +366,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  },opts);
  for(const event of ['pointercancel','lostpointercapture'])ui.addEventListener(event,e=>{if(pointer?.id===e.pointerId)cancel()},opts);
  ui.addEventListener('wheel',e=>{
-  if(court?.scene||computer||busy||wake<1||atlas||picking)return;e.preventDefault();
+  if(crossing||court?.scene||computer||busy||wake<1||atlas||picking)return;e.preventDefault();
   zoom=clamp(zoom*exp(-clamp(e.deltaY,-220,220)*.001),.77,2.2)
  },{...opts,passive:false});
  action.addEventListener('click',interact,opts);guide.addEventListener('click',guideWalk,opts);
@@ -342,7 +380,9 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   if(walking.length){
    const [a,b]=walking[0];dx=a-p.x;dy=(b-p.y)/.85;limit=hypot(dx,dy)
   }
-  const len=hypot(dx,dy),s=min(limit,196*dt*run*amount*(inside?.78:wet?.7:1));
+  const westEnd=court&&!inside&&!lost&&p.x<bendX&&abs(p.y-bendY)<96;
+  const pace=westEnd?min(354,max(218,width/(5*cam.k))):196;
+  const len=hypot(dx,dy),s=min(limit,pace*dt*run*amount*(inside?.78:wet?.7:1));
   let moved=0;
   if(len>.025&&s>0){
    p.angle+=atan2(sin(atan2(dx,dy)-p.angle),cos(atan2(dx,dy)-p.angle))*min(1,dt*17);
@@ -352,6 +392,11 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
     if(navField.pass(x+mx,y+my,inside)){p.x+=mx;p.y+=my}
     else if(navField.pass(x+mx,y,inside))p.x+=mx;
     else if(navField.pass(x,y+my,inside))p.y+=my;
+    if(court&&!inside&&p.x<bendX){
+     // Do not let a detour behind the tree line carry the player out of shot.
+     if(x>=bendX&&abs(p.y-bendY)>87)p.x=bendX;
+     else p.y=clamp(p.y,bendY-87,bendY+87)
+    }
     moved+=hypot(p.x-x,(p.y-y)/.85)
    }
   }
@@ -367,9 +412,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(lost)maze.remember(p);
    if(court&&!inside&&!busy&&!lost){
     if(p.x<entrance[0]+1100&&p.y< -870)warmBridge();
-    if(p.x<=entrance[0]+6&&abs(p.y-entrance[1])<105){
-     court.start('bridge');return
-    }
+    if(p.x<=leftEdge()&&abs(p.y-bendY)<96){cross(true);return}
     if(p.y< -691&&p.x> -550&&!computerModule)warmComputer()
    }
    if(!lost&&!inside&&!busy&&canFindGold()&&!follow&&distance(...west)<57){changeMaze(true);return}
@@ -399,9 +442,18 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    k=lerp(memory.crowned?min(w/418,h/288):min(w/228,h/165),k,start);x=lerp(-10,x,start);y=lerp(-19-wake*26,p.y-min(215,h/k*.218),start)
   }
   if(!inside&&!lost&&p.y< -1480)y=min(y,p.y-min(135,h/k*.21));
+  if(court&&!inside&&!lost){
+   const edge=ease((bendX+540-p.x)/540)*ease((300-abs(p.y-bendY))/210);
+   // Tighten the field of view progressively through the final tunnel.
+   k=lerp(k,clamp(k*1.14,max(w/1520,h/762),max(w/1520,h/762,w/375)),edge);
+   x=max(bendX,x);y=lerp(y,bendY-59,edge)
+  }
   const follow=snap||reduced?1:1-exp(-dt*7.6);
   cam.k=lerp(cam.k,k,follow);cam.x=lerp(cam.x,x,follow);cam.y=lerp(cam.y,y,follow);
-  if(!inside&&!lost)cam.y=max(cam.y,p.y-.316*h/cam.k)
+  if(!inside&&!lost)cam.y=max(cam.y,p.y-.316*h/cam.k);
+  if(court&&!inside&&!lost&&!court.scene&&!crossing&&p.x<bendX&&p.x<leftEdge()){
+   p.x=leftEdge()+min(100,w/(4*cam.k))
+  }
  }
  // If the browser emulates accelerated canvas, compositing many textures
  // can be much more expensive than a single software surface. Keep the
@@ -415,7 +467,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  let previous=null,shown=null,blend=0;
  function switchView(c){
   const room=court?.scene||'forest';
-  if(!reduced&&shown&&room!==shown&&room!=='ruin'&&!c.isContextLost?.()){
+  if(!crossing&&!reduced&&shown&&room!==shown&&room!=='ruin'&&!c.isContextLost?.()){
    const sheet=document.createElement('canvas'),k=min(1,850/c.canvas.width,580/c.canvas.height);
    sheet.width=Math.ceil(c.canvas.width*k);sheet.height=Math.ceil(c.canvas.height*k);
    const copy=sheet.getContext('2d',{willReadFrequently:true});
@@ -424,6 +476,9 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   shown=room
  }
  function dissolve(c,w,h){
+  if(crossing){
+   c.save();c.globalAlpha=crossing.shade??0;c.fillStyle='#010106';c.fillRect(0,0,w,h);c.restore();return
+  }
   if(!previous)return;
   c.save();c.globalAlpha=ease(blend/.36);
   c.drawImage(previous,0,0,w,h);c.restore()
@@ -450,6 +505,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   for(let i=0;i<count;i++)advance(dt/count,w,h)
  }
  function advance(dt,w,h){
+  if(crossing){edgeStep(dt);return}
   if(court?.scene){
    t+=dt;
    const x=pointer?.drag?pointer.dx:down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
@@ -535,7 +591,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    return
   }
   const {nearest,point}=guideRoute();
-  if(court?.west&&distance(...entrance)<210)return;
+  if(court?.west&&p.x<bendX+245)return;
   const [d,pos]=nearest(p.x,p.y);
   if(!court?.west&&distance(440,-1750)<min(435,height/(2*cam.k))){target(c,440,-1929,clock,'#ffda99');return}
   const end=point(pos+min(1.5,.85+d/230));

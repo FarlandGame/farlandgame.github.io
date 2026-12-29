@@ -1,5 +1,6 @@
 // The hollows · a hand-plotted walk through a field of type.
 import {stone,makeInscription} from './grove-stone.mjs';
+import {groveBanks,outcrop} from './grove-pass.mjs';
 import {makeSunroad} from './grove-sunroad.mjs';
 import {west} from './grove-maze.mjs?v=18';
 // Coordinates are in the projected ground plane, +y points towards the viewer.
@@ -140,10 +141,11 @@ function ground(ix,iy,stamp,royal,cell){
    }
    if(grass<.7||r()<.28){
     const n=clamp(glow+.26*(r()-.6));
-    mark(r()<.6?floor(r()*8):8+floor(r()*7),(fold<-.55?12:0)+floor(n*4),x,v,7+floor(r()*4),.25+r()*.49);
+    const pass=royal&&x< -1590&&v< -1330&&v> -2270,rng=r(),f=r();
+    mark(pass&&rng<.72?8+floor(f*2):rng<.6?floor(f*8):8+floor(f*7),(fold<-.55?12:0)+floor(n*4),x,v,7+floor(r()*4),.25+r()*.49);
     if(stone>.75&&r()<.09){
      const a=3+floor(r()*12);
-     mark(32,glow>.62?3:2,x,v,8+a,.6)
+     mark(pass?8+((i+j)&1):32,glow>.62?3:2,x,v,8+a,.6)
     }
    }
    if(r()>.94*grass)continue;
@@ -357,7 +359,10 @@ export function makeForest(water,crowned=false){
  function add(x,y,kind,s,index,radius){
   if((kind==='tree'||kind==='rock')&&x< -160&&x>west[0]-175&&y> -113&&y<(kind==='tree'?420*s+52:133))return;
   if(!royal&&stone.obscuredBy(x,y,kind,s))return;
-  if(royal&&(kind==='tree'||kind==='rock')&&royal.clear(x,y,kind,s))return;
+  if(royal&&(kind==='tree'||kind==='rock')){
+   if(x< -1820&&y> -2060&&y< -970)return;
+   if(royal.clear(x,y,kind,s))return
+  }
   const obj={x,y,kind,s,index,alpha:1};objects.push(obj);
   if(radius)obstacles.push({x,y,r:radius})
  }
@@ -405,7 +410,13 @@ export function makeForest(water,crowned=false){
  for(const [x,y,s] of [[-1270,-126,1.56],[-1373,-145,.94],[-1199,-113,.86],[-1279,181,1.52],[-1385,151,.86],[-1192,165,1],[-1739,-27,1.2],[-1745,78,.76]]){
   add(x,y,'gate',s,6+floor(extension()*3),49*s)
  }
- if(royal)royal.populate(add,obstacles);
+ if(royal){
+  royal.populate(add,obstacles);
+  groveBanks((x,y,kind,s,index,r)=>{
+   objects.push({x,y,kind,s,index,alpha:1});
+   obstacles.push({x,y,r})
+  },random(91771))
+ }
  else{
   add(stone.x,stone.y,'inscription',1,0,58);
   for(const dx of [-105,105])obstacles.push({x:stone.x+dx,y:stone.y,r:58})
@@ -414,7 +425,13 @@ export function makeForest(water,crowned=false){
  add(...hut,'cabin',1,0,0);
  objects.sort((a,b)=>a.y-b.y);
  function picture(i){
-  if(!pics[i]||pics[i].discarded)pics[i]=i>=6?boulder(i+6):fir(157+i*59,i%2===0);
+  if(!pics[i]||pics[i].discarded){
+   if(i>=9){
+    const slab=canvas(240,148);
+    outcrop(slab.getContext('2d',{willReadFrequently:true}),random(3701*i),picture,light,i-9);
+    pics[i]=slab
+   }else pics[i]=i>=6?boulder(i+6):fir(157+i*59,i%2===0)
+  }
   return pics[i]
  }
  // Repaint evicted surfaces instead of creating a canvas at each boundary.
@@ -440,6 +457,7 @@ export function makeForest(water,crowned=false){
   // Warm the final wide shot of the wake-up dolly, or the actual landing
   // point of a shortcut. A wrong prefetch would stall the first camera pan.
   const crossing=royal&&['crossing','bridge'].includes(shortcut);
+  if(crossing)for(let i=9;i<15;i++)yield picture(i);
   const [x,y]=spawn??(crossing?royal.westPath.trail.at(-1):shortcut==='stone'?stone.front:shortcut==='pond'?lake:[0,0]);
   const k=max(w/2200,.42,min(2.6,x||y?max(w/1800,h/940,min(w/1120,h/750)):h/965));
   const X=w/(2*k),Y=h/(2*k),mid=y-min(215,.436*Y);
@@ -516,8 +534,8 @@ export function makeForest(water,crowned=false){
   for(const o of objects){
    const {x,y,s,kind}=o;
    if(y>bottom+580)break;
-   const dx=kind==='rock'?74*s:kind==='tree'?158*s:kind==='lamp'?130:400;
-   const dy=kind==='rock'?87*s:kind==='tree'?444*s:kind==='lamp'?155:524;
+   const dx=kind==='rock'?74*s:kind==='bank'?120*s:kind==='tree'?158*s:kind==='lamp'?130:400;
+   const dy=kind==='rock'?87*s:kind==='bank'?106*s:kind==='tree'?444*s:kind==='lamp'?155:524;
    if(x<left-dx||x>right+dx||y<top-78||y>bottom+dy)continue;
    visible.push(o);
    if(kind==='lamp'){light(c,x,y,128,'#ffa03864',.59);light(c,x,y,51,'#ff774855',.46)}
@@ -554,7 +572,7 @@ export function makeForest(water,crowned=false){
    }else if(kind==='cabin'){
     c.save();c.translate(x,y);cabin.outside(c,t,door);c.restore()
    }else{
-    const tree=kind==='tree',img=picture(index),width=img.width*s,dy=(tree?438:82)*s;
+    const tree=kind==='tree',img=picture(index),width=img.width*s,dy=(tree?438:kind==='bank'?106:82)*s;
     const through=y>hero.y&&y-hero.y<dy&&abs(x-hero.x)<width*(tree?.38:.46)+15;
     // The canopy gradually becomes transparent over the traveller.
     const target=through?.17:1;
@@ -573,5 +591,5 @@ export function makeForest(water,crowned=false){
   if(!drawn)drawHero()
  }
  const guide=royal?.guide??original;
- return {depth,draw,obstacles,prepare,primeHome,trail:guide.trail,nearest:guide.nearest,point:guide.point,westPath:royal?.westPath,home:royal?.home,minX:royal?-2570:-1900,maxX:royal?3540:1540}
+ return {depth,draw,obstacles,prepare,primeHome,trail:guide.trail,nearest:guide.nearest,point:guide.point,westPath:royal?.westPath,home:royal?.home,minX:royal?-4100:-1900,maxX:royal?3540:1540}
 }
