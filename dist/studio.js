@@ -2,6 +2,7 @@
 'use strict';
 const labels=window.STUDIO_LANGUAGE, projects=(window.PORTFOLIO_PROJECTS||[]).filter(p=>!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id)), root=document.getElementById('studio');
 const contact='farland.game158@gmail.com', home='https://github.com/FarlandGame', journal='https://farlandgame.github.io/Personal-Portfolio/';
+const portfolioLink={fa:'نمونه‌کارها به انگلیسی',en:'Film & software portfolio',ja:'英語版ポートフォリオ',ru:'Портфолио на английском',ko:'영어 포트폴리오',es:'Portafolio en inglés',zh:'英文作品集'};
 const getSaved=()=>{try{return localStorage.getItem('farland-language')}catch{return null}};
 const normalize=code=>window.FarlandLocale?.(code)??code;
 let lang=normalize(new URLSearchParams(location.search).get('lang')||getSaved()||'fa');
@@ -37,11 +38,11 @@ function closeCase(){if(!document.getElementById('case-dialog').open)return;
 function opening(code,includeAlbum=false){
  const lang=code,ui=labels[lang];
  const includeCase=id=>!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(id);
- return `<a href="#main" class="skip">${ui.skip}</a><span id="top" aria-hidden="true"></span><header class="site-header"><div class="nav-inner"><a class="brand" href="#top" aria-label="${ui.name}"><img src="assets/mark.svg" alt="" width="38" height="38"><span dir="ltr">FARLAND<span class="brand-tail">_GAME</span></span></a>
+ return `<a href="#main" class="skip">${ui.skip}</a><span id="top" aria-hidden="true"></span><header class="site-header"><div class="nav-inner"><a class="brand" href="#top" aria-label="${ui.identity}"><img src="assets/mark.svg" alt="" width="38" height="38"><span dir="ltr">FARLAND<span class="brand-tail">_GAME</span></span></a>
  <nav id="site-nav"><a href="#work">${ui.work}</a><a href="#archive">${ui.allWorks}</a>${includeCase('personal')?`<a href="#journal">${ui.galleryAction}</a>`:''}${includeCase('apex')?`<a href="#screening">${ui.theatre}</a>`:''}${includeCase('music')?`<a href="#listening">${ui.music}</a>`:''}<a href="#contact">${ui.contact}</a></nav><div class="nav-tools"><div id="studio-sound"></div><div id="studio-motion"></div><label class="language">${icon('globe')}<select aria-label="${ui.lang}">${Object.entries(langNames).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')}</select></label><button class="nav-toggle" aria-label="${ui.menu}" aria-controls="site-nav" aria-expanded="false">${icon('menu')}</button></div></div></header>
  <main id="main"><section class="hero" id="identity"><canvas class="light-ribbons" aria-hidden="true"></canvas><div class="hero-inner">
  <div class="hero-heading"><p class="hero-name">${esc(ui.identity)}</p><h1 class="hero-wordmark" dir="ltr" aria-label="Farland_game"><span>Farland</span><em>_game</em></h1><p class="hero-alias">${esc(ui.stageName)}</p></div>
- <div class="hero-details"><p class="hero-intro">${esc(ui.intro)}</p>${ui.localeNotice?`<p class="hero-intro locale-notice" lang="${lang}" style="font-size:.84rem;opacity:.82">${esc(ui.localeNotice)}</p>`:''}<div class="hero-actions"><a href="resume/${pageLocale(lang)}/" class="button primary">${icon('book')}${esc(ui.quickResume)}</a>${includeCase('apex')?`<a href="work/apex/${pageLocale(lang)}/#screening" class="button ghost">${icon('play')}<bdi>${esc(ui.behindApex)}</bdi></a>`:''}</div></div><div id="identity-stage">${includeAlbum?window.identityMarkup(lang):''}</div></div></section>`;
+ <div class="hero-details"><p class="hero-intro">${esc(ui.intro)}</p>${ui.localeNotice?`<p class="hero-intro locale-notice" lang="${lang}" style="font-size:.84rem;opacity:.82">${esc(ui.localeNotice)}</p>`:''}<div class="hero-actions"><a href="resume/${pageLocale(lang)}/" class="button primary">${icon('book')}${esc(ui.quickResume)}</a>${includeCase('apex')?`<a href="work/apex/${pageLocale(lang)}/#screening" class="button ghost">${icon('play')}<bdi>${esc(ui.behindApex)}</bdi></a>`:''}</div><div class="studio-index"><a class="studio-portfolio" href="/portfolio/" hreflang="en">${portfolioLink[lang]||portfolioLink.en} <span aria-hidden="true">↗</span></a>${window.FarlandFilms?.reelLink(lang)||''}</div></div><div id="identity-stage">${includeAlbum?window.identityMarkup(lang):''}</div></div></section>`;
 }
 if(window.STUDIO_PRERENDER){
  window.studioOpening=code=>opening(code,true)+'</main>';
@@ -72,10 +73,11 @@ function render(){
  const currentSong=document.querySelector("#listening audio");
  const songState=currentSong?{index:Number(currentSong.dataset.track),time:currentSong.currentTime,playing:!currentSong.paused && !currentSong.ended}:null;
  document.querySelectorAll("audio,video").forEach(media=>media.pause());
- const ui=t(); document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.title=`${ui.name} | Farland_game`;
+ const ui=t(); document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.title=`${ui.identity} | Farland_game`;
  const repos=(window.PORTFOLIO_REPOSITORIES||[]).filter(p=>!['farlandgame','farlandgame.github.io','personal-portfolio'].includes(p.name.toLowerCase()));
  const content=`${opening(lang)}
  <section id="work" class="work-gallery"><div id="work-wall"></div></section>
+ ${window.FarlandFilms?.shelf(lang)||''}
  <section id="updates" class="news-strip" hidden><div class="area news-inner"><h2>${esc(ui.latest)}</h2><ol></ol></div></section>
  ${labShelf(lang)}
  <div id="journal"></div>
@@ -84,7 +86,7 @@ function render(){
  <section class="area archive" id="archive">${window.FarlandWall.heading('h2',lang,ui)}${window.FarlandWall.controls(lang,ui,[])}<div class="archive-feedback"><span id="archive-count" aria-live="polite"></span><button class="text-btn" type="button" id="archive-reset" hidden>${ui.clear}</button></div><div class="archive-grid" id="archive-grid"></div><div class="wall-actions"><button class="archive-go" type="button" id="archive-more" hidden>${ui.showMore}</button><a id="archive-full" class="wall-full" href="/archive/${pageLocale(lang)}/">${window.FarlandWall.edition[lang].full} <span aria-hidden="true">↗</span></a></div>
  <details class="repositories"><summary>${ui.repos}</summary><div>${repos.map(r=>`<a href="${esc(r.url)}" dir="ltr">${esc(r.name)}</a>`).join('')}</div></details></section>
  <section id="about" class="about"><div class="area about-layout"><figure>${img('portrait-editorial.webp',ui.aboutCaption)}<figcaption>${ui.aboutCaption}</figcaption></figure><div><p class="kicker"><i></i>FARLAND_GAME</p><h2>${ui.aboutTitle}</h2><p>${ui.aboutBody}</p><blockquote class="signature" lang="en" dir="ltr">${signature}</blockquote><div class="about-links"><a href="#journal">${icon('camera')}${ui.storyLink}</a><a href="${home}/FarlandGame/blob/main/docs/credentials/README.${pageLocale(lang)}.md">${icon('book')}${ui.credLink}</a></div></div></div></section></main>
- <footer id="contact"><div class="area"><div class="contact-row"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.contactTitle}</h2></div><div class="email-line"><a href="mailto:${contact}" dir="ltr">${contact}</a><button class="circle" data-copy aria-label="${ui.copy}" title="${ui.copy}">${icon('copy')}</button><small role="status" id="copy-status"></small></div></div><div class="footer-tail"><span dir="ltr">© Bardiya Alizadeh · Farland_game</span><div><a href="${home}">GitHub</a><a href="https://www.youtube.com/@Farland_animation">YouTube</a><a href="https://www.instagram.com/farland_game/">Instagram</a><a href="${journal}links/?lang=${pageLocale(lang)}">${ui.links}</a></div><a href="#top">${ui.backTop}</a></div></div></footer><dialog id="case-dialog" aria-labelledby="case-title"></dialog>`;
+ <footer id="contact"><div class="area"><div class="contact-row"><div><p class="kicker" aria-hidden="true"><i></i></p><h2>${ui.contactTitle}</h2></div><div class="email-line"><a href="mailto:${contact}" dir="ltr">${contact}</a><button class="circle" data-copy aria-label="${ui.copy}" title="${ui.copy}">${icon('copy')}</button><small role="status" id="copy-status"></small></div></div><div class="footer-tail"><span>© ${esc(ui.identity)} · <bdi>Farland_game</bdi></span><div><a href="${home}">GitHub</a><a href="https://www.youtube.com/@Farland_animation">YouTube</a><a href="https://www.instagram.com/farland_game/">Instagram</a><a href="${journal}links/?lang=${pageLocale(lang)}">${ui.links}</a></div><a href="#top">${ui.backTop}</a></div></div></footer><dialog id="case-dialog" aria-labelledby="case-title"></dialog>`;
  if(root.dataset.prerendered) {
    // Preserve the actual LCP image node. Moving it to a new parent also repaints it in Chromium.
    const next=document.createElement('template');
@@ -158,11 +160,29 @@ root.addEventListener('click',async e=>{
 });
 window.addEventListener('hashchange',route);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.nav-toggle')?.getAttribute('aria-expanded')==='true'){closeNav();document.querySelector('.nav-toggle').focus()}});
+// Cyan opens the water onto the actual page. Translate the inert portrait
+// before the surface breaks, without running any background media or galleries.
+let revealObserver;
+function prepareReveal(){
+ if(!behindIntro || !document.documentElement.classList.contains('cyan-breach'))return;
+ if(root.dataset.prerendered && root.dataset.prerendered!==lang){
+   root.innerHTML=opening(lang,true)+'</main>';
+   root.dataset.prerendered=lang;
+ }
+ document.documentElement.lang=lang;
+ document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+}
 function showPortfolio(){
+ revealObserver?.disconnect();
  behindIntro=false;
  render();
  if(location.hash&&!location.hash.startsWith('#project/'))requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView());
 }
-if(behindIntro)window.addEventListener('farland:intro-end',showPortfolio,{once:true});
+if(behindIntro){
+ revealObserver=new MutationObserver(prepareReveal);
+ revealObserver.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ prepareReveal();
+ window.addEventListener('farland:intro-end',showPortfolio,{once:true});
+}
 else showPortfolio();
 })();

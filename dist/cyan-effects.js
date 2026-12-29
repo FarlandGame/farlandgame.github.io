@@ -1,5 +1,10 @@
-// Transient optics and particle fields. Cache the expensive refraction maps
-// once per opening and integrate the paths in seconds, independent of FPS.
+/*!           .              o
+        .     _______   .  °
+          ___/ ▀   ▀ \___         Farland_game  /  Bardiya Alizadeh
+       ><___|   ▀▀▀   |__>        اینجا تهِ دریاست. امضام خیس شد :)
+             \_______/     ·
+*/
+// One set of optical maps per palette. Nothing here retains a scene or its canvas.
 (() => {
   'use strict';
   const {min,max,sin,cos,exp,PI,sqrt}=Math, tau=2*PI;
@@ -41,14 +46,31 @@
     });
   }
   // Focus the moving lattice of reflected light on each projected cube face.
-  function net(random){
-    const points=Array.from({length:47},()=>[random(),random()]);
+  function net(points){
+    // At a tile's centre, any point farther than the second closest plus
+    // twice the tile radius cannot be in the closest pair anywhere inside.
+    // The extra row on each edge covers the distortion outside [0,1].
+    const cells=24,stride=cells+2;
+    const neighbours=Array.from({length:stride*stride},(_,i)=>{
+      const x=(i%stride-.5)/cells,y=(Math.floor(i/stride)-.5)/cells;
+      const distance=p=>(x-p[0])**2+(y-p[1])**2;
+      let a=Infinity,b=Infinity;
+      for(const p of points){
+        const d=distance(p);
+        if(d<a){b=a;a=d;}
+        else if(d<b)b=d;
+      }
+      const reach=(sqrt(b)+Math.SQRT2/cells)**2;
+      return points.filter(p=>distance(p)<=reach);
+    });
     return paint(340,(c,n)=>{
       const pixels=c.createImageData(n,n);
       for(let y=0;y<n;y++) for(let x=0;x<n;x++){
         const u=x/n+.018*sin(y*.054+x*.016),v=y/n+.015*sin(x*.073-y*.024);
         let d1=2,d2=2;
-        for(const p of points){
+        const nearby=neighbours[(1+Math.floor(v*cells))*stride+1+Math.floor(u*cells)];
+        for(let i=0;i<nearby.length;i++){
+          const p=nearby[i];
           const d=(u-p[0])**2+(v-p[1])**2;
           if(d<d1){d2=d1;d1=d;}
           else if(d<d2)d2=d;
@@ -61,12 +83,21 @@
       c.putImageData(pixels,0,0);
     });
   }
-  window.createCyanEffects=(c,colors)=>{
+  let atlas;
+  function optics(colors){
+    const palette=colors.join();
+    if(atlas?.palette===palette)return atlas;
     let seed=298571;
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    const caustic=net(random);
+    const points=Array.from({length:47},()=>[random(),random()]);
     const maps=['#74ddff',...colors].map(bubbleMap);
     const motes=Array.from({length:1460},()=>({x:random(),y:random(),q:random(),z:random(),a:random()*tau,b:random()}));
+    let netMap;
+    atlas={palette,maps,motes,caustic:()=>netMap??=net(points)};
+    return atlas;
+  }
+  window.createCyanEffects=(c,colors)=>{
+    const {caustic,maps,motes}=optics(colors);
     let w,h,m;
     function resize(width,height){
       w=width; h=height; m=min(w,h);
@@ -144,7 +175,7 @@
       c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
       c.globalCompositeOperation='lighter';
       c.globalAlpha=amount*(top?.82:.53);
-      c.drawImage(caustic,-.93+.49*sin(f+time*.36),-.92+.51*cos(f*.6-time*.29),3.12,3.12);
+      c.drawImage(caustic(),-.93+.49*sin(f+time*.36),-.92+.51*cos(f*.6-time*.29),3.12,3.12);
       c.restore();
       c.globalCompositeOperation='screen';
       c.strokeStyle=face.color;
@@ -215,6 +246,6 @@
       }
       c.restore();
     }
-    return {resize,glow,burst,messenger,sweep,glass,sea,bubble,effervescence};
+    return {resize,glow,burst,messenger,sweep,glass,sea,bubble,effervescence,caustic};
   };
 })();

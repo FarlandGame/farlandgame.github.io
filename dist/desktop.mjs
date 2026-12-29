@@ -15,7 +15,7 @@ import {makeQuest} from './quest.mjs?v=42';
 import {makeAudio} from './quest-audio.mjs?v=35';
 
 import {drawCut,drawEmerald} from './desktop-anime.mjs?v=34';
-import {greenLabel} from './quest-inventory.mjs?v=30';
+import {greenLabel} from './quest-inventory.mjs?v=49';
 const ANIME='ANIME';
 const WORD = 'FLOWER', SECRET = 'FARLAND_GAME', ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const keyNames={

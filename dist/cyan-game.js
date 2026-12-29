@@ -35,8 +35,22 @@
   }));
   const capacity=9;
   const victoryMessage={fa:'هر ۹ خانه سبز شد',en:'All nine secured',ja:'全9個を守った',zh:'9 个菱形全都变绿了',ko:'9개 모두 지켰어요',ru:'Все 9 защищены',es:'Las 9 a salvo'};
+  const controls={
+    fa:['با کلیدهای بالا و پایین نشونه بگیر و با فاصله حباب بفرست','خانهٔ سبز','خانهٔ قرمز'],
+    en:['Aim with the up and down arrows. Press Space to fire bubbles.','green diamonds','red diamonds'],
+    es:['Apunta con las flechas arriba y abajo. Lanza burbujas con la barra espaciadora.','rombos verdes','rombos rojos'],
+    ru:['Стрелками вверх и вниз выберите цель. Пробел выпускает пузырьки.','зелёных ромбов','красных ромбов'],
+    ja:['上下キーで狙い、スペースキーで泡を発射','緑のひし形','赤のひし形'],
+    ko:['위아래 방향키로 조준하고 스페이스바로 거품을 쏘세요','초록색 칸','빨간색 칸'],
+    zh:['用上下方向键瞄准，按空格键发射气泡','绿色菱形','红色菱形']
+  };
   window.createCyanGame=function({c,fx,shatter,screen,labels,reduced,options,setStage,cue,reveal,drawScene,rotate}){
     const run=screen.querySelector('[data-cyan-run]'),message=screen.querySelector('.cyan-message');
+    const pad=screen.querySelector('.cyan-aim'),meter=screen.querySelector('.cyan-count');
+    const words=controls[screen.lang]||controls.en;
+    // The meter only ever shows a single digit in these seven languages.
+    const digits=screen.lang==='fa'?'۰۱۲۳۴۵۶۷۸۹':'0123456789';
+    pad.setAttribute('aria-label',labels[6]+' · '+words[0]);
     const victory=window.createCyanVictory({c,fx,screen,cue,source,drawScene,rotate,shatter,reduced});
     const school=window.createCyanSchool(c);
     const failure=window.createCyanFailure({c,fx,screen,cue,reduced,reveal,setStage});
@@ -66,6 +80,8 @@
       phase=name;age=0;setStage(name);
       message.hidden=!label;
       message.textContent=label||'';
+      pad.hidden=name!=='defend';
+      if(name==='defend'&&document.activeElement===screen.parentElement)pad.focus({preventScroll:true});
     }
     function reset(){
       failure.reset();
@@ -77,7 +93,8 @@
       fish=[];shots=[];bursts=[];history=[];orb=null;
       score=repeatLine=nextSpawn=0;slotPulse=[];aimX=null;
       delete screen.dataset.balance;
-      message.hidden=run.hidden=true;
+      pad.hidden=message.hidden=run.hidden=true;
+      meter.textContent='';
       delete screen.dataset.repelled;
       delete screen.dataset.bites;
     }
@@ -91,6 +108,10 @@
     function spark(){
       if(!orb)return;
       const {x,y}=orb,t=now,arriving=phase==='light'&&!reduced;
+      if(reduced){
+        if(job)fx.glow(x,y,font*.85,'#ffe693',.65);
+        return;
+      }
       const glow=arriving?ease((age-.19)/.88):1;
       const width=min(w*.019,max(5,font*.41)),r=width*(1+.074*sin(t*7))*(1+1.67*(1-ease((t-1.42)/.92)));
       c.save();
@@ -302,11 +323,17 @@
       fish.push(f);
       nextSpawn=now+(reduced?1.52:1.33)+.09*sin(spawn*1.41);
     }
+    function openWater(y){
+      const topEdge=w<=620&&h>520?.18:.151;
+      return max(h*topEdge+span*.405,min(y,h*.861-span*.374));
+    }
     function swim(f){
       if(f.leave!==undefined){
         const d=unit((now-f.leave)/.93);
         f.x=mix(f.origin*w,w+span,ease((d-.11)/.89));
-        f.y=f.fromY*h+sin(d*PI)*span*(f.id%2?.63:-.58);return;
+        const start=f.fromY*h;
+        const crest=reduced?0:sin(d*PI)*span*(f.id%2?.63:-.58);
+        f.y=mix(start,openWater(start+crest),ease(d/.2));return;
       }
       const len=source[f.line].length;
       const duration=(reduced?3.62:2.91)+.11*(f.id%3);
@@ -321,8 +348,11 @@
         -stepIn*(.65*bite1+.35*bite2)+sin(t*PI*4)*span*.052;
       const open=t<.5?sin(PI*t*2):sin(PI*(t-.5)*2);
       f.bite=unit(.33*ease((p-.83)/.17)*(1-ease(t/.18))+max(0,open)**1.3);
-      f.y=rowY(f.line)+sin(PI*p)*(sin(a)*span*.32+h*.038)+span*.05*sin(now*7+f.id)*(1-p)
-        -span*(.04+f.bite*.077)*ease((p-.71)/.29);
+      const drift=reduced?0:sin(PI*p)*(sin(a)*span*.32+h*.038)+span*.05*sin(now*7+f.id)*(1-p);
+      const lane=rowY(f.line)+drift;
+      // The school stays between the hint and the diamonds in open water.
+      // At the last stroke the jaw still meets the exact line of code.
+      f.y=mix(openWater(lane),lane,ease((p-.79)/.21))-span*(.04+f.bite*.077)*ease((p-.71)/.29);
     }
     function resolve(f,hit){
       if(f.leave!==undefined||Math.abs(score)===capacity)return;
@@ -342,6 +372,7 @@
       const index=max(Math.abs(score),Math.abs(before))-1;
       slotPulse[index]={t:now,hit,cleared:Math.abs(score)<Math.abs(before)};
       screen.dataset.balance=score;
+      meter.textContent=words[score<0?2:1]+' '+digits[Math.abs(score)]+' / '+digits[capacity];
     }
     function shoot(){
       if(phase!=='defend'||now<cooldown||Math.abs(score)===capacity)return;
@@ -359,6 +390,7 @@
       aimX=e.clientX/w;
       aim=max(.16,min(.85,e.clientY/h));
       if(e.type==='pointerdown'){
+        if(message.textContent!==labels[6])message.textContent=labels[6];
         held=true;screen.setPointerCapture(e.pointerId);shoot();
       }
     }
@@ -369,9 +401,13 @@
     window.addEventListener('blur',release,options);
     document.addEventListener('visibilitychange',release,options);
     window.addEventListener('keydown',e=>{
-      if(phase!=='defend'||e.target.closest?.('button'))return;
+      if(phase!=='defend'||e.ctrlKey||e.altKey||e.metaKey)return;
+      const arrow=e.key==='ArrowDown'||e.key==='ArrowUp';
+      if(!arrow&&(e.code!=='Space'||e.target.closest?.('button')))return;
+      if(document.activeElement!==pad)pad.focus({preventScroll:true});
+      if(message.textContent!==words[0])message.textContent=words[0];
       if(e.code==='Space'){e.preventDefault();held=true;shoot();}
-      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      if(arrow){
         e.preventDefault();aimX=null;aim=max(.16,min(.85,aim+(e.key==='ArrowUp'?-1:1)*rowH/h));
       }
     },options);
@@ -451,8 +487,12 @@
         c.fillRect(-side/2,-side/2,side,side);
         c.strokeRect(-side/2,-side/2,side,side);
         if(filled){
-          c.shadowBlur=0;c.fillStyle='#ffffffaf';
-          c.fillRect(-side*.38,-side*.37,side*.54,max(.8,side*.1));
+          // A check or dash keeps the balance readable without colour.
+          c.rotate(-PI*.25);c.shadowBlur=0;c.strokeStyle='#032236';
+          c.lineWidth=max(1.25,side*.14);c.lineCap='round';c.lineJoin='round';
+          c.beginPath();c.moveTo(-side*.29,0);
+          if(score>0)c.lineTo(-side*.09,side*.20);
+          c.lineTo(side*.29,score>0?-side*.22:0);c.stroke();
         }
         c.restore();
       }
@@ -489,7 +529,7 @@
         c.restore();return done?'lost':false;
       }
       if(phase==='ready-to-run'){
-        offset=ease(age/.66);
+        offset=reduced?1:ease(age/.66);
         // Hold here until the visitor explicitly activates the Run code button.
       }
       if(phase==='execute'||phase==='repair')offset=min(1,offset+dt*2);
@@ -506,6 +546,7 @@
         if(job)type();
         if(phase==='secured'&&!job&&age>1.02&&rows.every(r=>r.state==='written')){
           stage('ready-to-run');cue('ready');
+          if(reduced){offset=1;left=w*.5-10.5*step;}
           run.hidden=false;run.focus({preventScroll:true});
         }
       }else if(phase==='execute')execute();
@@ -521,7 +562,10 @@
       if(phase==='defend')defend(dt);
       if(phase==='defend'||phase==='secured'||phase==='panic'){
         bursts=bursts.filter(b=>now-b.t<1.15);
-        for(const b of bursts)school.pop({x:b.x*w,y:b.y*h,span,time:now-b.t,id:b.id});
+        for(const b of bursts){
+          if(reduced)fx.glow(b.x*w,b.y*h,span*.4,'#67fede',.38*(1-ease((now-b.t)/.26)));
+          else school.pop({x:b.x*w,y:b.y*h,span,time:now-b.t,id:b.id});
+        }
         drawMeter();
       }
       if(phase!=='ready-to-run')spark();

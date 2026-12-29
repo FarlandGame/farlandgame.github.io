@@ -58,7 +58,7 @@
 .ex-archive:hover {color:#fff;text-decoration-thickness:2px}
 .ex-tabs {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(var(--ex-count,4),minmax(0,1fr));
   gap: clamp(6px,.7vw,10px);
   margin-bottom: 12px;
 }
@@ -272,6 +272,11 @@ body.ex-inspecting {overflow:hidden}
 .ex-magnify-controls output {min-width:4.6ch;text-align:center;font-variant-numeric:tabular-nums}
 .ex-magnify-controls button {border-radius:6px}.ex-magnify-controls button:disabled {opacity:.35;cursor:default}
 .ex-lb-fit {border:1px solid #b396bb88;border-radius:6px;color:#f4e9ff;padding:6px 12px;min-height:38px;font-size:.95rem}
+@media(min-width:681px) and (max-width:1075px){
+  .ex-tabs .ex-tab{display:grid;align-content:start;justify-items:center;text-align:center;padding:10px 6px;gap:6px}
+  .ex-tabs .ex-tab img{width:64px;height:40px}
+  .ex-tabs .ex-tab-copy>strong{font-size:.92rem;line-height:1.28;white-space:normal}
+}
 @media(max-width:1030px){
   .ex-panel {grid-template-columns:minmax(0,1.1fr) minmax(0,.88fr)}
   .ex-info {padding:24px}
@@ -286,6 +291,8 @@ body.ex-inspecting {overflow:hidden}
   .ex-artboard {min-height:270px}
 }
 @media(max-width:680px){
+  .ex-tabs .ex-tab:last-child:nth-child(odd){grid-column:1 / -1}
+  .ex-tabs .ex-tab:last-child:nth-child(odd) .ex-tab-copy{display:flex;align-items:center;gap:1em}
   .ex-tabs {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:9px}
   .ex-tab {padding:7px 9px}
   .ex-tab img {width:48px;height:36px}

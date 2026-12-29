@@ -1,0 +1,71 @@
+/* Field 49. The paper map is the only pause screen. */
+#farland-opening-v4 .in-field { background:#778558;--paper:#f9f4d9 }
+.in-field .season-art,.in-field .season-weather { visibility:hidden }
+.in-field.field-leaving .season-art { visibility:visible }
+.in-field:before { display:none }
+.in-field:after { background:linear-gradient(to bottom,#0c212448,transparent 19%,transparent 73%,#0f1b08a6);transition:opacity .55s }
+.in-field.field-quiet:after { opacity:.45 }
+.in-field.field-loading .season-stage { display:grid;place-items:center;background:linear-gradient(#647995,#c7c9bd 46%,#a1a954 52%,#384d25) }
+.in-field.field-loading .season-stage:before { content:"";width:41px;height:53px;border:2px solid #fffced;box-shadow:0 6px 24px #fffed5b0,inset 0 0 26px #fff9b390;animation:open-sky 1.65s ease-in-out infinite alternate }
+@keyframes open-sky { to { background:#fffdec;box-shadow:0 0 36px #ffffc9 } }
+#farland-opening-v4 .field-pov { touch-action:none;cursor:grab;user-select:none;-webkit-touch-callout:none }
+#farland-opening-v4 .field-dragging .field-pov { cursor:grabbing }
+.in-field .season-tools h2 { text-shadow:0 1px 5px #061521c9,0 1px 20px #0612216b;transition:opacity .46s }
+.in-field .season-tools>div { margin-inline-start:auto }
+#farland-opening-v4 .in-field .season-tools button { background:#13241e96;border-color:#ffffea94;box-shadow:0 1px 9px #1213101c }
+#farland-opening-v4 .in-field .season-tools button:is(:hover,:focus-visible) { background:var(--paper);color:#15281d }
+.in-field #season-hint { font-size:clamp(.97rem,1.34vw,1.25rem);max-width:min(95%,47em);line-height:1.75;transition:opacity .42s }
+.in-field .season-progress,.in-field .field-call [hidden] { display:none }
+.in-field.field-travel .season-tools h2,.in-field:is(.field-quiet,.has-call) #season-hint { opacity:0 }
+.field-pad { display:none }
+.field-call { position:absolute;bottom:max(9%,env(safe-area-inset-bottom));inset-inline:0;display:flex;justify-content:center;align-items:center;pointer-events:none;gap:12px }
+#farland-opening-v4 .field-call button:not([hidden]) { display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:8px 23px;font:650 clamp(1rem,1.26vw,1.18rem)/1.5 Vazirmatn,system-ui,sans-serif;pointer-events:auto;color:#163122;background:var(--paper);border:1px solid #fbffe0;border-radius:32px;box-shadow:0 2px 18px #13180560 }
+#farland-opening-v4 .field-call .field-stop:not([hidden]) { background:#0a261ddd;color:var(--paper);border-color:#ffffe780;font-size:1rem }
+#farland-opening-v4 .field-call button:not([hidden]):is(:hover,:focus-visible) { background:white;color:#163122 }
+.field-call kbd { line-height:1;width:25px;height:25px;display:grid;place-items:center;border:1px solid;border-radius:5px;font:600 16px/1 ui-monospace,monospace }
+#farland-opening-v4 .field-plan { width:min(430px,91vw);max-width:none;max-height:90vh;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;color:#263c2d;background-color:#f6f1d9;background-image:linear-gradient(90deg,transparent 49%,#82794b13 49.9%,#fffda252 50.1%,transparent 51%);border:0;border-radius:6px;box-shadow:0 14px 74px #09110e80;padding:24px clamp(14px,4.7vw,34px) 18px;position:fixed;inset:0;margin:auto;box-sizing:border-box }
+#farland-opening-v4 .field-plan::backdrop { background:#14211796;backdrop-filter:blur(4px) }
+#farland-opening-v4 .field-plan h3 { margin:2px 0 10px;padding-inline-end:30px;font:600 clamp(1.31rem,3.8vw,1.58rem)/1.45 Vazirmatn,system-ui,sans-serif }
+#farland-opening-v4 .field-close { position:absolute;inset-inline-end:9px;top:10px;font-size:29px;font-weight:400;width:44px;height:44px;display:grid;place-items:center }
+.field-drawing { display:flex;justify-content:center }
+.field-drawing svg { height:min(37vh,304px);width:100%;display:block }
+.field-here { pointer-events:none }
+.field-drawing [data-pin] { cursor:pointer }
+.field-drawing [data-pin]:hover circle+circle { fill:#983c19 }
+.field-choices { border-top:1px solid #536a4f55 }
+#farland-opening-v4 .field-choices button { width:100%;display:flex;align-items:center;min-height:47px;gap:12px;padding:5px 8px;border-bottom:1px solid #536a4f55;font-weight:600;text-align:start }
+#farland-opening-v4 .field-choices button:is(:hover,:focus-visible,[aria-current]) { background:#b9c68a59 }
+.field-choices b { display:grid;place-items:center;min-width:24px;height:24px;font:600 .85rem/1 system-ui,sans-serif;background:#204332;color:#fffbed;border-radius:50% }
+#farland-opening-v4 .field-plan button:focus-visible { outline:2px solid #1e462d;outline-offset:1px;box-shadow:none }
+.field-location { display:flex;align-items:center;justify-content:center;margin:15px 0 0;gap:8px;font-size:.94rem }
+.field-location i { width:12px;height:14px;background:#d64c21;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%) }
+@media(pointer:coarse),(any-pointer:coarse),(max-width:760px) {
+  #farland-opening-v4 .field-pad { display:grid;place-items:center;width:clamp(98px,28vw,142px);aspect-ratio:1;position:absolute;bottom:max(calc(env(safe-area-inset-bottom) + 35px),9vh);left:max(calc(env(safe-area-inset-left) + 15px),6vw);border:1px solid #ffffe7ad;border-radius:50%;box-shadow:inset 0 0 21px #17211d5c,0 0 22px #19260e2e;background:#11201e33;touch-action:none }
+  .field-pad i { width:39%;aspect-ratio:1;background:#fffce3a8;border-radius:50%;box-shadow:0 3px 14px #0003;border:1px solid #fffdeb;pointer-events:none }
+  .field-call kbd { display:none }
+  .field-call { left:40%;right:2%;bottom:max(calc(env(safe-area-inset-bottom) + 56px),13vh) }
+  #farland-opening-v4 .field-call button:not([hidden]) { padding:7px 17px;max-width:90%;font-size:1rem }
+  .in-field .season-foot { left:35vw;right:5vw;bottom:max(calc(env(safe-area-inset-bottom) + 38px),9.2vh) }
+  .in-field #season-hint { font-size:clamp(.92rem,3.78vw,1.1rem);line-height:1.54;max-width:100% }
+}
+@media(max-width:640px) {
+  .in-field .season-tools { grid-template-columns:44px 1fr auto }
+  .in-field .season-tools>div { gap:3px }
+  .in-field .season-tools h2 { font-size:clamp(1rem,4vw,1.28rem) }
+  #farland-opening-v4 .in-field .season-tools button { width:42px;height:42px }
+}
+@media(max-width:360px) { .in-field .season-foot { left:39vw;right:4vw } }
+@media(max-height:500px) and (orientation:landscape) {
+  #farland-opening-v4 .field-plan { width:min(640px,95vw);padding-block:14px }
+  .field-plan[open] { display:grid;grid-template-columns:40% 1fr;column-gap:18px }
+  .field-plan h3 { grid-column:1/-1 }
+  .field-drawing svg { height:min(49vh,193px) }
+  .field-location { margin:0 }
+  .field-call { bottom:max(12%,env(safe-area-inset-bottom)) }
+  .in-field .season-foot { bottom:7vh }
+  #farland-opening-v4 .field-pad { width:98px;bottom:7vh }
+}
+@media(prefers-reduced-motion:reduce){
+  .in-field #season-hint,.in-field .season-tools h2,.in-field:after { transition:none }
+  .field-loading .season-stage:before { animation:none!important }
+}

@@ -1,0 +1,148 @@
+/* Orange • the little letter in the last shaft of light. */
+.wind-field,.wind-course { position:absolute; inset:0; width:100%; height:100%; overflow:hidden }
+.wind-field { container-type:size; touch-action:manipulation; cursor:crosshair }
+.wind-course { pointer-events:none; transition:opacity .15s ease }
+.wind-course path {
+  fill:none; stroke:#fff9dd; stroke-width:2.5;
+  stroke-linecap:round; stroke-dasharray:.1 3.9;
+  opacity:.86; filter:drop-shadow(0 1px 2px #832414);
+}
+.wind-sailing .wind-course { opacity:0 }
+.wind-field .wind-ring,.wind-plane {
+  position:absolute; top:0; left:0; width:clamp(60px,min(22vh,32vw),244px);
+  aspect-ratio:1; transform-origin:center; user-select:none;
+}
+.wind-field .wind-ring {
+  border-radius:50%;
+  background:radial-gradient(circle,transparent 28%,#ffe2973b 42%,#9b410b8c 56%,#ffb54444 60%,transparent 68%);
+}
+.wind-ring img,.wind-plane img {
+  display:block; width:100%; height:100%; pointer-events:none; object-fit:contain;
+}
+.wind-ring img {
+  position:absolute; inset:0;
+  mask-image:radial-gradient(circle,transparent 52%,black 54% 67%,transparent 69%);
+}
+.wind-ring::before,.wind-ring::after,.wind-ring span::before,.wind-ring span::after {
+  content:""; position:absolute; pointer-events:none;
+}
+.wind-ring::before {
+  inset:4%; border-radius:50%;
+  box-shadow:inset 0 0 1.4em #ffae32ab,0 .24em .55em #60150080,0 0 1.3em #ffe28caa;
+}
+.wind-ring::after {
+  inset:21%; border-radius:50%;
+  border:1px solid #fffed28c; box-shadow:0 0 1em .2em #ffed9073;
+}
+.wind-ring span {
+  position:absolute; inset:0; pointer-events:none;
+}
+.wind-ring span::before,.wind-ring span::after {
+  width:12%; height:12%; top:1%; left:44%;
+  background:#fffdec; clip-path:polygon(50% 0,58% 40%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 40%);
+}
+.wind-ring span::after { top:auto; bottom:1% }
+.wind-ring:is(:hover,:focus-visible)::before { box-shadow:inset 0 0 2em #fffdba,0 0 2em .5em #ffde73d9 }
+.wind-sailing .wind-ring { cursor:inherit; pointer-events:none }
+.wind-plane {
+  width:clamp(46px,min(18.5vh,27vw),218px); pointer-events:none;
+  filter:drop-shadow(0 .3em .24em #7d280b99) drop-shadow(0 0 .4em #ffdca066);
+}
+.wind-plane img { clip-path:polygon(50.4% 5%,98.3% 82.4%,58% 71.4%,50% 89%,42% 72%,1.3% 83%) }
+.wind-plane i { position:absolute; top:76%; width:1.55%; min-width:1px; height:56%; background:linear-gradient(#fff9dde6,transparent); transform-origin:top; border-radius:50% }
+.wind-plane i:first-child { left:5%; transform:rotate(11deg) }
+.wind-plane i:nth-child(2) { right:5%; transform:rotate(-11deg) }
+.wind-sailing .wind-plane i { height:96% }
+.wind-home .wind-ring { opacity:0 }
+.wind-home::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse at 68% 52%,#fffed9a6,transparent 45%) }
+
+@media(prefers-reduced-motion:no-preference) {
+  .wind-ring img { animation:wind-brass 11s linear infinite }
+  .wind-course path { animation:wind-trace 1.4s linear infinite }
+  .wind-ring span { animation:wind-brass 5s linear infinite reverse }
+  .wind-ring::after { animation:wind-beckon 2.4s ease-out infinite }
+  .wind-home .wind-plane { animation:wind-fold-away 1.32s cubic-bezier(.36,.1,.79,.43) forwards }
+  .wind-home::after { animation:wind-sundown 1.4s ease-in both }
+}
+@keyframes wind-trace { to { stroke-dashoffset:-4 } }
+@keyframes wind-brass { to { transform:rotate(1turn) } }
+@keyframes wind-beckon { 0% { opacity:0; transform:scale(.88) } 42% { opacity:.9 } 100% { transform:scale(1.95); opacity:0 } }
+@keyframes wind-fold-away { 0% {opacity:1} 30%{translate:13vw -6vh;rotate:60deg} 100% {translate:41.5vw 25vh;rotate:118deg; scale:.09; opacity:0} }
+@keyframes wind-sundown { 0% {opacity:0} 94% {opacity:1} }
+
+/* Pink • six hand-sized invitations, face down first. */
+.fold-deck {
+  position:absolute; left:50%; top:48%; transform:translate(-50%,-50%);
+  display:grid; grid-template-columns:repeat(3,1fr);
+  width:min(73vw,80vh,800px); gap:clamp(9px,min(2vw,2.1vh),22px);
+  align-items:center; justify-items:stretch; isolation:isolate;
+}
+.fold-deck .fold-tile {
+  position:relative; padding:0; border-radius:10%; width:100%; aspect-ratio:1;
+  perspective:960px; outline-offset:6px; touch-action:manipulation;
+}
+.fold-deck .fold-leaf,.fold-back,.fold-front {
+  display:block; position:absolute; inset:0; border-radius:10%; pointer-events:none;
+}
+.fold-leaf {
+  transform-style:preserve-3d;
+  transition:transform .46s cubic-bezier(.2,.8,.24,1);
+  box-shadow:0 .2em 0 #8e3b30,0 .45em .95em #25031482;
+  background:#e9a160;
+}
+.fold-back,.fold-front {
+  overflow:hidden; background:#8d142c;
+  -webkit-backface-visibility:hidden; backface-visibility:hidden;
+}
+.fold-back { transform:translateZ(1px) }
+.fold-front { transform:rotateY(180deg) translateZ(1px); background:#f7d097 }
+.fold-leaf img { width:100%; height:100%; display:block; object-fit:cover }
+.fold-back::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(111deg,transparent 32%,#fff1c883 42%,#fff6dfcc 44%,transparent 53%);
+  transform:translateX(-90%);
+}
+.fold-tile[aria-pressed=true] .fold-leaf { transform:rotateY(180deg) }
+.fold-tile[aria-disabled=true] { cursor:default }
+.fold-mark {
+  display:grid; place-items:center; position:absolute; right:3%; bottom:3%;
+  width:21%; aspect-ratio:1; border-radius:50%; background:#750c2c; border:1px solid #ffdfa3;
+  color:#fff1b2; opacity:0; transform:scale(.3);
+}
+.fold-mark svg { width:78%; height:78%; stroke-linecap:round; stroke-linejoin:round }
+.fold-tile[aria-disabled] .fold-mark { transform:scale(1); opacity:1; transition:opacity .18s .18s ease, transform .38s .19s cubic-bezier(.18,.84,.21,1.52) }
+.fold-tile[aria-disabled]::before,.fold-bloom::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  inset:-5%; border-radius:13%; background:#ffbe87; opacity:.3;
+  box-shadow:0 0 2em #ffc488;
+}
+.fold-bloom::after {
+  inset:-22%; background:radial-gradient(ellipse,#ffeec7b3,#ff729b4f 50%,transparent 70%);
+  box-shadow:none; opacity:1;
+}
+@media (max-aspect-ratio: 4/5) {
+  .fold-deck { grid-template-columns:repeat(2,1fr); width:min(80vw,42vh); gap:clamp(10px,1.6vh,22px); top:50% }
+}
+@media (max-height:500px) {
+  .fold-deck { grid-template-columns:repeat(3,1fr); width:min(74vw,76vh); top:49% }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .fold-tile[aria-pressed=false]:hover .fold-leaf { transform:translateY(-4%) rotateX(8deg) }
+  .fold-tile[aria-pressed=false]:hover .fold-back::after { transition:transform .55s; transform:translateX(90%) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .fold-tile { animation:fold-fall .53s cubic-bezier(.24,.84,.33,1.03) backwards }
+  .fold-tile:nth-child(2n) { animation-delay:.08s }
+  .fold-tile:nth-child(3n) { animation-delay:.16s }
+  .fold-tile[aria-disabled]::before { animation:fold-kindling .72s .2s ease-out backwards }
+  .fold-bloom::after { animation:fold-kindling 1.3s ease-out backwards }
+  .fold-bloom .fold-tile { animation:fold-drift 1.45s ease-out both }
+  .fold-bloom .fold-tile:nth-child(2n) { animation-delay:.18s }
+  .fold-bloom .fold-tile:nth-child(3n) { animation-delay:.32s }
+}
+@keyframes fold-fall { from {opacity:0;transform:translateY(-12%) scale(.91)} }
+@keyframes fold-kindling { from {opacity:0; transform:scale(.86)} 46% {opacity:.8} }
+@keyframes fold-drift { 38%{transform:translateY(-6%) scale(1.02)} to{transform:translateY(-24%) scale(.92);opacity:0} }
+@media(prefers-reduced-motion:reduce) {
+  .fold-leaf,.fold-mark,.wind-course { transition:none!important }
+}

@@ -479,7 +479,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
 
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=48').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=49').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -512,6 +512,13 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
    worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview,{w,h,shortcut})
   }).catch(unavailable)
  }
+ // Keep the frame already on the canvas behind the inventory. Resize and
+ // context recovery can still repaint it. Resume with no elapsed game time.
+ function requestPaint(){
+  if(dead||phase!=='grove'||document.hidden)return;
+  last=0;
+  if(!raf)raf=requestAnimationFrame(loop)
+ }
  function updateWorld(dt){
   keyScore?.tick();
   if(phase==='loading'&&worldJobs&&!worldReady&&(!transmission||age>1.8)){
@@ -521,7 +528,9 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||directMap||age>=finaleAPI.LOADING)){
    clearTransmission();
    setStage('grove');document.documentElement.classList.remove('grove-landing');root.focus({preventScroll:true});
-   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:crownedPreview||pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
+   grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,requestPaint,
+    announce(text){status.textContent=text},
+    shortcut:crownedPreview||pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
    last=0;return
   }
   if(phase==='grove')grove.step(dt,w,h)
@@ -1079,7 +1088,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  if(phase==='loading'||phase==='grove'){
   try { updateWorld(dt);draw() } catch(err){console.error('Violet forest',err);unavailable()}
  }else draw();
- if(phase!=='hold'&&!dead&&!raf)raf=requestAnimationFrame(loop)}
+ if(phase!=='hold'&&!dead&&!raf&&!grove?.paused)raf=requestAnimationFrame(loop)}
  function restart(){if(shortcut==='keyfilm')shortcut=null;unloadWorld();loadStills();finalSound?.reset();finale?.reset();finalStarted=false;hitPlayed=false;progressStatus.hidden=true;fxSound?.reset();tension?.stop();reference?.stop();stopTrack();playhead=0;cancelAnimationFrame(raf);raf=0;last=0;clock=0;hover=-1;relay=null;handCue=false;go.hidden=true;picks.forEach(b=>b.hidden=false);setStage('intro');sizeBuffers();dropPlate();slot=0;photoFrame=-1;nextCut=1.06;audio.cue('entry');tension?.begin();if(reduced)showReady();draw();if(!reduced&&!document.hidden)raf=requestAnimationFrame(loop)}
  function visibility(){cancelAnimationFrame(raf);raf=0;last=0;audio.visibility();keyScore?.sync();fxSound?.visibility();tension?.visibility();finalSound?.visibility();if(document.hidden){photoFrame=-1;nextCut=max(clock+.6,nextCut);reference?.pause();stopTrack(false)}else{reference?.resume();if(inFilm())playTrack()}if(!document.hidden&&!dead&&phase!=='hold'&&(!reduced||['art','loading','contact','dust','grove'].includes(phase)))raf=requestAnimationFrame(loop)}
  function destroy(){if(dead)return;dead=true;unloadWorld();stills=null;relay=null;clearBackdrop();abort.abort();cancelAnimationFrame(raf);audio.destroy();fxSound?.destroy();finalSound?.destroy();finale?.reset();tension?.destroy();reference?.destroy();stopTrack();track.removeAttribute('src');track.load();screen.remove();root.classList.remove('violet-active')}

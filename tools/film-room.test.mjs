@@ -1,0 +1,183 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile, readdir} from 'node:fs/promises';
+import {runInNewContext} from 'node:vm';
+import room from '../dist/film-room.js';
+import {renderShort} from './build-screenings.mjs';
+import {languages} from './sync-works-adapters.mjs';
+
+const source = new URL('../media/shorts/', import.meta.url);
+const assets = new URL('../dist/assets/films/', import.meta.url);
+const manifest = JSON.parse(await readFile(new URL('manifest.json', source)));
+const {works} = JSON.parse(await readFile(new URL('../portfolio-works.json', import.meta.url)));
+const byID = new Map(works.map(item => [item.id, item]));
+const files = await readdir(source);
+
+// CI runs these checks before the build. Read the committed parts in memory,
+// never a developer's assembled copy in dist. For these short, fast-start MP4s
+// the first child of moov is the ISO movie header (mvhd).
+function durationInMs(bytes) {
+  assert.equal(bytes.toString('ascii', 4, 8), 'ftyp');
+  let duration;
+  for (let offset = 0; offset < bytes.length;) {
+    const size = bytes.readUInt32BE(offset);
+    const type = bytes.toString('ascii', offset + 4, offset + 8);
+    assert(size >= 8 && offset + size <= bytes.length, 'Incomplete box ' + type);
+    if (type === 'moov') {
+      assert.equal(bytes.toString('ascii', offset + 12, offset + 16), 'mvhd');
+      const version = bytes[offset + 16];
+      assert([0, 1].includes(version));
+      const pos = offset + (version ? 36 : 28);
+      const scale = bytes.readUInt32BE(pos);
+      const ticks = version ? Number(bytes.readBigUInt64BE(pos + 4)) : bytes.readUInt32BE(pos + 4);
+      assert(scale && ticks);
+      duration = Math.round(ticks * 1000 / scale);
+    }
+    if (type === 'mdat') {
+      assert(duration > 0, 'Metadata must precede media for progressive playback');
+      return duration;
+    }
+    offset += size;
+  }
+  assert.fail('Missing media data');
+}
+
+function milliseconds(time) {
+  assert.match(time, /^(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}$/);
+  const [ms, seconds, minutes, hours = 0] = time.split(/[:.]/).reverse().map(Number);
+  return ((hours * 60 + minutes) * 60 + seconds) * 1000 + ms;
+}
+
+async function captions(id, lang, duration) {
+  const vtt = await readFile(new URL(id + '.' + lang + '.vtt', assets), 'utf8');
+  const [header, ...blocks] = vtt.trim().replace(/\r\n/g, '\n').split(/\n{2,}/);
+  assert.equal(header, 'WEBVTT');
+  assert(blocks.length > 0);
+  let previous = 0;
+  let text = '';
+  const cues = blocks.map(block => {
+    const lines = block.split('\n');
+    if (!lines[0].includes('-->')) lines.shift(); // Optional cue identifier
+    const timing = lines.shift();
+    const match = /^(\S+) --> (\S+)(?: .*)?$/.exec(timing);
+    assert(match && lines.join('').trim() && !lines.join('').includes('-->'), lang + ': ' + block);
+    text += lines.join(' ');
+    const start = milliseconds(match[1]), end = milliseconds(match[2]);
+    assert(previous <= start && start < end && end <= duration, lang + ': ' + timing);
+    previous = end;
+    return [start, end];
+  });
+  assert.match(text, lang === 'fa' ? /\p{Script=Arabic}/u : /\p{Script=Latin}/u);
+  return cues;
+}
+
+for (const [id, {size, parts, sha256}] of Object.entries(manifest)) {
+  test(id + ' assembles in sequence and has synchronized, in-bounds captions', async () => {
+    const names = Array.from({length: parts}, (_, i) => id + '-' + String(i + 1).padStart(2, '0') + '.bin');
+    assert.deepEqual(files.filter(name => name.replace(/-\d+\.bin$/, '') === id).sort(), [...names].sort());
+    const movie = Buffer.concat(await Promise.all(names.map(name => readFile(new URL(name, source)))));
+    assert.equal(movie.length, size);
+    assert.equal(createHash('sha256').update(movie).digest('hex'), sha256);
+    const duration = durationInMs(movie);
+    if (id === 'software') assert.equal(duration, 30_000);
+    const en = await captions(id, 'en', duration);
+    assert.deepEqual(await captions(id, 'fa', duration), en);
+    const film = room.films.find(f => f.id === id);
+    if (film) {
+      const [m, s] = film.time.split(':').map(Number);
+      assert.equal(m * 60 + s, Math.round(duration / 1000));
+      assert(en.some(([start]) => Math.abs(start - film.credits * 1000) <= 100), 'Check the credits cue');
+      assert(en.at(-1)[1] >= duration - 1000, 'Missing the closing credit or dedication');
+    }
+  });
+}
+
+const cuts = {
+  'redline': [54.65, 'Animation & rigging', 4],
+  'alpine-bloom': [23.30, 'Direction & animation', 4],
+  'ending-one': [30.05, 'Direction & animation', 4],
+  'minab': [73.25, 'Co-creator', 2]
+};
+for (const [id, [credits, role, teamSize]] of Object.entries(cuts)) {
+  test(id + ' preserves its individual credit, collaborators and localized player', () => {
+    const film = room.films.find(f => f.id === id);
+    const item = byID.get(id);
+    assert(film && item && manifest[id]);
+    assert.equal(film.title, item.title.en);
+    assert.equal(film.credits, credits);
+    assert.equal(room.labels('en')[film.role + 1], role);
+    assert.equal(new Set(item.collaborators).size, teamSize);
+    for (const lang of languages) {
+      const html = renderShort(item, lang, byID);
+      assert(html.includes('href="/item/' + id + '/' + lang + '/"'));
+      assert(html.includes('<h1 dir="auto">' + item.title[lang] + '</h1>'));
+      assert(html.includes(item.role[lang]));
+      assert(html.includes('data-film-seek="' + credits + '"'));
+      for (const name of item.collaborators) assert(html.includes('<bdi>' + name + '</bdi>'));
+      const [player] = html.match(/<video\b[\s\S]*?<\/video>/g);
+      assert.match(player, /\bcontrols\b/);
+      assert.match(player, /\bpreload="none"/);
+      assert.doesNotMatch(player, /\bautoplay\b/);
+      assert(player.includes('src="/assets/films/' + id + '.mp4"'));
+      assert(player.includes('poster="/assets/films/' + id + '-wide.webp"'));
+      const tracks = player.match(/<track\b[^>]*>/g);
+      for (const l of ['en', 'fa']) {
+        const track = tracks.find(tag => tag.includes('srclang="' + l + '"'));
+        assert(track?.includes('kind="captions"') && track.includes('src="/assets/films/' + id + '.' + l + '.vtt"'));
+      }
+      if (id === 'minab') {
+        const notice = html.indexOf(room.labels(lang)[7]);
+        assert(notice >= 0 && notice < html.indexOf(player));
+      }
+    }
+  });
+}
+
+test('the studio and portfolio load thumbnails only and respect withdrawn films', () => {
+  for (const lang of ['fa', 'en', 'ja', 'ru', 'es', 'ko', 'zh']) {
+    for (const portfolio of [true, false]) {
+      assert.equal(room.shelf(lang, portfolio, []), '');
+      const html = room.shelf(lang, portfolio, ['redline']);
+      assert.doesNotMatch(html, /<video\b|\.mp4\b|\.vtt\b|alpine-bloom|ending-one|minab/);
+      assert(html.includes('href="/item/redline/' + (languages.includes(lang) ? lang : 'en') + '/"'));
+      assert.match(html, /<img [^>]+redline-thumb\.webp"[^>]+loading="lazy"/);
+    }
+  }
+});
+
+test('Minab waits for explicit playback and releases the video on close', async () => {
+  const script = await readFile(new URL('../dist/film-room.js', import.meta.url), 'utf8');
+  const window = new EventTarget(), document = new EventTarget(), dialog = new EventTarget();
+  const start = {focus() {}}, close = {}, trigger = {dataset: {film: 'minab'}};
+  const video = {
+    paused: true, plays: 0, released: false, focus() {},
+    async play() { this.paused = false; this.plays++; },
+    pause() { this.paused = true; },
+    removeAttribute(key) { if (key === 'src') this.released = true; },
+    load() {}
+  };
+  window.HTMLDialogElement = {prototype: {showModal() {}}};
+  document.documentElement = {lang: 'en', classList: {add() {}, remove() {}}};
+  document.body = {append() {}};
+  document.createElement = () => dialog;
+  document.querySelectorAll = () => [video];
+  Object.assign(dialog, {
+    remove() {}, setAttribute() {}, showModal() { this.open = true; },
+    close() { this.open = false; this.dispatchEvent(new Event('close')); },
+    querySelector(selector) {
+      if (selector === 'video') return video;
+      if (selector === '.film-close') return close;
+      if (selector === '.film-continue' && this.innerHTML.includes('class="film-continue"')) return start;
+    }
+  });
+  runInNewContext(script, {window, document, Event});
+  document.closest = selector => selector === 'a[data-film]' ? trigger : null;
+  document.dispatchEvent(Object.assign(new Event('click', {cancelable: true}), {button: 0}));
+  assert(dialog.open && dialog.innerHTML.includes(room.labels('en')[7]));
+  assert.equal(video.plays, 0);
+  start.onclick();
+  assert.equal(video.plays, 1);
+  close.onclick();
+  assert(!dialog.open && video.paused && video.released);
+});

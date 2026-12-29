@@ -82,6 +82,175 @@
       },
       "published": "2026-11-30",
       "related": []
+    },
+    {
+      "id": "redline",
+      "type": "animation",
+      "display": true,
+      "status": "published",
+      "title": {
+        "en": "REDLINE",
+        "fa": "ردلاین",
+        "ja": "REDLINE",
+        "ru": "REDLINE"
+      },
+      "summary": {
+        "en": "Two cars race through a tunnel. The cut from a still wheel to a low tracking shot changes how fast they feel.",
+        "fa": "دو خودرو در تونل مسابقه می‌دهند. برش از نمای ثابت چرخ به حرکت دوربین نزدیک زمین، حس سرعت را تغییر می‌دهد.",
+        "ja": "トンネルを駆け抜ける2台の車。静止した車輪のカットから路面すれすれの移動撮影へ切り替わると、速度の印象が変わります。",
+        "ru": "Две машины мчатся по тоннелю. Крупный план колеса сменяет движение камеры у самой дороги, и скорость ощущается иначе."
+      },
+      "alt": {
+        "en": "An orange race car under the lights of a tunnel",
+        "fa": "خودروی مسابقهٔ نارنجی زیر چراغ‌های تونل",
+        "ja": "トンネルの照明を浴びるオレンジ色のレーシングカー",
+        "ru": "Оранжевая гоночная машина под огнями тоннеля"
+      },
+      "role": {
+        "en": "I animated the action, rigged the characters and blocked the camera moves. Ashkan refined the camera motion and directed the lighting.",
+        "fa": "انیمیشن، ریگ شخصیت‌ها و حرکت اولیهٔ دوربین را ساختم. اشکان حرکت دوربین را پرداخت و نورپردازی سینمایی را انجام داد.",
+        "ja": "アニメーション、キャラクターのリグ、カメラの基本動作を担当しました。カメラの調整と照明はアシュカンが手がけました。",
+        "ru": "Я отвечал за анимацию, риг персонажей и базовые движения камеры. Ашкан доработал движение камеры и настроил освещение."
+      },
+      "collaborators": [
+        "Armiya Alizadeh",
+        "Ashkan Mohammad Ali Pour",
+        "Ali Dehgan Nejad",
+        "Amirhossein Sadegh"
+      ],
+      "preview": "dist/assets/films/redline-thumb.webp",
+      "page": "dist/portfolio/index.html",
+      "published": "2026-12-29",
+      "related": [
+        "ending-one",
+        "alpine-bloom"
+      ]
+    },
+    {
+      "id": "alpine-bloom",
+      "type": "animation",
+      "display": true,
+      "status": "published",
+      "title": {
+        "en": "Alpine Bloom",
+        "fa": "شکوفه‌های آلپ",
+        "ja": "Alpine Bloom",
+        "ru": "Alpine Bloom"
+      },
+      "summary": {
+        "en": "A camera rises from wildflowers to the mountains above a village inspired by Grindelwald, Switzerland.",
+        "fa": "دوربین از میان گل‌های وحشی بالا می‌رود تا کوه‌های پشت روستایی با الهام از گریندلوالد سوئیس پیدا شوند.",
+        "ja": "野の花からカメラが上昇し、スイスのグリンデルワルトを参考にした村と山々が現れます。",
+        "ru": "Камера поднимается от полевых цветов к горам над деревней, прообразом которой стал швейцарский Гриндельвальд."
+      },
+      "alt": {
+        "en": "Chalets and a flower meadow below the Alps",
+        "fa": "کلبه‌ها و دشت گل در دامنهٔ آلپ",
+        "ja": "アルプスの麓の山小屋と花畑",
+        "ru": "Шале и цветущий луг у подножия Альп"
+      },
+      "role": {
+        "en": "I directed and animated the short. Armiya worked on lighting and textures, and Ashkan handled editing and design. Ali assisted with the environment and Amirhossein with animation.",
+        "fa": "کارگردانی و انیمیشن را انجام دادم. ارمیا روی نور و بافت‌ها کار کرد و اشکان تدوین و طراحی را انجام داد. علی در ساخت محیط و امیرحسین در انیمیشن کمک کردند.",
+        "ja": "監督とアニメーションを担当しました。照明と質感はアルミヤ、編集とデザインはアシュカン。アリが背景、アミルホセインがアニメーションを補佐しました。",
+        "ru": "Я режиссировал и анимировал фильм. Армия отвечал за свет и текстуры, Ашкан за монтаж и дизайн. Али помогал с окружением, Амирхосейн с анимацией."
+      },
+      "collaborators": [
+        "Armiya Alizadeh",
+        "Ashkan Mohammad Ali Pour",
+        "Ali Dehgan Nejad",
+        "Amirhossein Sadegh"
+      ],
+      "preview": "dist/assets/films/alpine-bloom-thumb.webp",
+      "page": "dist/portfolio/index.html",
+      "published": "2026-12-29",
+      "related": [
+        "ending-one",
+        "redline"
+      ]
+    },
+    {
+      "id": "ending-one",
+      "type": "animation",
+      "display": true,
+      "status": "published",
+      "title": {
+        "en": "THE APEX · Ending One",
+        "fa": "THE APEX · پایان اول",
+        "ja": "THE APEX · Ending One",
+        "ru": "THE APEX · Ending One"
+      },
+      "summary": {
+        "en": "Farland_game faces his future self. Blue and amber spotlights keep the two versions apart on a single dark stage.",
+        "fa": "فارلند گیم با خودش در آینده روبه‌رو می‌شود. دو ستون نور آبی و کهربایی، آن‌ها را روی صحنهٔ تاریک از هم جدا می‌کنند.",
+        "ja": "未来の自分と向き合うFarland_game。暗い舞台で青と琥珀色のスポットライトが二人を照らし分けます。",
+        "ru": "Farland_game встречается с собой из будущего. На тёмной сцене двух героев разделяют синий и янтарный лучи света."
+      },
+      "alt": {
+        "en": "Two Farland_game figures face each other under blue and amber light",
+        "fa": "دو شخصیت فارلند گیم در نور آبی و کهربایی روبه‌روی هم ایستاده‌اند",
+        "ja": "青と琥珀色の光の下で向かい合う二人のFarland_game",
+        "ru": "Две версии Farland_game в синем и янтарном свете"
+      },
+      "role": {
+        "en": "I directed and animated the scene. Armiya created the lighting and textures. Ashkan edited and designed the film, with additional work by Ali and Amirhossein.",
+        "fa": "این صحنه را کارگردانی و متحرک‌سازی کردم. ارمیا نور و بافت‌ها را ساخت. اشکان تدوین و طراحی کرد و علی و امیرحسین هم در ساخت فیلم همکاری داشتند.",
+        "ja": "監督とアニメーションを担当しました。照明と質感はアルミヤ、編集とデザインはアシュカン。アリとアミルホセインも制作に参加しました。",
+        "ru": "Я поставил и анимировал сцену. Армия работал над светом и текстурами, Ашкан над монтажом и дизайном. Али и Амирхосейн также участвовали в создании фильма."
+      },
+      "collaborators": [
+        "Armiya Alizadeh",
+        "Ashkan Mohammad Ali Pour",
+        "Ali Dehgan Nejad",
+        "Amirhossein Sadegh"
+      ],
+      "preview": "dist/assets/films/ending-one-thumb.webp",
+      "page": "dist/portfolio/index.html",
+      "published": "2026-12-29",
+      "related": [
+        "apex",
+        "redline"
+      ]
+    },
+    {
+      "id": "minab",
+      "type": "animation",
+      "display": true,
+      "status": "published",
+      "title": {
+        "en": "Minab",
+        "fa": "میناب",
+        "ja": "Minab",
+        "ru": "Minab"
+      },
+      "summary": {
+        "en": "A memorial to the children of Minab, told through a schoolyard, a teddy bear and a child’s drawing.",
+        "fa": "یادبودی برای کودکان میناب، از دریچهٔ حیاط یک مدرسه، یک خرس عروسکی و نقاشی یک کودک.",
+        "ja": "校庭、テディベア、子どもの絵を通して、ミナブの子どもたちを追悼する作品です。",
+        "ru": "Фильм памяти детей Минаба. Историю рассказывают школьный двор, плюшевый медведь и детский рисунок."
+      },
+      "alt": {
+        "en": "A pencil and a child’s drawing on torn paper",
+        "fa": "مداد و نقاشی کودک روی کاغذ پاره",
+        "ja": "破れた紙に残る子どもの絵と鉛筆",
+        "ru": "Карандаш и детский рисунок на разорванной бумаге"
+      },
+      "role": {
+        "en": "I made this short with Ashkan Mohammad Alipur and Armiya Alizadeh. The film closes with our shared credit and a dedication.",
+        "fa": "این فیلم کوتاه را با اشکان محمد علی‌پور و ارمیا علیزاده ساختم. نام هر سه نفرمان در بخش پایانی یادبود آمده است.",
+        "ja": "アシュカン・モハマド・アリプール、アルミヤ・アリザデと共同制作しました。終盤に3人の名前と献辞が登場します。",
+        "ru": "Мы создали этот фильм вместе с Ашканом Мохаммадом Алипуром и Армией Ализаде. В финале указаны имена всех троих и показано посвящение."
+      },
+      "collaborators": [
+        "Ashkan Mohammad Alipur",
+        "Armiya Alizadeh"
+      ],
+      "preview": "dist/assets/films/minab-thumb.webp",
+      "page": "dist/portfolio/index.html",
+      "published": "2026-12-29",
+      "related": [
+        "alpine-bloom"
+      ]
     }
   ]
 }

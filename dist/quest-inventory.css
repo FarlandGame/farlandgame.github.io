@@ -73,6 +73,9 @@
  font-size:clamp(24px,min(7.7vw,5.2vh),35px);line-height:1.55;font-weight:600;
  text-shadow:0 0 26px #e8a7ff54,0 2px 3px #070210
 }
+#farland-opening-v4 #kq-total.kq-both {
+ font-size:clamp(17px,min(5.5vw,4.6vh),29px);text-wrap:balance
+}
 .kq-tray {display:flex;align-items:flex-start;justify-content:center;gap:clamp(5px,1vw,22px);margin-top:clamp(3px,1.4vh,14px)}
 .kq-piece {min-width:0;display:flex;flex-flow:column;align-items:center;position:relative;flex:1}
 #farland-opening-v4 .kq-piece :is(svg,canvas) {

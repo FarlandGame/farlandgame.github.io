@@ -3,8 +3,8 @@
 (() => {
   'use strict';
   const base = new URL('assets/cyan/',document.currentScript.src);
-  // Start the two textures during the opening. Keep references while the
-  // language gate is up, so a first visit doesn't have to race the flood.
+  // This script belongs to the lazy blue pack. Hold onto its two textures
+  // so leaving and returning to blue doesn't race the initial flood.
   const artwork=new Map();
   function preload(){
     for(const file of ['deep.webp','capsule.webp']){
@@ -53,20 +53,31 @@
         <img alt="" draggable="false">`+labels[2]+svg('<path d="M4 3.8Q4 1 6.6 2.6L20 10.3Q22.9 12 20 13.7L6.6 21.4Q4 23 4 20.2Z" stroke-width="2.1"/>')+`
       </button>
       <div class="cyan-message" role="status" hidden></div>
+      <div class="cyan-aim" tabindex="0" role="application" aria-keyshortcuts="ArrowUp ArrowDown Space" hidden></div>
+      <output class="cyan-announce cyan-count" aria-live="polite" aria-atomic="true"></output>
       <button type="button" class="cyan-run" data-cyan-run hidden>`+svg('<path d="M5 3V21L20 12Z" fill="currentColor"/>')+labels[1]+`</button>
 `;
     const get=sel=>screen.querySelector(sel);
     const start=get('.cyan-start'), mute=get('[data-cyan-mute]'), replay=get('[data-cyan-replay]');
 
-    const waterLayer=get('.cyan-flood'), layer=get('.cyan-fx'), bg=get('.cyan-abyss');
+    const layer=get('.cyan-fx'), bg=get('.cyan-abyss');
+    let waterLayer=get('.cyan-flood'),water;
     const c=layer.getContext('2d');
+    const reef=document.createElement('canvas'),sea=reef.getContext('2d');
     const abort=new AbortController(), options={signal:abort.signal};
-    if(!c||!window.createCyanWater||!window.createCyanEffects||!window.createCyanOcean||!window.createCyanSchool||!window.createCyanFailure||!window.createCyanVictory||!window.createCyanGame||!window.createCyanShatter) return null;
-    const water=reduced ? null : window.createCyanWater(waterLayer);
+    if(!c||!sea||!window.createCyanWater||!window.createCyanEffects||!window.createCyanOcean||!window.createCyanSchool||!window.createCyanFailure||!window.createCyanVictory||!window.createCyanGame||!window.createCyanShatter) return null;
     const fx=window.createCyanEffects(c,colors);
+    const farFX=window.createCyanEffects(sea,colors);
+    // The glass is not visible during the first two seconds of the flood.
+    // Use spare time then; the synchronous getter covers a busy browser.
+    if(!reduced&&window.requestIdleCallback){
+      const task=requestIdleCallback(fx.caustic);
+      abort.signal.addEventListener('abort',()=>cancelIdleCallback(task),{once:true});
+    }
     const capsule=get('.cyan-start img');
     const shatter=window.createCyanShatter(c,fx,colors);
-    const oceanScene=window.createCyanOcean(c);
+    const oceanScene=window.createCyanOcean(sea,bg,farFX);
+    let seaTime=-1;
     // Reveal the original white selector through the falling glass.
     function reveal(){
       const {cols,rows,step,s,cx,cy}=setup;
@@ -97,7 +108,13 @@
       pick.addEventListener('pointerleave',()=>{hovered=-1;},options);
       pick.addEventListener('focus',()=>{
         focused=i;
-        if(dive===null&&intro>=arrival&&hovered!==i&&pick.matches(':focus-visible'))audio?.cue('hover',i);
+        if(dive===null&&intro>=arrival&&hovered!==i&&pick.matches(':focus-visible')){
+          audio?.cue('hover',i);
+          if(!reduced){
+            const box=pick.getBoundingClientRect();
+            oceanScene.touch(box.x+box.width*.5,box.y+box.height*.5,clock,true);
+          }
+        }
       },options);
       pick.addEventListener('blur',()=>{focused=-1;},options);
       pick.addEventListener('click',()=>{
@@ -111,6 +128,7 @@
     start.classList.add('cyan-fallback');
     capsule.addEventListener('load',()=>start.classList.remove('cyan-fallback'),options);
     capsule.addEventListener('error',()=>{capsule.hidden=true;},options);
+    bg.addEventListener('load',()=>{seaTime=-1;if(reduced&&dive===null)draw();},options);
     bg.addEventListener('error',()=>{bg.hidden=true;},options);
     bg.src=artwork.get('deep.webp')?.src||new URL('deep.webp',base);
     capsule.src=artwork.get('capsule.webp')?.src||new URL('capsule.webp',base);
@@ -143,8 +161,16 @@
       layer.width=Math.ceil(width*ratio);
       layer.height=Math.ceil(height*ratio);
       c.setTransform(layer.width/width,0,0,layer.height/height,0,0);
+      // Keep foreground pixel art and text sharp. Limit only the soft
+      // background plane, which can run on a slower clock during play.
+      const reefScale=min(ratio,1.5,Math.sqrt(1000000/(width*height)));
+      reef.width=Math.ceil(width*reefScale);
+      reef.height=Math.ceil(height*reefScale);
+      sea.setTransform(reef.width/width,0,0,reef.height/height,0,0);
+      seaTime=-1;
       water?.resize(width,height,ratio);
       fx.resize(width,height);
+      farFX.resize(width,height);
       game.resize(width,height);
       oceanScene.resize(width,height);
       shatter.resize(width,height);
@@ -167,16 +193,16 @@
       const weight=(i===1?1.12:1)*(1+.036*sin(t*1.65+i));
       const distance=cols===8 ? min(s*1.83,width*.109):step;
       const x=lerp(initial[i].pos[0],(col-(cols-1)/2)*lerp(step,distance,wet),blend);
-      const lift=s*((i===1?.36:0)+.125*sin(2.4*t+i*.85)+.04*cos(t*4.4+i*3));
+      const lift=s*((i===1?.36:0)+.105*sin(1.61*t+i*.85)+.03*cos(t*2.7+i*3));
       const y=lerp(initial[i].pos[1]+initial[i].lift,
         ((rows-1)/2-row)*s*lerp(2.25,1.98,wet)+height*(.01+.065*wet)+lift*wet,blend);
       const swell=ramp(age,-.23,0);
       const fit=rows===2&&height<560 ? .86 : 1;
       const scale=lerp(initial[i].scale,lerp(1,weight*fit,wet),blend)*(1+.105*swell);
       const rot=initial[i].scale-1;
-      const angle=[.3+.17*rot*(1-blend)+wet*(.02+.14*cos(t*1.6+i)),
-        -.39-.13*rot*(1-blend)+wet*.14*sin(t*2.15+i)+.27*swell,
-        wet*(.11*sin(t*1.7+i*2.3)+(i===1?-.115:0))+.16*swell];
+      const angle=[.3+.17*rot*(1-blend)+wet*(.02+.125*cos(t*1.04+i)),
+        -.39-.13*rot*(1-blend)+wet*.13*sin(t*1.21+i)+.27*swell,
+        wet*(.09*sin(t*1.13+i*2.3)+(i===1?-.115:0))+.16*swell];
       return {pos:[x,y,0],a:angle,s:s*scale,local:1,priority:i===1?1:0,
         color:wet>.28?submerged[i]:colors[i]};
     }
@@ -214,11 +240,21 @@
       }
       const pulse=dt=>dt<0?0:Math.exp(-dt*8.6)*(1-Math.exp(-dt*170));
       const first=pulse(t-.045),second=pulse(t-.295);
-      const size=min(16,short*.018),x=size*(first-second)*cos(98*t);
-      const y=size*(first+second)*sin(143*t)*.72;
-      const spin=.48*(first-second)*sin(t*82);
+      const size=min(8,short*.009),x=size*(first-second)*cos(56*t);
+      const y=size*(first+second)*sin(61*t)*.72;
+      const spin=.27*(first-second)*sin(t*48);
       screen.style.transform='translate3d('+x+'px,'+y+'px,0) rotate('+spin+'deg) scale('+
-        (1+.059*(first+second))+')';
+        (1+.033*(first+second))+')';
+    }
+    function reefBehind(t,opacity,elapsed){
+      const rate=elapsed<0?30:20;
+      if(seaTime<0||opacity<1||t-seaTime>=1/rate-.001){
+        seaTime=t;
+        sea.clearRect(0,0,width,height);
+        oceanScene.draw(t,opacity,ramp(elapsed,floodOfBubbles,ocean+.65));
+        farFX.sea(t,opacity,1-.80*ramp(elapsed,2.7,4.45));
+      }
+      c.drawImage(reef,0,0,width,height);
     }
     function draw(){
       if(dead)return;
@@ -230,15 +266,20 @@
         if(flood.hidden)flood.hidden=false;
         flood.style.opacity=1-opacity;
         water.draw(intro);
-      }else if(!flood.hidden)flood.hidden=true;
+      }else if(water){
+        // The jets are finished. A transferred canvas cannot be reused on
+        // replay, so leave a tiny unbound surface and release the worker.
+        water.destroy();water=null;
+        waterLayer=flood.cloneNode();
+        waterLayer.width=waterLayer.height=1;
+        waterLayer.hidden=true;
+        flood.replaceWith(waterLayer);
+      }else waterLayer.hidden=true;
       // Between landing and submersion the cubes have no movement.
       if(t>=.92&&t<1.96&&steady)return;
       steady=t>=.92&&t<1.96;
       c.clearRect(0,0,width,height);
-      if(opacity>0){
-        oceanScene.draw(t,opacity,ramp(elapsed,floodOfBubbles,ocean+.65));
-        fx.sea(t,opacity,1-.80*ramp(elapsed,2.7,4.45));
-      }
+      if(opacity>0)reefBehind(t,opacity,elapsed);
       if(elapsed<hit(7)+2.25)cubes(t,elapsed);
       const r=min(short*.109,ctaWidth*.265);
       if(dive===null){
@@ -269,6 +310,10 @@
     function loop(now){
       raf=0;
       if(dead||document.hidden)return;
+      const waiting=screen.dataset.stage==='ready'||screen.dataset.stage==='ready-to-run';
+      if(last&&waiting&&now-last<32){
+        raf=requestAnimationFrame(loop);return;
+      }
       const dt=last?max(0,(now-last)/1000):0;
       last=now;
       if(!reduced)clock+=dt;
@@ -280,6 +325,7 @@
         if(!reduced)cues(nextCues,dive);
       }
       draw();
+      if(reduced&&screen.dataset.stage==='ready-to-run'){last=0;return;}
       if(!dead&&(!reduced||dive!==null))raf=requestAnimationFrame(loop);
     }
     function restart(){
@@ -287,7 +333,12 @@
       audio?.destroy();
       audio=window.createCyanAudio?.({sound});
       intro=clock=reduced?ready+.55:0;
-      dive=null; last=0; cueIndex=0;
+      dive=null; last=0; cueIndex=0;seaTime=-1;steady=false;
+      oceanScene.reset();
+      if(!reduced&&!water){
+        water=window.createCyanWater(waterLayer);
+        water.resize(width,height,layer.width/width);
+      }
       start.hidden=true;
       game.reset();
       hovered=focused=-1;
@@ -301,6 +352,7 @@
       if(dive!==null||start.hidden||dead)return;
       ctaWidth=start.offsetWidth;
       dive=reduced?ocean:0;cueIndex=0;last=performance.now();
+      seaTime=-1;
       start.hidden=true;
       for(const pick of picks)pick.hidden=true;
       root.focus({preventScroll:true});
@@ -320,7 +372,22 @@
       cancelAnimationFrame(raf);
       audio?.destroy();
       water?.destroy();
+      reef.width=reef.height=1;
       screen.remove();root.classList.remove('cyan-active');
+    }
+    function disturb(e){
+      if(e.isPrimary===false||e.target.closest('.cyan-nav'))return;
+      const stage=screen.dataset.stage;
+      if(stage!=='ready'&&stage!=='defend'&&stage!=='ready-to-run')return;
+      oceanScene.touch(e.clientX,e.clientY,clock,e.type==='pointerdown');
+    }
+    if(!reduced){
+      screen.addEventListener('pointermove',disturb,options);
+      screen.addEventListener('pointerdown',disturb,options);
+    }else{
+      get('.cyan-run').addEventListener('click',()=>{
+        if(!raf)raf=requestAnimationFrame(loop);
+      },options);
     }
     start.addEventListener('click',play,options);
     get('.cyan-back').addEventListener('click',onBack,options);
@@ -337,6 +404,6 @@
     root.focus({preventScroll:true});
     resize();
     restart();
-    return {destroy};
+    return {destroy,handleEscape:onBack};
   };
 })();

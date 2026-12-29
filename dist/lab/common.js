@@ -9,7 +9,7 @@
   const shared = {
     language:['زبان','Language','言語','Язык'],
     back:['بازگشت به استودیو','Back to the studio','スタジオに戻る','Назад в студию'],
-    credit:['به سفارش فارلند گیم، ساخته‌شده با Codex','Built with Codex for Farland_game','Farland_game の依頼で Codex と制作','Создано с Codex по заказу Farland_game'],
+    credit:['به سفارش فارلند گیم (کبیر)، ساخته‌شده با Codex','Built with Codex for Farland_game (Kabir)','Farland_game（Kabir）の依頼で Codex と制作','Создано с Codex по заказу Farland_game (Кабир)'],
     save:['ذخیرهٔ PNG','Export PNG','PNG を保存','Сохранить PNG'],
     failed:['ذخیره انجام نشد. دوباره امتحان کنید.','Export failed. Try again.','保存できませんでした。もう一度お試しください。','Не удалось сохранить. Попробуйте ещё раз.']
   };
@@ -24,7 +24,7 @@
     languages.forEach((code,i) => select.add(new Option(names[i],code,false,code===lang)));
     select.setAttribute('aria-label',t(shared.language));
     select.addEventListener('change',()=>{const u=new URL(location.href);u.searchParams.set('lang',select.value);location.assign(u)});
-    document.title=t(copy.title)+' · Farland_game';
+    document.title=t(copy.title)+' · Farland_game (Kabir)';
   }
   function save(canvas,name) {
     canvas.toBlob(blob=>{

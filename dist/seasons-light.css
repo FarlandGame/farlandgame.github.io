@@ -1,0 +1,235 @@
+/* Farland_game | jade water, then an observatory above the clouds */
+.fl-forest,.fl-sky{
+  position:absolute;inset:0;isolation:isolate;overflow:hidden;
+  pointer-events:none;direction:ltr;--fl-amber:#ffd992;
+}
+#farland-opening-v4 .fl-firefly,#farland-opening-v4 .fl-orbit{
+  position:absolute;margin:0;padding:0;appearance:none;border:0;border-radius:50%;
+  color:inherit;background:transparent;cursor:pointer;opacity:1;
+  pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+#farland-opening-v4 .fl-firefly[hidden]{display:none}
+#farland-opening-v4 .fl-firefly:disabled{pointer-events:none}
+#farland-opening-v4 .fl-orbit:disabled{cursor:default}
+#farland-opening-v4 .fl-firefly:focus-visible,#farland-opening-v4 .fl-orbit:focus-visible{
+  outline:2px solid #fff;outline-offset:3px;box-shadow:0 0 0 4px #062d3aab;
+}
+.fl-forest::before,.fl-sky::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  transition:opacity .95s ease;
+}
+.fl-forest::before{background:radial-gradient(ellipse at 50% 49%,#031c1cc4,#001e1d86 67%,#00161566)}
+.fl-forest.fl-bloom::before{opacity:0}
+.fl-firefly{
+  width:clamp(54px,min(7.5vw,10.8vh),102px);
+  aspect-ratio:1;transform:translate(-50%,-50%);
+}
+.fl-wing,.fl-lantern,.fl-wing::before,.fl-lantern::before,.fl-lantern::after{
+  position:absolute;inset:0;display:block;pointer-events:none;border-radius:50%;
+}
+.fl-wing{
+  transform:scaleX(var(--fl-side)) rotate(var(--fl-tilt));
+  animation:fl-float 4.65s ease-in-out var(--fl-lag) infinite;
+}
+.fl-wing::before{
+  content:"";inset:-56%;background:radial-gradient(circle,#fff6a863 5%,#f3ed396b 18%,#abff5428 45%,transparent 69%);
+  animation:fl-flicker 2.4s ease-in-out var(--fl-lag) infinite;
+}
+.fl-lantern{
+  filter:drop-shadow(0 2px 6px #19391a75);
+  transition:transform .26s cubic-bezier(.15,.75,.32,1);
+}
+.fl-shell{
+  position:absolute;display:block;inset:0;
+  background:center/contain no-repeat url("assets/seasons/firefly.webp");
+  mask:url("assets/seasons/firefly.webp") center/contain no-repeat;
+}
+.fl-lantern::before{
+  content:"";inset:46% 39% 3% 12%;
+  background:radial-gradient(#fffde6 4%,#fff19c68 23%,transparent 64%);
+  box-shadow:0 0 26px 4px #ffe6468f;mix-blend-mode:screen;
+  animation:fl-flicker 2.4s ease-in-out var(--fl-lag) infinite reverse;
+}
+.fl-lantern::after{
+  content:"";inset:-15%;
+  background:radial-gradient(circle at 16% 36%,#fffff8 1%,transparent 2.2%),
+    radial-gradient(circle at 31% 83%,#ffffa8 1%,transparent 2.8%),
+    radial-gradient(circle at 75% 19%,#ffffd8 1.1%,transparent 2%),
+    radial-gradient(circle at 82% 61%,#ffffa8 1.3%,transparent 3%);
+  animation:fl-orbital 8s linear var(--fl-lag) infinite;
+}
+.fl-firefly:is(:hover,:focus-visible):not(:disabled) .fl-wing{animation-play-state:paused}
+.fl-firefly:is(:hover,:focus-visible):not(:disabled) .fl-lantern{transform:scale(1.13)}
+.fl-sent .fl-wing{animation-play-state:paused}
+.fl-sent .fl-lantern{animation:fl-homeward .78s ease-in both}
+.fl-tail{
+  position:absolute;display:block;pointer-events:none;
+  width:var(--fl-size);aspect-ratio:1;border-radius:50%;opacity:0;
+  transform:translate(-50%,-50%);background:#fffeda;box-shadow:0 0 9px 2px #eff62c,0 0 22px 4px #cfea4e88;
+}
+.fl-hollow{
+  position:absolute;display:block;left:50%;top:53.5%;transform:translate(-50%,-50%);
+  width:clamp(70px,12vmin,132px);aspect-ratio:1;--fl-glow:.12;
+}
+.fl-hollow::before,.fl-hollow::after{
+  content:"";position:absolute;opacity:var(--fl-glow);transition:opacity .5s ease,transform .93s ease;
+}
+.fl-hollow::before{
+  inset:-67%;border-radius:50%;
+  background:radial-gradient(#fffcd5 3%,#fff277 9%,#f4fc7f6b 23%,#bef54836 37%,transparent 70%);
+}
+.fl-hollow::after{
+  inset:-37%;border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(ellipse 4% 50% at center,#ffffbf,transparent 90%),
+    radial-gradient(ellipse 50% 4% at center,#fffed6,transparent 90%);
+}
+.fl-spark{
+  position:absolute;top:50%;left:50%;width:7px;aspect-ratio:1;
+  border-radius:50%;background:#fffae7;box-shadow:0 0 9px 3px #ffd761;
+  transform:translate(-50%,-50%) rotate(var(--fl-angle)) translateY(-2.8vmin);
+  animation:fl-sparkle .73s ease-out both;
+}
+.fl-bloom .fl-hollow::before{transform:scale(2.4)}
+.fl-bloom .fl-hollow::after{transform:scale(1.35) rotate(45deg)}
+.fl-pool{
+  position:absolute;left:50%;top:min(81%,calc(50% + max(20vh,11.25vw)));
+  width:min(80vw,700px);height:min(25vh,220px);transform:translateX(-50%);
+}
+.fl-water{
+  display:block;position:absolute;inset:0;opacity:0;transition:opacity .76s;
+  background:radial-gradient(ellipse 50% 90% at 50% 0%,#fdff8ebd,#d7ff2136 35%,transparent 78%);
+  mask-image:repeating-linear-gradient(3deg,#000 0 2px,#0007 6px,#000 12px);
+}
+.fl-bloom .fl-water{opacity:1}
+.fl-ripple{
+  position:absolute;top:9%;left:50%;height:34%;width:54%;
+  border-radius:50%;border:2px solid #fff7c5;
+  box-shadow:0 0 9px #edff78,inset 0 0 8px #f4ff99;
+  animation:fl-ripple 1.02s ease-out both;
+}
+@keyframes fl-float{
+  0%,100%{transform:translate(-4%,4%) scaleX(var(--fl-side)) rotate(var(--fl-tilt))}
+  34%{transform:translate(5%,-7%) scaleX(var(--fl-side)) rotate(calc(var(--fl-tilt) + 10deg))}
+  73%{transform:translate(7%,4%) scaleX(var(--fl-side)) rotate(calc(var(--fl-tilt) - 6deg))}
+}
+@keyframes fl-flicker{0%,100%{opacity:.42;transform:scale(.88)}43%{opacity:1;transform:scale(1.05)}}
+@keyframes fl-orbital{to{transform:rotate(360deg)}}
+@keyframes fl-homeward{
+  0%{transform:rotate(0) scale(1)}
+  46%{transform:rotate(36deg) scale(.71)}
+  100%{transform:rotate(103deg) scale(.09)}
+}
+@keyframes fl-sparkle{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--fl-angle)) translateY(0)}
+  100%{opacity:1}
+}
+@keyframes fl-ripple{
+  from{opacity:1;transform:translate(-50%,-50%) scale(.12)}
+  to{opacity:0;transform:translate(-50%,-50%) scale(1.5)}
+}
+
+/* The photograph's sun sits 38.6% down and spans 15.4% of its height. */
+.fl-sky{
+  --fl-sun:max(15.4vh,8.666vw);--fl-dial:min(49.6vh,96vw);
+  --fl-jewel:clamp(17px,calc(var(--fl-dial)*.056),32px);
+}
+@supports (height:100dvh){
+  .fl-sky{--fl-sun:max(15.4dvh,8.666vw);--fl-dial:min(49.6dvh,96vw)}
+}
+.fl-sky::before{opacity:0;background:#010817c9}
+.fl-sky.fl-eclipse::before{opacity:1}
+.fl-sun,.fl-dial{
+  position:absolute;top:38.6%;left:50%;display:block;aspect-ratio:1;
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.fl-dial{width:var(--fl-dial);transition:opacity .54s ease-in,transform .8s cubic-bezier(.18,.76,.25,1)}
+.fl-dial::before{
+  position:absolute;content:"";inset:4%;border-radius:50%;
+  background:radial-gradient(transparent 25%,#18231947 37%,#121d24c4 57%,transparent 70%);
+}
+.fl-orbit{inset:0;--fl-mat:3.5%}
+.fl-orbit[data-ring="2"]{inset:12.45%;--fl-mat:4.7%}
+.fl-orbit[data-ring="3"]{inset:22.3%;--fl-mat:5.85%}
+.fl-disc{
+  display:block;position:absolute;inset:var(--fl-mat);border-radius:50%;pointer-events:none;
+  box-shadow:0 0 0 1px #ffdf933d,0 4px 21px #10090375,inset 0 0 7px #fbcb6455;
+}
+.fl-wheel{
+  display:block;position:absolute;inset:0;border-radius:50%;
+  transform:rotate(var(--fl-turn));transition:transform .32s cubic-bezier(.18,.72,.24,1.15);
+}
+.fl-wheel::before{
+  content:"";position:absolute;inset:-3%;border-radius:50%;
+  background:url("assets/seasons/dial.webp") center / contain no-repeat;
+  mask-image:radial-gradient(circle,transparent 51%,#000 54% 66%,transparent 69%);
+  transition:filter .25s;
+}
+.fl-orbit:is(:hover,:focus-visible):not(:disabled) .fl-wheel::before{filter:brightness(1.25) saturate(1.13)}
+.fl-orbit:disabled .fl-wheel::before{filter:saturate(.6) brightness(1.1)}
+.fl-gem,.fl-socket{
+  width:var(--fl-jewel);aspect-ratio:1;position:absolute;left:50%;top:4.4%;
+  transform:translate(-50%,-50%) rotate(45deg);border:2px solid #ffe6aa;
+  box-shadow:0 0 0 2px #58391a,0 0 13px #fff2aaad;
+}
+.fl-socket{
+  z-index:1;top:4.4%;background:#173539cf;border:2px solid #fef8ce;
+  box-shadow:0 0 0 2px #58391a,0 0 14px 4px #ffef9da5;
+  transition:opacity .21s;
+}
+.fl-socket::after{
+  content:"";position:absolute;inset:29%;background:#ffecbe;
+  box-shadow:0 0 5px #ffe480;animation:fl-flicker 2.2s ease-in-out infinite;
+}
+.fl-gem{
+  background:conic-gradient(from 45deg,#c8ffff 0 25%,#36eee2 25% 50%,#009b9b 50% 75%,#128584 75% 100%);
+  border-color:#effffb;box-shadow:0 0 0 2px #205150,0 0 13px 5px #06eadc85;
+}
+.fl-orbit:disabled .fl-gem{
+  background:conic-gradient(from 45deg,#fffed3 0 25%,#ffe075 25% 50%,#f5a244 50% 75%,#fff 75% 100%);
+  box-shadow:0 0 0 2px #ffa91c,0 0 23px 4px #fff5a8;
+  transition:background .1s .27s,box-shadow .3s .23s;
+}
+.fl-orbit:disabled .fl-socket{opacity:0}
+.fl-crown{
+  position:absolute;left:50%;top:1%;width:calc(var(--fl-jewel)*1.35);height:calc(var(--fl-jewel)*.73);
+  transform:translate(-50%,-50%);background:#fff5be;clip-path:polygon(0 0,50% 30%,100% 0,50% 100%);
+}
+.fl-sun{width:var(--fl-sun)}
+.fl-limb,.fl-moon,.fl-rays,.fl-bead{
+  display:block;position:absolute;border-radius:50%;inset:0;opacity:0;transition:opacity .64s;
+}
+.fl-rays{
+  inset:-121%;background:repeating-conic-gradient(#ffd4763b 0deg,#fff3bf03 .7deg,#fffbe816 1.6deg,transparent 6deg);
+  mask-image:radial-gradient(circle,#000 20%,transparent 68%);
+}
+.fl-limb{
+  inset:-2%;border:3px solid #fffcdf;background:#ffdd91;
+  box-shadow:0 0 7px 3px #ffe4a3,0 0 33px 6px #ffc243db,0 0 86px 10px #fec75799;
+}
+.fl-moon{
+  background:radial-gradient(ellipse at 15% 29%,#212327 0,#081425 39%,#030414 83%);
+  transform:translate(-17%,-6%);transition:opacity .49s,transform .88s ease-out;
+}
+.fl-bead{
+  inset:-21% auto auto -22%;width:75%;aspect-ratio:1;
+  background:radial-gradient(#fff 1%,#fffac6 8%,#ffd7727a 19%,transparent 51%),
+    radial-gradient(ellipse 4% 66%,#fffbdd,transparent 90%),
+    radial-gradient(ellipse 62% 4%,#fff9b7,transparent 90%);
+  transition:opacity .4s .54s;
+}
+.fl-eclipse .fl-moon{transform:translate(0,0)}
+.fl-eclipse .fl-dial{opacity:0;transform:translate(-50%,-50%) scale(1.28)}
+.fl-eclipse :is(.fl-limb,.fl-moon,.fl-bead,.fl-rays){opacity:1}
+.fl-eclipse .fl-rays{animation:fl-corona 1.65s ease-out both}
+@keyframes fl-corona{from{transform:scale(.82) rotate(-8deg)}to{transform:scale(1.24) rotate(6deg)}}
+@media (max-height:520px){
+  .fl-sky{--fl-dial:min(53.5dvh,96vw);--fl-jewel:clamp(12px,3.6vh,19px)}
+  .fl-gem,.fl-socket{border-width:1px}
+  .fl-crown{top:.85%}
+}
+@media (max-height:360px){.fl-crown{display:none}}
+.fl-still *,.fl-still *::before,.fl-still *::after,.fl-still::before{
+  animation:none!important;transition:none!important;
+}
+.fl-still .fl-ripple{display:none}
+.fl-still.fl-eclipse .fl-dial{transform:translate(-50%,-50%)}

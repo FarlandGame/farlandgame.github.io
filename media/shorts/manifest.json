@@ -1,0 +1,27 @@
+{
+  "alpine-bloom": {
+    "size": 13358775,
+    "parts": 9,
+    "sha256": "9d2cf736985124df3a303c6ae354cbb4ef768ba1082c12d23ed2d2fc01e7225a"
+  },
+  "redline": {
+    "size": 27390483,
+    "parts": 18,
+    "sha256": "40ceabab812233f0d3901def605c0cb1b6331cca1202dca3212b39b024e586c9"
+  },
+  "minab": {
+    "size": 24106306,
+    "parts": 16,
+    "sha256": "c9964601cecc6c583120e6e706537eef664a2d2977a5f96a217e31d0eeb7037d"
+  },
+  "ending-one": {
+    "size": 6334374,
+    "parts": 5,
+    "sha256": "fd7f424bd7b4ad98c7027bf9d9780633b5b47bafa9063182d7c9832b39beabc2"
+  },
+  "software": {
+    "size": 17703842,
+    "parts": 12,
+    "sha256": "afd47bed2af5414fd823397072174ad6bf55fae58f558341a6e51cd367441a16"
+  }
+}

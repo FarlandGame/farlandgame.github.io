@@ -15,8 +15,15 @@ createServer(async (req, res) => {
     let path = resolve(root, '.' + pathname);
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     if ((await stat(path)).isDirectory()) path = resolve(path, 'index.html');
-    const size = (await stat(path)).size;
+    const {size,mtime,mtimeMs} = await stat(path);
     const headers = {'Content-Type':types[extname(path)] || 'application/octet-stream','Accept-Ranges':'bytes'};
+    // Native players cancel and re-open byte ranges while seeking. Keep each
+    // media response separate and let the browser identify reusable ranges.
+    if (/\.(mp4|mp3|m4a|ogg|webm)$/i.test(path)) {
+      headers['Last-Modified'] = mtime.toUTCString();
+      headers.ETag = '"' + size.toString(16) + '-' + Math.floor(mtimeMs).toString(16) + '"';
+      headers.Connection = 'close';
+    }
     let start = 0, end = size - 1, status = 200;
     if (req.headers.range) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);

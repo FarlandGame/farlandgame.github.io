@@ -1,3 +1,9 @@
+/*!
+          ✤ ✤
+        ✤  ◇  ✤══════╦══╗    Farland_game
+          ✤ ✤        ╩  ╝    Bardiya Alizadeh
+     یه کلید کاشتم، یاس داد :)
+*/
 // Re-project the engraved panels as a small coloured matrix. Sample the
 // actual silhouette of the animated lid, including the moving padlock.
 import {drawCoffer} from './grove-coffer.mjs';
@@ -49,9 +55,9 @@ export function makeType(){
   ink.putImageData(image,0,0)
  }
  return function draw(c,age,open,unlock,t,reduced){
-  // After the hinge settles only the shimmer and glyphs change.
-  const fps=age<2.12?28:reduced?5:10;
-  stamp(floor(age*fps)+(age<2.12?0:4096),open,unlock,t,reduced);
+  // After the hinge settles the reduced-motion inscription is a still.
+  const tick=age<2.12?floor(age*28):4096+(reduced?0:floor(age*10));
+  stamp(tick,open,unlock,t,reduced);
   c.drawImage(ink.canvas,-72,-122,144,135)
  }
 }

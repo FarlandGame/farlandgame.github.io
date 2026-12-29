@@ -144,3 +144,19 @@ html[data-farland-theme] #studio .filters button[aria-pressed=true]{background:v
 html[data-farland-theme] #studio :is(.archive-item:hover,.case-gallery figure){background:var(--theme-soft)}
 html[data-farland-theme] #studio #site-nav.shown{background:var(--night);border-color:var(--forest)}
 html[data-farland-theme] #studio :is(.archive-go,.about-links a,.search,.filters button){border-color:var(--line)}
+
+/* A short route into the English portfolio for visiting reviewers. */
+.studio-index{display:flex;align-items:center;gap:0 24px;flex-wrap:wrap;margin-top:8px}
+.studio-portfolio{display:inline-flex;align-items:center;gap:.5em;font-size:.98rem;min-height:44px;font-weight:600}
+.studio-portfolio span{font-family:Arial,sans-serif;font-size:1.14em}
+.studio-portfolio:hover{text-decoration:underline;text-underline-offset:.3em}
+
+@media screen {
+  html[data-farland-theme=green]{--night:#061e19;--forest:#183e31;--theme-glow:#185140;--violet:#a4ec91;--pink:#70eed1;--lime:#efff9f;--cream:#f3f8f1;--theme-strong:#176640}
+  html[data-farland-theme=yellow]{--night:#081e27;--forest:#123e44;--theme-glow:#754d1a;--violet:#ffb74d;--pink:#ffe5a0;--lime:#ffe193;--cream:#fcf9eb;--theme-strong:#71520c}
+  html[data-farland-theme=orange]{--night:#281220;--forest:#5a2314;--theme-glow:#8b331a;--violet:#ff8964;--pink:#ffc575;--lime:#ffe4a3;--cream:#fff7eb;--theme-strong:#974215}
+  html[data-farland-theme=pink]{--night:#2e0c23;--forest:#562134;--theme-glow:#76203d;--violet:#ff8bab;--pink:#ffc6af;--lime:#ffdb91;--cream:#fff4ef;--theme-strong:#932856}
+  html:is([data-farland-theme=green],[data-farland-theme=yellow],[data-farland-theme=orange],[data-farland-theme=pink]) #studio .ident-core::before {
+    background:conic-gradient(from 25deg,var(--pink),var(--violet),var(--cream),var(--lime),var(--pink))
+  }
+}

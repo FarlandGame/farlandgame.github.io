@@ -69,13 +69,21 @@
   82% {transform:scale(.98,1.04)}
   100% {transform:none; opacity:1}
 }
+.cyan-screen[data-stage=ready] {touch-action:none}
 .cyan-screen[data-stage=defend] {touch-action:none; cursor:crosshair; user-select:none}
+.cyan-screen .cyan-aim {
+  position:absolute; inset:17% 2% 14%; pointer-events:none; outline:none;
+}
+.cyan-screen .cyan-aim:focus-visible {
+  outline:2px solid #8aeeff98; outline-offset:3px; border-radius:12px;
+}
 .cyan-screen .cyan-message {
   position:absolute; left:50%; top:12%; translate:-50% -50%;
   color:#edfcff; text-align:center; width:80%; font-size:clamp(15px,min(2vw,3vh),32px);
   text-shadow:0 2px 6px #00102c,0 1px 3px #00102c; pointer-events:none; font-weight:700;
 }
 .cyan-screen[data-stage=repair] .cyan-message {color:#ffaca6}
+.cyan-screen[data-stage=defend] .cyan-message {top:10%;text-wrap:balance}
 .cyan-screen .cyan-run {
   position:absolute; left:50%; bottom:4%; translate:-50% 0; gap:.68em; font-weight:800;
   padding:.42em 1.65em; color:#071929; background:linear-gradient(#c0fffa,#56edeb 70%,#1bd5d2);
@@ -87,10 +95,14 @@
 .cyan-screen .cyan-run:active {scale:.97}
 @media (max-width:620px) {
   .cyan-screen .cyan-message {top:14%;width:95%}
+  .cyan-screen[data-stage=defend] .cyan-message {top:max(13%,calc(var(--top) + var(--control) + 21px));line-height:1.28}
+  .cyan-screen .cyan-aim {top:18.5%}
   .cyan-screen .cyan-run {font-size:20px;bottom:4%}
 }
 @media (max-height:520px) {
+  .cyan-screen .cyan-aim {top:16.5%}
   .cyan-screen .cyan-message {top:10%;width:56%;font-size:clamp(12px,2.4vw,16px)}
+  .cyan-screen[data-stage=defend] .cyan-message {top:9%;width:56%;font-size:clamp(12px,2vw,16px)}
   .cyan-screen .cyan-run {bottom:2%}
 }
 @media (max-aspect-ratio: 6/5) {
@@ -111,6 +123,7 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .cyan-screen .cyan-start {animation:none}
+  #farland-opening-v4 .cyan-screen :is(.cyan-nav,.cyan-tools button,.cyan-start img) {transition:none}
 }
 /* Keep the actual homepage inert behind the last breaking wave. */
 html.cyan-breach.farland-opening-v4 #studio {visibility:visible}

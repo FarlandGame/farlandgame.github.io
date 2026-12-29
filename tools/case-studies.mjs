@@ -4,8 +4,8 @@ export function renderStudy(id,lang){
   const contact='mailto:farland.game158@gmail.com';
   const group=(title,body,anchor)=>`<section class="study-block" id="${anchor}" aria-labelledby="${anchor}-title"><h2 id="${anchor}-title">${title}</h2>${body}</section>`;
   const action=(href,label,primary=false)=>`<a class="study-link${primary?' hot':''}" href="${href}">${label}</a>`;
-  const paths={rokhdesk:'#demo',book:'#sample',nova:'#chart',apex:'#screening'};
-  const jump={rokhdesk:t('دموی ۴۴ثانیه‌ای را ببین','Watch the 44-second demo','44秒のデモを見る','Смотреть демо · 44 с'),apex:t('پشت قاب THE APEX','Behind the frame','カットの舞台裏','За кадром THE APEX'),book:t('درس ژست‌دهی را باز کن','Open the posing lesson','ポーズの授業を開く','Открыть урок по позам'),nova:t('از سلول به نمودار','From cell to chart','セルからグラフへ','От ячейки к диаграмме')};
+  const paths={goldbrain:'#palettes',rokhdesk:'#demo',book:'#sample',nova:'#chart',apex:'#screening'};
+  const jump={goldbrain:t('بررسی تم‌ها','Explore the themes','テーマを試す','Посмотреть темы'),rokhdesk:t('دموی ۴۴ثانیه‌ای را ببین','Watch the 44-second demo','44秒のデモを見る','Смотреть демо · 44 с'),apex:t('پشت قاب THE APEX','Behind the frame','カットの舞台裏','За кадром THE APEX'),book:t('درس ژست‌دهی را باز کن','Open the posing lesson','ポーズの授業を開く','Открыть урок по позам'),nova:t('از سلول به نمودار','From cell to chart','セルからグラフへ','От ячейки к диаграмме')};
   const resumes=action(`../../../resume/${lang}/index.html`,t('رزومهٔ یک‌دقیقه‌ای بردیا','Bardiya’s one-minute résumé','1分で読む経歴','Резюме Бардии за минуту'));
   const early=action(`../../phone/${lang}/index.html`,t('اولین فریم‌هایی که با گوشی ساختم','The first frames I made on a phone','スマホで作った初期の作品','Мои первые кадры на телефоне'));
   const email=action(contact,'<bdi>farland.game158@gmail.com</bdi>');
@@ -62,8 +62,66 @@ export function renderStudy(id,lang){
     const files=[['NOVA_TECH_Annual_Performance_Report_2026_V4.pdf','PDF · 239 KB'],['NOVA_TECH_Annual_Performance_Report_2026_V4.docx','Word · DOCX · 5.37 MB'],['NOVA_TECH_Master_Data_2026.xlsx','Excel · XLSX · 15.2 KB'],['NOVA_TECH_Professional_Report_Template.dotx','Template · DOTX · 177 KB'],['NOVA_TECH_2026_FINAL.zip','ZIP · 6.80 MB']];
     return {body:group(t('درآمد فصل به فصل','Revenue, quarter by quarter','四半期ごとの売上','Выручка по кварталам'),`<p>${guide}</p>${matrix}`,'chart')+group(t('گزارش و فایل‌های ویرایش‌پذیر','Report and editable originals','レポートと編集用ファイル','Отчёт и редактируемые файлы'),`<div class="asset-links">${files.map(([f,s])=>action(source+f,`<bdi>${s}</bdi>`)).join('')}</div>`,'downloads'),more:action(`../../powerpoint/${lang}/index.html`,t('ارائه‌های پاورپوینت بردیا و ارمیا','Presentations by Bardiya and Armiya','バルディヤとアルミヤのプレゼンテーション','Презентации Бардии и Армии'))+resumes,cover:'nova.webp'};
   }
-  const result=({rokhdesk:app,apex,book,nova})[id]();
-  result.cta=action(paths[id],jump[id],true);
+  const result=({rokhdesk:app,apex,book,nova,goldbrain:()=>themeStudy(t,group,action,resumes,lang)})[id]();
+  const jumpLink=action(paths[id],jump[id],true);
+  result.cta=result.reel?`<div class="gb-actions">${jumpLink}${result.reel}</div>`:jumpLink;
   result.moreTitle=t('ادامهٔ مسیر','Explore next','次に見る','Дальше');
   return result;
+}
+
+// The swatches use the primary and background fields in the archived Flutter
+// picker, in its enum order. The contour print is a color study for the site.
+function themeStudy(t,group,action,resumes,lang){
+  const source='https://github.com/FarlandGame/GoldBrain/blob/main/frontend/lib/screens/selection_screen.dart';
+  const swatches=[
+    ['gold','#D4AF37','#030303', t('طلایی','Gold','ゴールド','Золотой')],
+    ['blue','#38BDF8','#020B16', t('آبی','Blue','ブルー','Голубой')],
+    ['pink','#FF4FB8','#160710', t('صورتی','Pink','ピンク','Розовый')],
+    ['purple','#A970FF','#0C0618', t('بنفش','Purple','パープル','Фиолетовый')],
+    ['green','#22C55E','#031009', t('سبز','Green','グリーン','Зелёный')],
+    ['white','#9A6700','#F3F6FA', t('سفید','White','ホワイト','Белый')],
+    ['black','#E5E7EB','#000000', t('مشکی','Black','ブラック','Чёрный')],
+    ['red','#EF4444','#140405', t('قرمز','Red','レッド','Красный')],
+    ['orange','#F97316','#160A02', t('نارنجی','Orange','オレンジ','Оранжевый')],
+    ['deepBlue','#2563EB','#010817', t('آبی سیر','Deep blue','ディープブルー','Тёмно-синий')],
+    ['brown','#A16207','#130B07', t('قهوه‌ای','Brown','ブラウン','Коричневый')]
+  ];
+  const languages=[['en','English'],['fa','فارسی'],['ja','日本語'],['ru','Русский'],['zh-Hans','简体中文'],['ar','العربية'],['tr','Türkçe'],['fr','Français']];
+  const title=t('یازده تم برای یک رابط','One interface, eleven themes','ひとつの画面、11のテーマ','Один интерфейс, одиннадцать тем');
+  const help=t('یکی از رنگ‌ها را انتخاب کن تا رنگ اصلی و پس‌زمینهٔ آن تم را از کد فلاتر ببینی.','Select a swatch to compare the primary and background colors from our Flutter code.','色見本を選ぶと、Flutterのコードで定義したメインカラーと背景色を比較できます。','Выберите образец, чтобы сравнить основной цвет и фон из нашего кода на Flutter.');
+  const primary=t('رنگ اصلی','Primary','メインカラー','Основной цвет');
+  const background=t('پس‌زمینه','Background','背景色','Фон');
+  const languageLabel=t('هشت زبان در منوی برنامه','Eight languages in the picker','言語メニューの8言語','Восемь языков в меню');
+  const sourceLabel=t('کد انتخاب تم و زبان','Theme and language source','テーマと言語のソースコード','Код выбора темы и языка');
+  const reel=t('گلدبرین در ویدیوی برنامه‌ها','GoldBrain in the software reel','紹介映像のGoldBrainパート','GoldBrain в видеопрезентации');
+  const contours=Array.from({length:44},(_,i)=>
+    `<ellipse rx="186" ry="78" transform="translate(${178+4*i} 130) rotate(${-44+i*3})"/>`
+  ).join('');
+  const engraving=`<svg width="0" height="0" class="gb-defs" aria-hidden="true"><defs><g id="gb-contours">${contours}</g></defs></svg>`;
+  const samples=swatches.map(([key,color,paper,label],i)=>{
+    const vars=`--primary:${color};--background:${paper}`;
+    return `<input class="gb-choice" type="radio" name="palette" id="gb-${key}" aria-label="${label}" aria-describedby="gb-${key}-values"${i?'':' checked'}>
+      <label for="gb-${key}" title="${label}" style="${vars}"><span aria-hidden="true">✓</span></label>
+      <div class="gb-print" style="${vars}">
+        <div><h3>${label}</h3>
+          <dl id="gb-${key}-values">
+            <div><dt>${primary}</dt><dd dir="ltr">${color}</dd></div>
+            <div><dt>${background}</dt><dd dir="ltr">${paper}</dd></div>
+          </dl>
+        </div>
+        <svg viewBox="0 0 530 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none" stroke="currentColor"><use href="#gb-contours"/></svg>
+      </div>`;
+  }).join('\n');
+  const menu=languages.map(([code,name])=>`<li lang="${code}" dir="auto">${name}</li>`).join('');
+  const body=`<p id="gb-help">${help}</p>
+    ${engraving}
+    <div class="gb-palettes" role="radiogroup" aria-labelledby="palettes-title" aria-describedby="gb-help">${samples}</div>
+    <div class="gb-languages"><h3>${languageLabel}</h3><ul>${menu}</ul></div>
+    <a class="gb-source" href="${source}">${sourceLabel} <bdi>selection_screen.dart</bdi> <span aria-hidden="true">↗</span></a>`;
+  return {
+    cover:'goldbrain.webp', style:'goldbrain-study.css',
+    body:group(title,body,'palettes'),
+    reel:`<a class="gb-reel" hreflang="en" href="/portfolio/software/#goldbrain">${reel} <span aria-hidden="true">↗</span></a>`,
+    more:action(`../../rokhdesk/${lang}/index.html`,t('رخ‌دسک','RokhDesk','RokhDesk','RokhDesk'))+resumes
+  };
 }

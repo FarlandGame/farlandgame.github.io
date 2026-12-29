@@ -96,7 +96,12 @@
       canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
       if (!ctx) return;
       ctx.setTransform(ratio,0,0,ratio,0,0);
-      const tones=[['#928aff','#9458ff','#ff5dac','#f66f9c','#c487ff'],['#b9e899','#af81ff','#ffa8d8','#bd8bd8','#a99ae4']];
+      const paper=getComputedStyle(hero),tone=name=>paper.getPropertyValue(name).trim();
+      const hues=['green','yellow','orange','pink'].includes(document.documentElement.dataset.farlandTheme);
+      const tones=hues?[
+        ['--violet','--pink','--lime','--pink','--violet'].map(tone),
+        ['--lime','--violet','--pink','--lime','--violet'].map(tone)
+      ]:[['#928aff','#9458ff','#ff5dac','#f66f9c','#c487ff'],['#b9e899','#af81ff','#ffa8d8','#bd8bd8','#a99ae4']];
       colors=tones.map(group=>{const gradient=ctx.createLinearGradient(0,0,width,height*.46);group.forEach((c,i)=>gradient.addColorStop(i/4,c));return gradient;});
       draw();
     }

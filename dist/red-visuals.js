@@ -1,4 +1,9 @@
-/* The crimson observatory. Original canvas artwork, deterministic textures, no remote assets. */
+/*!
+ *         ,.--~~~~--.
+ *   ___,-'   /'o'\   '-.___
+ *      '-.__ \___/ __.-'      Farland_game  /  01
+ *           '-----'           چشماتو بستی، من هنوز اینجام.
+ */
 (() => {
   'use strict';
 
@@ -34,73 +39,24 @@
     for(const [from,to]of ramps){const a=from.match(/\w\w/g).map(v=>parseInt(v,16)),b=to.match(/\w\w/g).map(v=>parseInt(v,16));for(let i=0;i<21;i++)values.push(a.map((v,k)=>Math.round(mix(v,b[k],i/20))));}
     return values;
   })();
-  let paletteLookup;
-  function getPaletteLookup() {
-    if (paletteLookup) return paletteLookup;
-    paletteLookup = new Uint8Array(32768 * 3);
-    for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
-      let closest = 0, best = Infinity;
-      for (let i = 0; i < horrorPalette.length; i++) {
-        const c = horrorPalette[i], dr = r * 8 + 4 - c[0], dg = g * 8 + 4 - c[1], db = b * 8 + 4 - c[2];
-        const difference = dr * dr * .85 + dg * dg * 1.15 + db * db;
-        if (difference < best) { best = difference; closest = i; }
-      }
-      const offset = ((r << 10) | (g << 5) | b) * 3;
-      paletteLookup.set(horrorPalette[closest], offset);
+  // A dim frame samples only a fraction of the 32³ colours. Map each one
+  // to the original ink palette on first encounter, avoiding a cold-start stall.
+  const inkIndex = new Uint8Array(32768);
+  function nearestInk(key) {
+    const r=(key>>10)*8+4, g=((key>>5)&31)*8+4, b=(key&31)*8+4;
+    let closest=0, best=Infinity;
+    for(let i=0;i<horrorPalette.length;i++){
+      const c=horrorPalette[i], dr=r-c[0], dg=g-c[1], db=b-c[2];
+      const difference=dr*dr*.85+dg*dg*1.15+db*db;
+      if(difference<best){best=difference;closest=i;}
     }
-    return paletteLookup;
-  }
-
-  function irisTexture(angry) {
-    const image = surface(320, 320), p = image.getContext('2d');
-    const r = random(174229), cx = 160, cy = 160, R = 151;
-    const base = p.createRadialGradient(cx, cy, 23, cx, cy, R);
-    base.addColorStop(0, angry ? '#4a1515' : '#3a2729');
-    base.addColorStop(.24, angry ? '#bc3e35' : '#9d6d57');
-    base.addColorStop(.50, angry ? '#802523' : '#70514a');
-    base.addColorStop(.78, angry ? '#9a302d' : '#6f4a43');
-    base.addColorStop(.94, angry ? '#461219' : '#35252c');
-    base.addColorStop(1, '#0b090f');
-    oval(p, cx, cy, R, R, base);
-    p.save(); p.beginPath(); p.arc(cx, cy, R, 0, TAU); p.clip();
-    // Radial crypts, delicate stromal filaments and irregular collarette. These are drawn
-    // once at full resolution, then sampled by the low resolution scene surface.
-    for (let i = 0; i < 1450; i++) {
-      const a = i * TAU / 1450 + r() * .012, bend = (r() - .5) * .068;
-      const inner = 28 + r() * 40, end = R * (.72 + r() * .29);
-      const light = r(), alpha = .12 + r() * .49;
-      p.strokeStyle = light > .58
-        ? (angry ? `rgba(255,${100 + (r() * 65 | 0)},${72 + (r() * 40 | 0)},${alpha})` : `rgba(221,${160 + (r() * 49 | 0)},${126 + (r() * 47 | 0)},${alpha})`)
-        : `rgba(16,6,13,${alpha * .78})`;
-      p.lineWidth = .30 + r() * 1.12;
-      p.beginPath(); p.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
-      p.bezierCurveTo(cx + Math.cos(a + bend) * R * .46, cy + Math.sin(a + bend) * R * .46,
-        cx + Math.cos(a - bend * .6) * R * .78, cy + Math.sin(a - bend * .6) * R * .78,
-        cx + Math.cos(a) * end, cy + Math.sin(a) * end);
-      p.stroke();
-    }
-    for (let j = 0; j < 5; j++) {
-      p.beginPath();
-      for (let i = 0; i <= 360; i++) {
-        const a = i * TAU / 360, n = R * (.38 + j * .11) + Math.sin(a * 31 + j) * 1.8 + Math.sin(a * 17) * 1.2;
-        const x = cx + Math.cos(a) * n, y = cy + Math.sin(a) * n;
-        if (i) p.lineTo(x, y); else p.moveTo(x, y);
-      }
-      p.strokeStyle = j % 2 ? '#0e050d46' : '#f3a08736'; p.lineWidth = .55; p.stroke();
-    }
-    for (let i = 0; i < 180; i++) {
-      const a = r() * TAU, rad = 47 + r() * 88;
-      p.save(); p.translate(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); p.rotate(a);
-      oval(p, 0, 0, .6 + r() * 1.2, 1 + r() * 2.3, `rgba(18,6,12,${.16 + r() * .4})`); p.restore();
-    }
-    p.restore();
-    return image;
+    return inkIndex[key]=closest+1;
   }
 
   // Detailed iris artwork is baked once. Its circular limbus stays thin, so the
   // clipped iris reads as a human eye rather than two dark vertical bars.
   function humanIrisTexture(angry) {
-    const image=surface(512,512),q=image.getContext('2d'),rnd=random(90417),R=244,c=256;
+    const image=surface(512,512),q=image.getContext('2d',{willReadFrequently:true}),rnd=random(90417),R=244,c=256;
     const base=q.createRadialGradient(c,c,22,c,c,R);
     for(const [at,normal,hot] of [[0,'#340b17','#48020a'],[.24,'#c87c68','#ff765c'],[.40,'#ad5154','#ef2639'],[.63,'#7a2c3b','#c00b28'],[.84,'#963a48','#da1631'],[.97,'#642039','#81071e'],[1,'#240c19','#35050e']])base.addColorStop(at,angry?hot:normal);
     oval(q,c,c,R,R,base);q.save();q.beginPath();q.arc(c,c,R,0,TAU);q.clip();
@@ -143,15 +99,16 @@
   window.createFarlandRedVisuals = (canvas, {reduced = false} = {}) => {
     const main = canvas.getContext('2d', {alpha: true});
     if (!main) return {resize() {}, draw() {}, eyeBounds: () => ({x: .39, y: .49, rx: .29, ry: .18}), pupilBounds:()=>null, hitTestPupil:()=>false, proximity:()=>0, destroy() {}};
-    const pixel = surface(640, 360), p = pixel.getContext('2d', {alpha: false});
-    const backdrop = surface(640, 360), back = backdrop.getContext('2d', {alpha: false});
+    const pixel=surface(1,1),p=pixel.getContext('2d',{alpha:false,willReadFrequently:true});
+    const membranePlate=surface(1,1),membrane=membranePlate.getContext('2d',{alpha:false,willReadFrequently:true});
+    const veinPlate=surface(1,1),inkMask=veinPlate.getContext('2d',{willReadFrequently:true});
+    let plateX,plateY,cachedAnger=null;
     const presentation = surface(320, 180), screen = presentation.getContext('2d', {alpha: false, willReadFrequently: true});
-    const vascularMask=surface(640,360),vascular=vascularMask.getContext('2d');
+    const vascularMask=surface(1,1),vascular=vascularMask.getContext('2d',{willReadFrequently:true});
     const vascularRaster=surface(320,180),vascularScreen=vascularRaster.getContext('2d',{willReadFrequently:true});
     const lastDestruction = surface(1, 1), fracture = lastDestruction.getContext('2d');
-    const calmIris = irisTexture(false), hotIris = irisTexture(true);
     const detailedIris=humanIrisTexture(false), detailedRedIris=humanIrisTexture(true);
-    const humanBackdrop=surface(640,360), skin=humanBackdrop.getContext('2d',{alpha:false});
+    const humanBackdrop=surface(1,1),skin=humanBackdrop.getContext('2d',{alpha:false,willReadFrequently:true});
     const rng = random(845311);
     const fibers = Array.from({length: 1200}, () => ({x: rng() * 2 - 1, y: rng() * 2 - 1, a: rng(), n: rng()}));
     const vessels = Array.from({length: 30}, (_, i) => ({
@@ -169,15 +126,16 @@
       start:.76+capillaryRandom()*.22,y:(capillaryRandom()-.5)*1.6,
       reach:.12+capillaryRandom()*.25,bend:(capillaryRandom()-.5)*.8,
       fork:.32+capillaryRandom()*.34,light:capillaryRandom()}));
-    const edgeNoise = Array.from({length: 3300}, () => ({x: rng(), y: rng(), size: rng(), light: rng(), phase: rng() * TAU}));
+    // Continue the v48 particle stream after the retired grain pass.
+    const fragments=random(3728097639);
     const debris = Array.from({length: 155}, (_, i) => ({
-      x: rng(), y: .25 + rng() * .35, vx: (rng() - .5) * 1.4, vy: -.12 - rng() * .33,
-      spin: (rng() - .5) * 15, size: .002 + rng() * .009, delay: rng() * .74, color: i % 8,
+      x: fragments(), y: .25 + fragments() * .35, vx: (fragments() - .5) * 1.4, vy: -.12 - fragments() * .33,
+      spin: (fragments() - .5) * 15, size: .002 + fragments() * .009, delay: fragments() * .74, color: i % 8,
       texture: i % 3
     }));
     const knifeCuts = Array.from({length: 13}, (_, i) => ({
-      at: .08 + i * .112, fromLeft: i % 2 === 0, y: .14 + rng() * .69,
-      angle: (rng() - .5) * .78, target: .25 + rng() * .5, size: .09 + rng() * .045
+      at: .08 + i * .112, fromLeft: i % 2 === 0, y: .14 + fragments() * .69,
+      angle: (fragments() - .5) * .78, target: .25 + fragments() * .5, size: .09 + fragments() * .045
     }));
     let W = 1, H = 1, dpr = 1, pw = 640, ph = 360, mobile = false, disposed = false;
     let bx = .39, by = .49, brx = .30, bry = .18;
@@ -185,43 +143,6 @@
     let previousNear = 0, nearGlitchAt = -10, mouseNear = 0;
     let renderedPupil = null, pupilAperture = null, eyeInteractive = false;
     let shards = [], crimsonVeins = [];
-
-    function eyeShape(cx, cy, rx, ry, open, anger) {
-      const lift = ry * open, squint = 1 - anger * .43;
-      p.beginPath();
-      p.moveTo(cx - rx, cy + ry * .06);
-      p.bezierCurveTo(cx - rx * .65, cy - lift * (.91 * squint + anger * .09), cx + rx * .44, cy - lift * (1.14 * squint - anger * .08), cx + rx, cy - ry * .02);
-      p.bezierCurveTo(cx + rx * .58, cy + lift * .80, cx - rx * .43, cy + lift * .91, cx - rx, cy + ry * .06);
-      p.closePath();
-    }
-
-    function rebuildBackdrop() {
-      backdrop.width = pw; backdrop.height = ph;
-      const gx = pw * bx, gy = ph * by, rx = pw * brx, ry = ph * bry;
-      back.fillStyle = '#08070b'; back.fillRect(0, 0, pw, ph);
-      const g = back.createRadialGradient(gx, gy, rx * .15, gx, gy, rx * 1.8);
-      g.addColorStop(0, '#431c24'); g.addColorStop(.34, '#24121b'); g.addColorStop(.65, '#100b11'); g.addColorStop(1, '#08070b');
-      back.fillStyle = g; back.fillRect(0, 0, pw, ph);
-      // Stippled film/skin just outside the almond. Density follows the organic socket,
-      // leaving black negative space for the actual interface panel.
-      for (const n of edgeNoise) {
-        const x = n.x * pw, y = n.y * ph;
-        const ex = (x - gx) / (rx * 1.16), ey = (y - gy) / (ry * 1.25);
-        const ell = ex * ex + ey * ey;
-        const scatter = Math.max(0, 1 - Math.abs(ell - 1.12) / .95);
-        if (scatter < .05 || (mobile && y > ph * .59) || (!mobile && x > pw * .74)) continue;
-        const a = scatter * (.055 + n.light * .27);
-        back.fillStyle = `rgba(${128 + (n.light * 85 | 0)},${62 + (n.light * 59 | 0)},${64 + (n.light * 60 | 0)},${a})`;
-        const s = 1 + (n.size * 3 | 0);
-        back.fillRect(Math.floor(x), Math.floor(y), s * (n.size > .85 ? 3 : 1), s);
-      }
-      // Faint framing ticks are part of the specimen view, not UI copy.
-      back.strokeStyle = '#b2716b22'; back.lineWidth = .6;
-      const left = gx - rx * 1.12, right = gx + rx * 1.12, top = gy - ry * 1.51, bottom = gy + ry * 1.5;
-      for (const [x, y, sx, sy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
-        back.beginPath(); back.moveTo(x, y + sy * 8); back.lineTo(x, y); back.lineTo(x + sx * 12, y); back.stroke();
-      }
-    }
 
     function createShards() {
       const r = random(4429), cols = 8, rows = 5, points = [];
@@ -245,27 +166,33 @@
 
     function resize(width, height) {
       if (disposed) return;
-      W = Math.max(1, width); H = Math.max(1, height);
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      mobile = W <= 760;
-      bx = mobile ? .5 : .385; by = mobile ? .305 : .47;
-      // Match the real console's clamp(260px,25vw,340px) and its 4% right margin.
-      // Near the desktop breakpoint a fixed eye width would extend into that panel.
-      const consoleWidth = clamp(W * .25, 260, 340);
-      const clearRight = .96 - consoleWidth / W - bx - 14 / W;
-      brx = mobile ? .445 : Math.max(.15, Math.min(.315, (W - 330) / W * .435, clearRight));
-      bry = Math.min(mobile ? .145 : .235, W * brx * .49 / H);
+      const w=Math.max(1,width),h=Math.max(1,height);
+      const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2350000/(w*h)));
+      if(w===W&&h===H&&ratio===dpr&&plateX!==undefined)return;
+      W=w; H=h; dpr=ratio;
+      canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+      const compact=W>=540&&H<=520&&W>H;
+      mobile=W<=760&&!compact;
+      // Widen the shutter into free space beside the console on tablets.
+      const available=.96 - clamp(W*.25,286,340)/W;
+      brx=mobile?.445:compact?.215:Math.min(.315,available*.443);
+      bx=mobile?.5:compact?.267:Math.min(.385,available-brx-14/W);
+      by=mobile?(H<=680?.285:.305):compact?.46:.47;
+      bry=Math.min(mobile?(H<=680?.12:.145):.235,W*brx*.49/H);
       // Keep square pixels even when the viewport aspect ratio changes.
       pw = Math.max(320, Math.min(700, Math.round(W / (mobile ? 1.45 : 2.0))));
       ph = Math.max(180, Math.round(pw * H / W));
       pixel.width = vascularMask.width = pw; pixel.height = vascularMask.height = ph;
-      lastDestruction.width = Math.round(W * dpr); lastDestruction.height = Math.round(H * dpr);
-      splitReady = false; renderedPupil = null; pupilAperture = null; mouseNear = 0; rebuildBackdrop(); rebuildHumanBackdrop(); rebuildCrimsonVeins(); createShards();
+      plateX=Math.floor(pw*(bx-brx))-2;plateY=Math.floor(ph*(by-bry))-2;
+      membranePlate.width=veinPlate.width=Math.ceil(2*pw*brx)+6;
+      membranePlate.height=veinPlate.height=Math.ceil(2*ph*bry)+6;
+      for(const brush of [membrane,inkMask])brush.setTransform(1,0,0,1,-plateX,-plateY);
+      cachedAnger=null; splitReady=false; renderedPupil=pupilAperture=null; mouseNear=0;
+      rebuildHumanBackdrop();rebuildCrimsonVeins();createShards();
       main.imageSmoothingEnabled = false;
     }
 
-    function vessel(x, y, direction, length, angle, branchCount, alpha, width, phase) {
+    function vessel(p, x, y, direction, length, angle, branchCount, alpha, width, phase) {
       const dx = Math.cos(angle) * length * direction, dy = Math.sin(angle) * length * .35;
       p.beginPath(); p.moveTo(x, y);
       p.bezierCurveTo(x + dx * .32, y + dy * .4 + Math.sin(phase) * length * .09,
@@ -287,7 +214,56 @@
       return 1 - Math.max(dip(3.13, .22), dip(6.42, .24), dip(6.82, .18)) * .985;
     }
 
-    function presentEye(anger, victory, age, strike = 0) {
+    // Each released seal gives the dark another pair of lids. They watch
+    // from the margins, away from the real, touchable pupil and the controls.
+    // Positions are relative to the socket, so they survive a quarter turn.
+    const periphery=[
+      [-.93,1.30,1.08,-.14], [.86,1.47,.84,.21],
+      [-.57,1.80,.65,.16], [.44,1.67,1.24,-.09], [-.09,1.92,.88,.08]
+    ];
+    const portrait=[
+      [.12,-1.13,1.02,-.16], [.88,1.03,1.05,.17],
+      [.86,-1.24,.79,.25], [.12,.92,.72,-.09], [.5,1.68,1.26,.06]
+    ];
+    function witnesses(width,height,{age,time,anger,victory,alarm,release,lookX,lookY}){
+      const fade=victory?1-smooth((age-1.71)/.58):reduced?1:smooth((age-.6)/1.57);
+      if(fade<=0)return;
+      const seats=mobile?portrait:periphery;
+      const radius=Math.max(4,Math.min(width*brx*.128,height*bry*.16));
+      for(let i=0;i<seats.length;i++){
+        if(mobile&&i===4&&!victory)continue;
+        const [u,v,size,tilt]=seats[i];
+        const radiusX=radius*size, r=Math.min(radiusX,height*.037);
+        const x=width*(mobile?u:bx+brx*u);
+        const y=height*clamp(by+bry*v,mobile?.164:.17,mobile&&i!==4?(H<=680?.365:.414):.896);
+        const active=smooth(anger*5+.72-i);
+        const life=reduced?.6:.5+.5*Math.sin(time*(.57+i*.052)+i*4.62);
+        const attention=Math.max(active,alarm,release*.58);
+        const blink=reduced?1:blinkAt(time+i*2.7+.85);
+        const lid=(.15+.62*attention+.22*life)*blink*(victory?1-smooth((age-1.42-.085*i)/.39):1);
+        const strength=fade*clamp(.17+.37*attention+.12*life+.31*alarm+.26*release);
+        if(lid<.03||strength<.02)continue;
+        screen.save();screen.translate(x,y);screen.rotate(tilt);
+        screen.globalAlpha=strength;
+        const shadow=screen.createRadialGradient(0,0,r*.31,0,0,r*2.35);
+        shadow.addColorStop(0,'#020104');shadow.addColorStop(.52,'#090106b3');shadow.addColorStop(1,'#13020b00');
+        oval(screen,0,0,r*2.36,r*1.52,shadow);
+        // Slightly asymmetric folds and a very small window of reflected light.
+        screen.beginPath();screen.moveTo(-1.32*r,.08*r);
+        screen.bezierCurveTo(-.78*r,-.93*r*lid,.19*r,-.74*r*lid,1.26*r,-.21*r);
+        screen.lineWidth=Math.max(.56,r*.041);screen.strokeStyle='#7d172c';screen.stroke();
+        livingEyePath(0,0,r,r*.49,lid,.28,screen);
+        screen.fillStyle='#be4254';screen.fill();screen.clip();
+        const offset=r*(lookX*.27+.06*Math.sin(i*2.5))*(1-alarm);
+        oval(screen,offset,lookY*r*.1,r*.48,r*.48,'#300515');
+        oval(screen,offset,lookY*r*.1,r*.33,r*.33,'#f52641');
+        oval(screen,offset,lookY*r*.1,r*.17,r*.31,'#050109');
+        oval(screen,offset-r*.16,-.09*r,Math.max(.7,r*.09),Math.max(.55,r*.08),'#ffe0ce');
+        screen.restore();
+      }
+    }
+
+    function presentEye(anger,victory,age,strike,watch){
       const corruption = Math.floor(clamp(anger) * 4) / 4;
       // Coarsen the complete scene, not only the iris. Quantized steps avoid
       // reallocating the raster for every sub-pixel pointer movement.
@@ -299,7 +275,7 @@
       }
       screen.imageSmoothingEnabled = true;
       screen.drawImage(pixel, 0, 0, width, height);
-      const frame = screen.getImageData(0, 0, width, height), data = frame.data, lookup = getPaletteLookup();
+      const frame = screen.getImageData(0, 0, width, height), data = frame.data;
       const ditherAmount=smooth((anger-.18)/.72);
       let vesselPixels=null;
       if(ditherAmount>0){
@@ -314,32 +290,40 @@
         2,50,14,62,1,49,13,61,34,18,46,30,33,17,45,29,
         10,58,6,54,9,57,5,53,42,26,38,22,41,25,37,21];
       const dark=[9,2,5],bone=[236,207,181],crimson=[255,22,40];
-      for (let y = 0, offset = 0; y < height; y++) for (let x = 0; x < width; x++, offset += 4) {
-        const noise=(Math.imul(x+17,1973)^Math.imul(y+31,9277)^Math.imul(x*y+11,26699))>>>0;
-        const oneBit=ditherAmount>=1||ditherAmount>((noise^(noise>>>9))&4095)/4096;
-        if(oneBit){
-          const r=data[offset],g=data[offset+1],b=data[offset+2];
-          const coverage=vesselPixels?vesselPixels[offset+3]/255:0;
-          const vessel=vesselPixels?vesselPixels[offset]*coverage:0;
-          const inIris=vesselPixels&&vesselPixels[offset+2]*coverage>22;
-          // The sclera is bone/charcoal even when its source shading is bloodshot.
-          // Only the anatomical vessel mask and iris are allowed crimson ink.
-          const red=vessel>22||(inIris&&r>58&&r>g*1.58&&r>b*1.30);
-          let luminance=red?(r*.66+g*.24+b*.10)/230:(r*.2126+g*.7152+b*.0722)/215;
-          luminance=clamp((luminance-.055)*1.42);
-          if(vessel>22)luminance=Math.max(.80+.16*clamp(vessel/170),luminance);
-          const ink=luminance>(threshold[(y&7)*8+(x&7)]+.5)/64?(red?crimson:bone):dark;
-          data[offset]=ink[0];data[offset+1]=ink[1];data[offset+2]=ink[2];
-        }else{
-          const grain=(((noise^(noise>>>7))&15)-7.5)*.105;
-          const r = clamp(data[offset] + grain, 0, 255) >> 3;
-          const g = clamp(data[offset + 1] + grain, 0, 255) >> 3;
-          const b = clamp(data[offset + 2] + grain, 0, 255) >> 3;
-          const index = ((r << 10) | (g << 5) | b) * 3;
-          data[offset] = lookup[index]; data[offset + 1] = lookup[index + 1]; data[offset + 2] = lookup[index + 2];
+      // Keep high contrast dots outside the lettering as the inks separate.
+      const clearTo=height*(mobile?.126:.186);
+      const fadeLength=Math.max(1,height*(by-bry)-clearTo);
+      for (let y = 0, offset = 0; y < height; y++) {
+        const density=victory?ditherAmount:ditherAmount*smooth((y-clearTo)/fadeLength);
+        for(let x=0;x<width;x++,offset+=4){
+          const noise=(Math.imul(x+17,1973)^Math.imul(y+31,9277)^Math.imul(x*y+11,26699))>>>0;
+          const oneBit=density>=1||density>((noise^(noise>>>9))&4095)/4096;
+          if(oneBit){
+            const r=data[offset],g=data[offset+1],b=data[offset+2];
+            const coverage=vesselPixels?vesselPixels[offset+3]/255:0;
+            const vessel=vesselPixels?vesselPixels[offset]*coverage:0;
+            const inIris=vesselPixels&&vesselPixels[offset+2]*coverage>22;
+            // The sclera is bone/charcoal even when its source shading is bloodshot.
+            // Only the anatomical vessel mask and iris are allowed crimson ink.
+            const red=vessel>22||(inIris&&r>58&&r>g*1.58&&r>b*1.30);
+            let luminance=red?(r*.66+g*.24+b*.10)/230:(r*.2126+g*.7152+b*.0722)/215;
+            luminance=clamp((luminance-.055)*1.42);
+            if(vessel>22)luminance=Math.max(.80+.16*clamp(vessel/170),luminance);
+            const ink=luminance>(threshold[(y&7)*8+(x&7)]+.5)/64?(red?crimson:bone):dark;
+            data[offset]=ink[0];data[offset+1]=ink[1];data[offset+2]=ink[2];
+          }else{
+            const grain=(((noise^(noise>>>7))&15)-7.5)*.105;
+            const r = clamp(data[offset] + grain, 0, 255) >> 3;
+            const g = clamp(data[offset + 1] + grain, 0, 255) >> 3;
+            const b = clamp(data[offset + 2] + grain, 0, 255) >> 3;
+            const key=(r<<10)|(g<<5)|b;
+            const ink=horrorPalette[(inkIndex[key]||nearestInk(key))-1];
+            data[offset]=ink[0];data[offset+1]=ink[1];data[offset+2]=ink[2];
+          }
         }
       }
       screen.putImageData(frame, 0, 0);
+      if(watch)witnesses(width,height,watch);
       main.imageSmoothingEnabled = false;
       main.drawImage(presentation, 0, 0, W, H);
       if (victory && age >= 2.30) { main.fillStyle = '#000'; main.fillRect(0, 0, W, H); }
@@ -440,37 +424,13 @@
       context.bezierCurveTo(cx+rx*.58,cy+height*.81,cx-rx*.38,cy+height*.96,cx-rx,cy+ry*.045);context.closePath();
     }
 
-    function drawEye({age=2,time=0,pointer,hoverPointer,anger=0,hit=0,strike=0,victory=false,interactive=false}){
-      anger=clamp(anger);hit=reduced?0:clamp(hit);strike=interactive?clamp(strike):0;
-      eyeInteractive=interactive;
-      p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';p.drawImage(humanBackdrop,0,0);
-      const cx=pw*bx,cy=ph*by,rx=pw*brx,ry=ph*bry;
-      const pointerX=pointer?.active?clamp(pointer.x,-.2,1.2):bx+Math.sin(time*.19)*.065;
-      const pointerY=pointer?.active?clamp(pointer.y,-.2,1.2):by+Math.sin(time*.27)*.045;
-      const near=pointer?.active?clamp(1-Math.hypot((pointerX-bx)/brx,(pointerY-by)/(bry*1.8))/1.35):.15;
-      const dt=clamp(time-lastTime,0,.08);lastTime=time;
-      const follow=lastPhase!=='eye'&&lastPhase!=='victory'?1:1-Math.exp(-dt*9);
-      gazeX=mix(gazeX,clamp((pointerX-bx)/brx,-1,1)*rx*.19,follow);
-      gazeY=mix(gazeY,clamp((pointerY-by)/(bry*2),-1,1)*ry*.19,follow);
-      const opening=reduced||victory?1:smooth(age/1.28)*blinkAt(time);
-      // A direct touch makes one involuntary blink: quick closure, a short hold,
-      // then a slower recovery. It is independent of gesture feedback and rage.
-      const strikeAge=(1-strike)*.65;
-      const impactBlink=strike>0?smooth(strikeAge/.045)*(1-smooth((strikeAge-.10)/.32)):0;
-      const eyeOpen=(victory?opening*(1-smooth((age-1.25)/.50)):opening)*(1-impactBlink*.997);
-      const ix=cx+gazeX,iy=cy+gazeY,irisR=ry*.90,pupilR=irisR*clamp(.435-near*.205-anger*.035,.18,.44);
-      pupilAperture=new Path2D();livingEyePath(cx,cy,rx,ry,eyeOpen,anger,pupilAperture);
-      renderedPupil={x:ix/pw,y:iy/ph,rx:pupilR*1.035/pw,ry:pupilR*1.035/ph,open:eyeOpen,visible:interactive&&eyeOpen>.04};
-      // Hover is the real pointer even when gaze is driven by camera landmarks.
-      // Distances are measured from the moving pupil, in the same square pixels.
-      const hover=interactive&&hoverPointer?.active&&Number.isFinite(hoverPointer.x)&&Number.isFinite(hoverPointer.y);
-      const targetNear=hover?smooth(clamp(1-(Math.hypot(hoverPointer.x*pw-ix,hoverPointer.y*ph-iy)-pupilR*.80)/(irisR*.95))):0;
-      mouseNear=interactive?mix(mouseNear,targetNear,dt>0?1-Math.exp(-dt*15):1):0;
-      vascular.setTransform(1,0,0,1,0,0);vascular.globalAlpha=1;vascular.globalCompositeOperation='source-over';vascular.clearRect(0,0,pw,ph);
-      const upper=ry*eyeOpen*(1-anger*.29),blood=.16+smooth(anger)*.84;
-      // Sculpted orbital shadow and warm skin planes sit behind the eyelids.
-      const socket=p.createRadialGradient(cx,cy,ry*.6,cx,cy,rx*1.14);socket.addColorStop(0,'#08020800');socket.addColorStop(.60,'#14080e24');socket.addColorStop(1,'#03010500');oval(p,cx,cy,rx*1.15,ry*1.9,socket);
-      p.save();livingEyePath(cx,cy,rx,ry,eyeOpen,anger);p.clip();
+    // The white of the eye, capillaries and ink mask only change on a
+    // gesture. Cache their actual bounds and keep moving the eyelids above.
+    function paintMembrane(cx,cy,rx,ry,anger,blood){
+      if(cachedAnger===anger)return;
+      cachedAnger=anger;
+      const p=membrane, vascular=inkMask;
+      vascular.clearRect(plateX,plateY,veinPlate.width,veinPlate.height);
       const sclera=p.createRadialGradient(cx-rx*.22,cy+ry*.20,ry*.1,cx-rx*.05,cy-ry*.1,rx*1.02);
       for(const [at,normal,hot]of [[0,'f0d7be','e4a397'],[.29,'e2c6af','d07c74'],[.54,'c49f93','b14b53'],[.80,'98656b','7f1e35'],[1,'58283e','410c25']])sclera.addColorStop(at,tint(normal,hot,blood));
       p.fillStyle=sclera;p.fillRect(cx-rx,cy-ry*1.4,rx*2,ry*2.8);
@@ -497,23 +457,71 @@
         const v=vessels[i%vessels.length],side=i%2?1:-1;
         const x=cx+side*rx*(.66+v.u*.31),y=cy+((v.v+(i>29?.27:0))*ry);
         const reach=rx*(.16+v.reach*.62),ang=Math.cos(v.angle)*1.6;
-        vessel(x,y,-side,reach,ang,2+(i%3===0),.13+anger*.45,.28+anger*.66,v.phase+i*.23);
-        if(i%5===0)vessel(x,y,-side,reach*.94,ang,3,.14+anger*.46,.42+anger*.77,v.phase+i*.23);
+        vessel(p,x,y,-side,reach,ang,2+(i%3===0),.13+anger*.45,.28+anger*.66,v.phase+i*.23);
+        if(i%5===0)vessel(p,x,y,-side,reach*.94,ang,3,.14+anger*.46,.42+anger*.77,v.phase+i*.23);
       }
       if(anger>.24)for(const v of bloodVessels){
         const x=cx+v.side*rx*(.72+v.u*.22),y=cy+v.v*ry;
-        vessel(x,y,-v.side,rx*v.reach*.79,v.angle,3,smooth((anger-.24)/.76)*.63,.40+anger*.86,v.phase);
+        vessel(p,x,y,-v.side,rx*v.reach*.79,v.angle,3,smooth((anger-.24)/.76)*.63,.40+anger*.86,v.phase);
       }
       const rage=smooth((anger-.18)/.82);
       if(anger>.18){
-        vascular.save();livingEyePath(cx,cy,rx,ry,eyeOpen,anger,vascular);vascular.clip();vascular.strokeStyle='#f00';vascular.globalAlpha=rage;
-        if(rage>0)for(const v of crimsonVeins){
+        vascular.strokeStyle='#f00';vascular.globalAlpha=rage;
+        for(const v of crimsonVeins){
           p.strokeStyle=`rgba(101,3,23,${rage*.76})`;p.lineWidth=1.2+rage*(v.weight+1.1);p.stroke(v.stem);
           p.strokeStyle=`rgba(243,18,43,${rage*.98})`;p.lineWidth=.48+rage*(1.12+v.weight*.66);p.stroke(v.stem);
           vascular.lineWidth=p.lineWidth;vascular.stroke(v.stem);
           p.strokeStyle=`rgba(229,12,39,${rage*.94})`;p.lineWidth=.34+rage*(.61+v.weight*.44);p.stroke(v.twigs);
           vascular.lineWidth=p.lineWidth;vascular.stroke(v.twigs);
         }
+      }
+    }
+
+    function drawEye({age=2,time=0,pointer,hoverPointer,anger=0,hit=0,strike=0,
+                      mistakeAge=10,unlockAge=10,victory=false,interactive=false}){
+      anger=clamp(anger);hit=reduced?0:clamp(hit);strike=!reduced&&interactive?clamp(strike):0;
+      eyeInteractive=interactive;
+      p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';p.drawImage(humanBackdrop,0,0);
+      const cx=pw*bx,cy=ph*by,rx=pw*brx,ry=ph*bry;
+      const live=!reduced&&(interactive||victory);
+      // A missed sign holds the gaze. The contraction on an opening lock
+      // precedes a slower dilation, in the same rhythm as the latch.
+      const alarm=live?smooth(mistakeAge/.24)*(1-smooth((mistakeAge-.49)/1.44)):0;
+      const release=live?smooth(unlockAge/.19)*(1-smooth((unlockAge-.22)/.86)):0;
+      const breath=live?Math.sin(time*1.61+.62*Math.sin(time*.82))+.23*Math.sin(time*3.71):0;
+      const settle=victory?smooth(age/.73):alarm*.85;
+      const pointerX=pointer?.active?clamp(pointer.x,-.2,1.2):bx+(live?Math.sin(time*.19)*.065:0);
+      const pointerY=pointer?.active?clamp(pointer.y,-.2,1.2):by+(live?Math.sin(time*.27)*.045:0);
+      const near=pointer?.active?clamp(1-Math.hypot((pointerX-bx)/brx,(pointerY-by)/(bry*1.8))/1.35):.15;
+      const dt=clamp(time-lastTime,0,.08);lastTime=time;
+      const follow=!live||(lastPhase!=='eye'&&lastPhase!=='victory')?1:1-Math.exp(-dt*(9+alarm*8));
+      const lookX=clamp((pointerX-bx)/brx,-1,1)*(1-settle);
+      const lookY=clamp((pointerY-by)/(bry*2),-1,1)*(1-settle);
+      gazeX=mix(gazeX,lookX*rx*.19,follow);
+      gazeY=mix(gazeY,lookY*ry*.19,follow);
+      const opening=reduced||victory?1:smooth(age/1.28)*blinkAt(time)*(1+breath*.033+alarm*.115-release*.12);
+      // A direct touch makes one involuntary blink: quick closure, a short hold,
+      // then a slower recovery. It is independent of gesture feedback and rage.
+      const strikeAge=(1-strike)*.65;
+      const impactBlink=strike>0?smooth(strikeAge/.045)*(1-smooth((strikeAge-.10)/.32)):0;
+      const eyeOpen=(victory?opening*(1-smooth((age-1.25)/.50)):opening)*(1-impactBlink*.997);
+      const ix=cx+gazeX,iy=cy+gazeY,irisR=ry*.90;
+      const pupilR=irisR*clamp(.435-near*.205-anger*.035+.029*breath+alarm*.236-release*.11,.17,.69);
+      pupilAperture=new Path2D();livingEyePath(cx,cy,rx,ry,eyeOpen,anger,pupilAperture);
+      renderedPupil={x:ix/pw,y:iy/ph,rx:pupilR*1.035/pw,ry:pupilR*1.035/ph,open:eyeOpen,visible:interactive&&eyeOpen>.04};
+      // Hover is the real pointer even when gaze is driven by camera landmarks.
+      // Distances are measured from the moving pupil, in the same square pixels.
+      const hover=interactive&&hoverPointer?.active&&Number.isFinite(hoverPointer.x)&&Number.isFinite(hoverPointer.y);
+      const targetNear=hover?smooth(clamp(1-(Math.hypot(hoverPointer.x*pw-ix,hoverPointer.y*ph-iy)-pupilR*.80)/(irisR*.95))):0;
+      mouseNear=interactive?mix(mouseNear,targetNear,dt>0?1-Math.exp(-dt*15):1):0;
+      const upper=ry*eyeOpen*(1-anger*.29),blood=.16+smooth(anger)*.84;
+      // Sculpted orbital shadow and warm skin planes sit behind the eyelids.
+      const socket=p.createRadialGradient(cx,cy,ry*.6,cx,cy,rx*1.14);socket.addColorStop(0,'#08020800');socket.addColorStop(.60,'#14080e24');socket.addColorStop(1,'#03010500');oval(p,cx,cy,rx*1.15,ry*1.9,socket);
+      paintMembrane(cx,cy,rx,ry,anger,blood);
+      p.save();p.clip(pupilAperture);p.drawImage(membranePlate,plateX,plateY);
+      if(anger>.18){
+        vascular.clearRect(0,0,pw,ph);
+        vascular.save();vascular.clip(pupilAperture);vascular.drawImage(veinPlate,plateX,plateY);
         // Red marks true vessels; blue marks the iris inside the moving aperture.
         // Keeping both in this mask prevents a red iris ghost under a closed lid.
         vascular.globalAlpha=1;vascular.globalCompositeOperation='destination-out';oval(vascular,ix,iy,irisR*1.035,irisR*1.035,'#000');
@@ -529,7 +537,8 @@
       p.restore();
       oval(p,ix,iy,irisR*1.012,irisR*1.012,'#401027');
       p.drawImage(detailedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);
-      p.globalAlpha=.72+anger*.28;p.drawImage(detailedRedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);p.globalAlpha=1;
+      p.globalAlpha=clamp(.72+anger*.28+alarm*.23);
+      p.drawImage(detailedRedIris,ix-irisR,iy-irisR,irisR*2,irisR*2);p.globalAlpha=1;
       const ruby=p.createRadialGradient(ix,iy,pupilR*.8,ix,iy,irisR);
       ruby.addColorStop(0,'#ff14292e');ruby.addColorStop(.70,'#e8072029');ruby.addColorStop(1,'#5e001c00');oval(p,ix,iy,irisR,irisR,ruby);
       // Rounded corneal lighting keeps the circular iris readable through the lid.
@@ -538,7 +547,9 @@
       const pupil=p.createRadialGradient(ix-pupilR*.15,iy+pupilR*.1,0,ix,iy,pupilR*1.035);
       pupil.addColorStop(0,'#010104');pupil.addColorStop(.91,'#030107');pupil.addColorStop(1,'#1c0413');oval(p,ix,iy,pupilR*1.035,pupilR*1.035,pupil);
       p.strokeStyle='#1b0214b0';p.lineWidth=.48;
-      for(let k=0;k<110;k++){const a=k*TAU/110,len=irisR*(.015+.025*Math.sin(k*12.73)**2);p.beginPath();p.moveTo(ix+Math.cos(a)*pupilR,iy+Math.sin(a)*pupilR);p.lineTo(ix+Math.cos(a+.009)*(pupilR+len),iy+Math.sin(a+.009)*(pupilR+len));p.stroke();}
+      p.beginPath();
+      for(let k=0;k<110;k++){const a=k*TAU/110,len=irisR*(.015+.025*Math.sin(k*12.73)**2);p.moveTo(ix+Math.cos(a)*pupilR,iy+Math.sin(a)*pupilR);p.lineTo(ix+Math.cos(a+.009)*(pupilR+len),iy+Math.sin(a+.009)*(pupilR+len));}
+      p.stroke();
       // A broken window-shaped reflection bends around the cornea, plus a small
       // soft catchlight. These provide moisture without obscuring the pupil.
       p.save();p.translate(ix-irisR*.34,iy-irisR*.30);p.rotate(-.30);
@@ -598,7 +609,8 @@
       const vignette=p.createRadialGradient(cx,cy,rx*.6,cx,cy,rx*1.55);vignette.addColorStop(0,'#03010500');vignette.addColorStop(.68,'#03010518');vignette.addColorStop(1,'#030105e8');p.fillStyle=vignette;p.fillRect(0,0,pw,ph);
       if(victory&&age>1.72){p.fillStyle=`rgba(0,0,0,${smooth((age-1.72)/.58)})`;p.fillRect(0,0,pw,ph);}
       if(strike>0&&!reduced)drawContactStatic(strike,time);
-      presentEye(anger,victory,age,strike);
+      const watch=interactive||victory?{age,time,anger,victory,alarm,release,lookX,lookY}:null;
+      presentEye(anger,victory,age,strike,watch);
     }
 
     function drawContactStatic(strength,time){
@@ -681,8 +693,6 @@
         main.strokeStyle = '#fbe2cd45'; main.lineWidth = .7; main.beginPath(); main.moveTo(-size, -size * .4); main.lineTo(size * .65, -size * .65); main.stroke(); main.restore();
       }
       main.restore();
-      fracture.setTransform(1, 0, 0, 1, 0, 0); fracture.clearRect(0, 0, lastDestruction.width, lastDestruction.height); fracture.drawImage(canvas, 0, 0);
-      splitReady = true;
     }
 
     function drawSplit(state) {
@@ -708,6 +718,15 @@
     function draw(state = {}) {
       if (disposed) return;
       const phase = state.phase || 'eye';
+      // Only the very last break frame becomes the torn page. Avoid copying
+      // the full-resolution canvas on every tick of the destruction sequence.
+      if(phase==='split'&&lastPhase==='destruction'&&!reduced){
+        lastDestruction.width=canvas.width;lastDestruction.height=canvas.height;
+        fracture.drawImage(canvas,0,0);splitReady=true;
+      }
+      if(phase==='eye'&&splitReady){
+        lastDestruction.width=lastDestruction.height=1;splitReady=false;
+      }
       main.setTransform(dpr, 0, 0, dpr, 0, 0); main.globalAlpha = 1; main.globalCompositeOperation = 'source-over';
       main.clearRect(0, 0, W, H);
       if(phase!=='eye'){eyeInteractive=false;mouseNear=0;if(phase==='destruction')renderedPupil=null;}
@@ -729,7 +748,7 @@
         return ((x-v.x)/v.rx)**2+((y-v.y)/v.ry)**2<=1&&p.isPointInPath(pupilAperture,x*pw,y*ph);
       },
       destroy() {
-        disposed = true; calmIris.width = hotIris.width = pixel.width = presentation.width = backdrop.width = lastDestruction.width = 1;
+        disposed=true;pixel.width=presentation.width=membranePlate.width=veinPlate.width=lastDestruction.width=1;
         detailedIris.width=detailedRedIris.width=humanBackdrop.width=vascularMask.width=vascularRaster.width=1;
         shards = []; crimsonVeins = []; renderedPupil=null;pupilAperture=null;eyeInteractive=false;mouseNear=0;
       }

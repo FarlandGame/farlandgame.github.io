@@ -1,10 +1,10 @@
 // Violet, Chapter II · The Glasswood
-import {makeInventory} from './quest-inventory.mjs?v=34';
+import {makeInventory} from './quest-inventory.mjs?v=49';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {entrance} from './grove-pass.mjs';
-import {makeCourt} from './grove-court.mjs';
+import {makeCourt} from './grove-court.mjs?v=49';
 import {shadeView} from './grove-shade.mjs';
-import {warmBridge} from './grove-bridge.mjs';
+import {warmBridge} from './grove-bridge.mjs?v=49';
 import {makeForest,lake,hut,light} from './grove-forest.mjs?v=45';
 import {stone} from './grove-stone.mjs';
 import {makeHero} from './grove-hero.mjs?v=45';
@@ -47,7 +47,7 @@ export function* prepare(desktop=false,useViolet=false,previewCrown=false,option
  if(!memory.crowned){cabin.warmOutside();yield;cabin.warmInside();yield}
  return {mount:options=>play(options,{hero,cabin,water,woods,nav,memory})}
 }
-function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop},{hero,cabin,water,woods,nav,memory}){
+function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop,announce,requestPaint},{hero,cabin,water,woods,nav,memory}){
  const ui=document.createElement('div'),secret=mazeWords(lang),labels=[...(lines[lang]||lines.en),...secret];
  ui.className='grove-ui';ui.dataset.room='woods';
  ui.innerHTML=`<div class="grove-mission"><button type="button" data-grove-guide>
@@ -57,7 +57,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   ${keyIcon('gold')}</span>
  <div class="grove-relic" role="status" hidden>${secret[6]}</div>
  <div class="grove-help"><span class="grove-keys"><kbd dir="ltr">W A S D</kbd> ${labels[5]} <i>·</i> <kbd dir="ltr">Shift</kbd> ${labels[6]} <i>·</i> ${labels[7]}</span><span class="grove-touch">${labels[8]}</span></div>
- <button type="button" data-grove-action hidden><kbd>E</kbd><span data-grove-verb></span></button>
+ <button type="button" data-grove-action aria-keyshortcuts="E" hidden><kbd>E</kbd><span data-grove-verb></span></button>
  <div class="grove-stick" hidden><i></i></div>
  <div class="grove-startup" hidden><i></i><span>Starting Windows</span>
   <button type="button" data-retry-pc hidden>Retry</button></div>`;
@@ -114,7 +114,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }
   camera(0,width,height,true);display()
  }
- const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake:wakeHere,onBack:()=>cross(false),onThemes:endVisit,onGuide:guideWalk}):null;
+ const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,announce,onWake:wakeHere,onBack:()=>cross(false),onThemes:endVisit,onGuide:guideWalk}):null;
  if(court)ui.classList.add('crowned');
 
  const canFindGold=()=>!memory.crowned&&!memory.goldenKey;
@@ -126,7 +126,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   localStorage.removeItem('farland-violet-key-v1')
  }catch{}
  const inventory=makeInventory({screen,lang,memory,onChange(open){
-   if(!open)return;
+   if(scope.signal.aborted)return;
+   if(!open)return requestPaint?.();
    reset();p.speed=0;
    if(station)station.pause();
    else if(sound)audio.cue('ready')
@@ -483,13 +484,20 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   c.save();c.globalAlpha=ease(blend/.36);
   c.drawImage(previous,0,0,w,h);c.restore()
  }
- screen.querySelector('.violet-canvas')?.addEventListener('contextlost',()=>{recover=true},opts);
+ // A paused inventory keeps the last frame. A lost surface still needs a
+ // repaint even when the player doesn't close the bag or resize the window.
+ function watchSurface(layer){
+  if(!layer)return;
+  layer.addEventListener('contextlost',()=>{recover=true;requestPaint?.()},opts);
+  layer.addEventListener('contextrestored',()=>requestPaint?.(),opts)
+ }
+ watchSurface(screen.querySelector('.violet-canvas'));
  function softwareSurface(){
   const layer=document.createElement('canvas');
   const ctx=layer.getContext('2d',{alpha:false,willReadFrequently:true});
   if(!ctx)return;
   layer.className='violet-canvas';layer.setAttribute('aria-hidden','true');
-  screen.append(layer);fastCanvas=layer;fastContext=ctx;slow=0
+  watchSurface(layer);screen.append(layer);fastCanvas=layer;fastContext=ctx;slow=0
  }
  function step(dt,w,h){
   if(inventory.opened)return;
@@ -707,7 +715,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   shortcut=null;age=5;wake=1;played=true;p.angle=PI;
   camera(0,width,height,true);display()
  }else if(desktop){warp('cabin');p.x=125;p.y=-65;age=5;wake=1;played=true;interact()}
- return {draw,step,
+ return {draw,step,get paused(){return inventory.opened},
   handleEscape(){if(court?.scene)return true;if(inventory.opened){inventory.toggle();return true}if(!computer)return escapeMaze();if(station)station.escape();else back();return true},
   setSound(value){sound=value;if(station)station.setSound(value);else audio.enable(value)},
   destroy(){scope.abort();inventory.destroy();station?.destroy();audio.destroy();fastCanvas?.remove();ui.remove()}

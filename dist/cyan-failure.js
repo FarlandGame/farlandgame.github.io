@@ -66,7 +66,7 @@
     function errors(t){
       // After the cascade the error text becomes an afterimage.
       if(staticErrors){
-        c.save();c.drawImage(staticErrors,0,-1+1.6*sin(t*4),w,h+3);
+        c.save();c.drawImage(staticErrors,0,reduced?0:-1+1.6*sin(t*4),w,reduced?h:h+3);
         if(!reduced){
           const y=h*((t*.58)%1),height=max(2,h*.021);
           c.globalAlpha=.41;c.drawImage(staticErrors,0,y*staticErrors.height/h,
@@ -115,9 +115,10 @@
       const a=smooth((t-1.83)/.25);
       if(!a)return;
       const fs=min(w*(screen.lang==='fa'?.30:.135),h*.179);
-      const slide=smooth((t-2.42)/.88);
+      const slide=reduced?0:smooth((t-2.42)/.88);
       const y=h*mix(.48,.233,slide);
-      c.save();c.translate(w*.5,y);c.scale(1.16-.16*a,1.16-.16*a);
+      c.save();c.translate(w*.5,y);
+      if(!reduced)c.scale(1.16-.16*a,1.16-.16*a);
       const shine=paint(c.createRadialGradient(0,0,0,0,0,fs*2.7),['#0b0004','#16000aec','#21001000']);
       c.globalAlpha=a;c.fillStyle=shine;c.fillRect(-w,-h,2*w,2*h);
       c.font='900 '+fs+'px Vazirmatn,system-ui,sans-serif';
@@ -277,6 +278,14 @@
       c.restore();
     }
     function scene(t){
+      // Keep the text, outcome and cue timings without sweeping the cannon
+      // or cascading the diagnostics when reduced motion is requested.
+      if(reduced){
+        if(!staticErrors)errors(2.27);
+        else errors(t);
+        headline(t);
+        return;
+      }
       errors(t);headline(t);
       const intro=smooth((t-2.37)/1.07);
       if(!intro)return;
@@ -333,7 +342,7 @@
         frame=document.createElement('canvas');
         frame.width=c.canvas.width;frame.height=c.canvas.height;
         frame.getContext('2d').drawImage(c.canvas,0,0);
-        fracture();
+        if(!reduced)fracture();
       }
       fall(t-4.43);
       return t>(reduced?5.15:5.92);
@@ -341,7 +350,7 @@
     return {
       draw,projector,
       reset(){phase='panic';frame=shards=staticErrors=null;notice.classList.remove('cyan-announce');},
-      resize(width,height){w=width;h=height;m=min(w,h);staticErrors=null;if(frame)fracture();}
+      resize(width,height){w=width;h=height;m=min(w,h);staticErrors=null;if(frame&&!reduced)fracture();}
     };
   };
 })();

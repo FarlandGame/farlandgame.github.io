@@ -122,6 +122,6 @@
       root.focus({preventScroll:true});
       start(); // Synchronous with the original cube click for mobile audio activation.
     }
-    return {destroy};
+    return {destroy, handleEscape:onBack};
   };
 })();

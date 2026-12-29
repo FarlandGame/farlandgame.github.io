@@ -1,0 +1,27 @@
+// Keep the supplied interleaving, credits and original audio. The live player
+// gets a single seekable file, even when the source has to travel in parts.
+import {readFile, mkdir, writeFile, rename, rm} from 'node:fs/promises';
+import {createHash, randomUUID} from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const source = new URL('../media/shorts/',import.meta.url);
+const dest = new URL('../dist/assets/films/',import.meta.url);
+export async function buildShorts(){
+  const films=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'));
+  await mkdir(dest,{recursive:true});
+  for(const [id,{parts,size,sha256}] of Object.entries(films)){
+    assert(/^[a-z][a-z-]+$/.test(id) && Number.isInteger(parts) && parts>0);
+    const chunks=[];
+    for(let i=1;i<=parts;i++){
+      chunks.push(await readFile(new URL(id+'-'+String(i).padStart(2,'0')+'.bin',source)));
+    }
+    const movie=Buffer.concat(chunks);
+    assert.equal(movie.length,size,id+' is incomplete');
+    assert.equal(createHash('sha256').update(movie).digest('hex'),sha256,id+' differs from the original');
+    const temporary=new URL(id+'.'+randomUUID()+'.tmp',dest);
+    try {
+      await writeFile(temporary,movie);
+      await rename(temporary,new URL(id+'.mp4',dest));
+    } finally {await rm(temporary,{force:true})}
+  }
+}

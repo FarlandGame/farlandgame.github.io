@@ -37,6 +37,7 @@ copy.es={heading:'Trabajos destacados',archive:'Ver el archivo',case:'Historia d
 copy.ko={heading:'대표 작품',archive:'아카이브 보기',case:'프로젝트 이야기',inspect:'이미지 확대',context:'프로젝트 선택',overview:'전체 보기',detail:'자세히',view:'작품 보기',close:'닫기',zoomIn:'확대',zoomOut:'축소',fit:'이미지 맞춤',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'애니메이션 책',apex:'THE APEX'},intro:'RokhDesk에서 이발사는 이란 달력으로 예약을 관리하고 고객별 서비스와 잔액을 한곳에서 확인할 수 있습니다.'};
 const colors = {
   rokhdesk: ['#adf7c5','#1c5247','#10312c'],
+  goldbrain: ['#ffe19a','#805d26','#2c2219'],
   nova: ['#d6c0ff','#523575','#2f184a'],
   book: ['#ffa3df','#66355c','#361c3a'],
   apex: ['#ff8f9d','#522744','#2c1d38']
@@ -60,12 +61,15 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
   if (!host) return;
   if (previousDialog?.open) previousDialog.close();
   const ui = copy[locale] || copy.fa;
-  const projects = (window.PORTFOLIO_PROJECTS || []).slice(0,4).filter(p=>!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id));
+  const projects = ['rokhdesk','nova','book','apex','goldbrain']
+    .map(id=>(window.PORTFOLIO_PROJECTS||[]).find(p=>p.id===id))
+    .filter(p=>p&&(!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id)));
   const tr = value => typeof value === 'string' ? value : value?.[locale] ?? value?.en ?? '';
   const category = id => window.STUDIO_LANGUAGE?.[locale]?.[id] ?? id;
   let selected = Math.max(0, projects.findIndex(project => project.id === currentId));
   if (!projects.length) return;
   host.className = 'exhibition';
+  host.style.setProperty('--ex-count',projects.length);
   host.innerHTML = `<div class="ex-layout">
     <header class="ex-header"><h2>${ui.heading}</h2><a class="ex-archive" href="#archive">${icon('grid')}<span>${ui.archive}</span></a></header>
     <div class="ex-tabs" role="tablist" aria-label="${ui.context}">${projects.map((p,index) => {
@@ -125,7 +129,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
       ${p.gallery?.length ? `<button type="button" data-ex-view="1" aria-pressed="${Boolean(currentView)}">${ui.detail}</button>` : ''}
       </div><button type="button" class="ex-expand" data-ex-inspect aria-label="${ui.inspect}" title="${ui.inspect}">${icon('expand')}</button></div>
     </div><div class="ex-info">
-      <div class="ex-info-main"><span class="ex-kind">${escape(category(p.category))}</span>
+      <div class="ex-info-main"><span class="ex-kind">${escape(p.id==='goldbrain'?window.STUDIO_LANGUAGE[locale].statuses.archived:category(p.category))}</span>
       <h3>${escape(tr(p.title))}</h3><p>${escape(p.id === 'rokhdesk' ? ui.intro : tr(p.summary))}</p></div>
       <div class="ex-info-foot"><div class="ex-tech">${p.tech.map(tag => `<span dir="auto">${escape(tag)}</span>`).join('')}</div>
       <a class="ex-case" href="${projectPath}${section ? '#' + section : ''}">${icon(p.id==='apex' || p.id==='rokhdesk' ? 'expand' : 'book')}${escape(window.STUDIO_LANGUAGE[locale][label])}</a></div>
@@ -173,7 +177,7 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
     zoom = 0;
     dialog.showModal();
     document.body.classList.add('ex-inspecting');
-    if (largeImage.complete) moveZoom(0);
+    if (largeImage.complete && largeImage.naturalWidth) moveZoom(0);
     if (typeof ResizeObserver !== 'undefined') sizeObserver.observe(viewport);
   }
 

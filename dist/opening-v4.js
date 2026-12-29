@@ -88,7 +88,9 @@ function showThemeLoadError(){
 // small black player synchronous so a tap can also start its video on iOS.
 const packs=new Map(),styles=new Set();
 let selection=0,warmTimer=0,paletteFinish=null;
+const seasons=new Set(['green','yellow','orange','pink']);
 function loadTheme(id){
+ if(seasons.has(id))id='seasons';
  const previous=packs.get(id);
  if(previous)return previous.ready?null:previous.promise;
  const group=document.getElementById('theme-pack-'+id)?.content;
@@ -117,13 +119,14 @@ function warmTheme(i){
   if(!closed&&themeStarted&&!overlayFlow&&(hover===i||keyFocus===i))loadTheme(themeIds[i])?.catch(()=>{});
  },130)
 }
-// These colours have no separate game. Finish on the selected cube's colour.
+// The four journeys finish with the original wave from the selected cube.
 function completePalette(i){
   const g=geometry(),pos=packedPositions(g)[i],ticket=selection;
   const cx=(g.cx+pos[0])/W*100,cy=(g.cy-pos[1]-hoverLift[i])/H*100;
   const film=document.createElement('div');
   film.setAttribute('aria-hidden','true');
-  film.style.cssText='position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:auto;';
+  film.dataset.seasonWave='';
+  film.style.cssText='position:absolute;inset:0;z-index:120;overflow:hidden;pointer-events:auto;';
   root.append(film);
   const duration=reduced?170:1240,animations=[];
   for(const delay of reduced?[0]:[0,115,204]){
@@ -160,7 +163,8 @@ function chooseTheme(i,shortcut){
     return;
   }
   const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,violet:window.createFarlandVioletMode,black:window.createFarlandBlackMode};
-  const common={root,lang,reduced,shortcut,sound:wanted,onExit:exit,onBack:returnToThemes};
+  if(seasons.has(id))factory[id]=window.createFarlandSeasonMode;
+  const common={id,root,lang,reduced,shortcut,sound:wanted,onExit:exit,onBack:returnToThemes};
   try{
     if(Object.hasOwn(factory,id)){
       if(typeof factory[id]!=='function')throw new Error('Missing theme script');
@@ -170,6 +174,26 @@ function chooseTheme(i,shortcut){
         redFlow.start();
       }else{
         overlayFlow=factory[id]({...common,colors,geometry,drawScene,rotate:rot,
+          controls:words.slice(0,3),
+          onSeasonEnd(){if(!closed && overlayFlow && chosenTheme===i) completePalette(i);},
+          cue(strength){
+            if(!wanted||!enabled||ac?.state!=='running')return;
+            if(!bus)makeBus();
+            const pan=(i-3.5)/6, at=ac.currentTime+.008;
+            if(strength==='breeze'){
+              noise(at,490,205,3.8,.062,Math.random()*.6-.3,1.15,'lowpass');
+              noise(at+.08,2150,4650,2.4,.012,-.2,.72);
+              return;
+            }
+            if(strength==='step'){
+              const foot=Math.random()*.2-.1;
+              noise(at,370+Math.random()*65,75,.22,.102,foot,.02,'lowpass');
+              noise(at+.02,5700,1560,.215,.024,foot,.022);
+              return;
+            }
+            noise(at,[4100,2400,6100,1350][[3,4,5,7].indexOf(i)],500,strength===2?.32:.11,strength===0?.04:.085,pan,.009);
+            tone(at,360+14*i,160+65*strength,.12,.04,pan,'sine',.004);
+          },
           themeIds,names:words.slice(6),onSelect(i){returnToThemes();chooseTheme(i);},
           initial:packedPositions(geometry()).map((pos,i)=>({pos,scale:hoverScale[i],lift:hoverLift[i]})),
           onSound(value){
@@ -836,12 +860,13 @@ soundBtn.addEventListener('click',()=>{wanted=!wanted;rememberSound();if(!wanted
 replayBtn.addEventListener('click',()=>{play();trySound();});exitBtn.addEventListener('click',skipStage);document.addEventListener('keydown',key,true);document.addEventListener('visibilitychange',visibility);window.addEventListener('resize',resize,{passive:true});if(studio)studio.inert=true;root.tabIndex=-1;root.focus({preventScroll:true});resize();
 const introRoute=new URLSearchParams(location.search).get('intro');
 const inGrove=['grove','pond','stone','crown','crossing','bridge','chest','chest-locked','hunt','castle','verdict','ruin','maze','desktop','flower','bloom','keyfilm','breach','fire','escape','ride','pit','meadow','choice','flash','anime'].includes(introRoute);
-const themesOnly=introRoute==='themes'||inGrove;
+const fieldOnly=introRoute==='field';
+const themesOnly=introRoute==='themes'||inGrove||fieldOnly;
 if(introRoute==='weapon'||introRoute==='language'){
  started=true;startGate();
  if(introRoute==='language')gate.showMenu?.();
  syncUI();render(t);animateHover();
-}else if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute)}
+}else if(themesOnly){settle();if(inGrove)chooseTheme(2,introRoute);else if(fieldOnly)chooseTheme(themeIds.indexOf('green'))}
 else play();
 root.dataset.ready='true';
 // Attempt audio immediately, without a start prompt. Respect browser autoplay policy and mute preference.

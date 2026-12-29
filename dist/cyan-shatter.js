@@ -150,15 +150,22 @@
     c.restore();
   }
 
-  window.createCyanShatter=(c,fx,colors)=>{
+  // The cut faces stay fixed across visits. Rotations, light and positions
+  // are local to the current frame and never modify the original geometry.
+  let pattern;
+  function fracturePattern(){
     let state=86423;
     const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
     const solid=solidCells(rand),sheet=sheetCells(rand);
-    const tones=colors.map(palette);
     const particles=Array.from({length:420},()=>({
       a:rand()*TAU,r:rand(),q:rand(),v:rand(),z:rand(),phase:rand()*TAU,
       spin:[rand()*12-6,rand()*12-6,rand()*10-5]
     }));
+    return {solid,sheet,particles};
+  }
+  window.createCyanShatter=(c,fx,colors)=>{
+    const {solid,sheet,particles}=pattern??=fracturePattern();
+    const tones=colors.map(palette);
     let w=1,h=1,m=1,texture,sourceLabel;
     const resize=(width,height)=>{w=width;h=height;m=min(w,h)};
     const surface=(width,height)=>{

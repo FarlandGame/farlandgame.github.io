@@ -1,6 +1,6 @@
 import {resetCycle} from './grove-cycle.mjs';
-import {makeChestFilm,bankChest} from './grove-gift.mjs';
-import {cofferWords,sprigName} from './grove-petal.mjs';
+import {makeChestFilm,bankChest} from './grove-gift.mjs?v=49';
+import {cofferWords,sprigName} from './grove-petal.mjs?v=49';
 import {trapHero,trapStrike,noKeyTitle} from './grove-snare.mjs';
 import {makeTimber} from './grove-timber.mjs';
 import {horizon,air,prefetch,haze,shelf} from './grove-ravine.mjs';
@@ -37,7 +37,7 @@ export function warmBridge(){
  if(globalThis.requestIdleCallback)requestIdleCallback(warm,{timeout:320});
  else setTimeout(warm,12)
 }
-export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=false,beside=false,hasKey=false,memory={greenKey:hasKey}}={}){
+export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},hero,arriving=false,beside=false,hasKey=false,memory={greenKey:hasKey}}={}){
  warmBridge();
  const {timber,anchor}=makeTimber({span,reduced});
  const text=captions[lang]||captions.en;
@@ -60,9 +60,10 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
    const prev=age;age+=dt;
    for(const [at,sound] of mode==='gift'?openingCues:trapCues)if(prev<at&&age>=at)cue(sound);
    if(mode==='trap'){
+    if(prev<trapStrike&&age>=trapStrike)announce(chestText[1]);
     if(age>=4.3)result='no-key'
    }else{
-    if(age>=6.6)memory.lilac=true;
+    if(prev<6.6&&age>=6.6){memory.lilac=true;announce(chestText[2])}
     if(age>=7.55){film=null;mode='';age=0;thanks=1.64}
    }
    return

@@ -124,6 +124,31 @@ test('Opening the safe does not leak into a new visit or create a key',()=>{
 
 import {makeBridge} from '../dist/grove-bridge.mjs';
 import {makeHunt} from '../dist/grove-hunt.mjs';
+import {cofferWords,sprigName} from '../dist/grove-petal.mjs';
+import {inventoryTotal} from '../dist/quest-inventory.mjs';
+
+for(const lang of ['fa','en','ja','ko','es','ru','zh']){
+ test('The chest announces its outcome once and keeps the flower separate from keys in '+lang,()=>{
+  const [prompt,missing,acquired]=cofferWords[lang];
+  const key=inventoryTotal(lang,1,false),flower=sprigName(lang);
+  assert.equal(inventoryTotal(lang,0,true),flower);
+  assert.equal(inventoryTotal(lang,1,true),key+' + '+flower);
+  assert.ok(acquired.toLowerCase().includes(flower.toLowerCase()));
+  for(const reduced of [false,true])for(const greenKey of [true,false]){
+   const messages=[],memory={greenKey,lilac:false};
+   const trial=makeBridge({lang,memory,reduced,beside:true,announce:text=>messages.push(text)});
+   assert.equal(trial.prompt,prompt);
+   trial.step(10);assert.ok(trial.interact());assert.ok(!trial.interact());
+   trial.step(1);assert.deepEqual(messages,[]);
+   trial.step(.7);assert.deepEqual(messages,greenKey?[]:[missing]);
+   trial.step(4.79);assert.ok(!memory.lilac);
+   trial.step(1.1);trial.step(10);
+   assert.deepEqual(messages,[greenKey?acquired:missing]);
+   assert.equal(memory.lilac,greenKey);
+   assert.equal(trial.canInspect,greenKey)
+  }
+ })
+}
 
 test('Leaving the failed attempt before the hammer lands still starts Violet from zero',()=>{
  resetCycle();

@@ -1,4 +1,4 @@
-import {sprigName} from './grove-petal.mjs';
+import {sprigName} from './grove-petal.mjs?v=49';
 import {drawLilac} from './grove-lilac.mjs';
 import {drawKey} from './key-model.mjs?v=34'
 // The inventory reads the same key flags as the cabin and the labyrinth.
@@ -32,8 +32,13 @@ const corner=`<svg aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke="#c
 export function greenLabel(lang){
  return ({fa:'کلید زمردی',en:'Emerald key',ru:'Изумрудный ключ',es:'Llave esmeralda',ja:'エメラルドの鍵',ko:'에메랄드 열쇠',zh:'翡翠钥匙'})[lang]||'Emerald key'
 }
+export function inventoryTotal(lang,keyCount,hasLilac){
+ const count=(copy[lang]||copy.en)[5]
+ if(!hasLilac)return count(keyCount)
+ return keyCount?count(keyCount)+' + '+sprigName(lang):sprigName(lang)
+}
 export function makeInventory({screen,lang,memory,onChange}){
- const rtl=lang==='fa',[title,gold,violet,empty,closeLabel,count]=copy[lang]||copy.en
+ const rtl=lang==='fa',[title,gold,violet,empty,closeLabel]=copy[lang]||copy.en
  const host=document.createElement('div')
  host.className='kq';host.lang=lang;host.dir=rtl?'rtl':'ltr'
  host.innerHTML=`
@@ -46,8 +51,8 @@ export function makeInventory({screen,lang,memory,onChange}){
     </button>
     <div id="kq-title">${title}</div>
     <div class="kq-divider" aria-hidden="true"><i></i></div>
-    <div id="kq-total" aria-live="polite"></div>
-    <div class="kq-tray"></div>
+    <div id="kq-total" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="kq-tray" role="list"></div>
   </div>
  </div>`
  screen.append(host)
@@ -63,10 +68,11 @@ export function makeInventory({screen,lang,memory,onChange}){
   if(held&1)keys.push(['gold',gold])
   if(held&2)keys.push(['violet',violet])
   if(held&4)keys.push(['green',greenLabel(lang)])
-  total.textContent=keys.length||!(held&8)?count(keys.length):sprigName(lang)
+  total.textContent=inventoryTotal(lang,keys.length,memory.lilac)
+  total.classList.toggle('kq-both',!!(held&8)&&keys.length>0)
   if(held&8)keys.push(['lilac',sprigName(lang)])
   if(!keys.length)keys.push(['empty',empty])
-  tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}">${piece(type)}<span>${name}</span></div>`).join('')
+  tray.innerHTML=keys.map(([type,name])=>`<div class="kq-piece kq-${type}" role="listitem">${piece(type)}<span>${name}</span></div>`).join('')
   for(const el of tray.querySelectorAll('canvas[data-metal]')){
    const c=el.getContext('2d')
    if(el.dataset.metal==='lilac'){

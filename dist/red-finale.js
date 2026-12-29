@@ -48,8 +48,8 @@
     const main = canvas.getContext('2d');
     const pixel = surface(), p = pixel.getContext('2d', {alpha: false, willReadFrequently: true});
     const heldFrame = surface(512,512), hold = heldFrame.getContext('2d',{alpha:false});
-    const glassFrame=surface(), glass=glassFrame.getContext('2d',{alpha:false});
-    const pressureFrame=surface(), pressure=pressureFrame.getContext('2d',{alpha:false});
+    const glassFrame=surface(), glass=glassFrame.getContext('2d',{alpha:false,willReadFrequently:true});
+    const pressureFrame=surface(), pressure=pressureFrame.getContext('2d',{alpha:false,willReadFrequently:true});
     const brokenFrame=surface(), broken=brokenFrame.getContext('2d',{alpha:false});
     const video = document.createElement('video');
     video.muted = true; video.defaultMuted = true; video.volume = 0;
@@ -68,11 +68,12 @@
     let W = 1, H = 1, pw = 1, ph = 1, dpr = 1, disposed = false, prepared = false;
     let preparePromise, videoFailed = false, playPending = false, started = false, hidden = document.hidden, suspended = false;
     let held = false, phase = 'idle', currentAge = 0, fallbackUsed = false;
+    let quietPlate=null;
     let completed=false,playbackStatus='idle',playbackError=null,playBlocked=false,playGeneration=0;
     let lastWallAge=null,wallAge=0,performanceActive=false,performanceEnded=false,tailElapsed=0;
     let lastVideoTime=0,lastProgressAt=0,waitingSeconds=0;
     let pixelReadable=true,liveFrame=false,mediaTime=null;
-    let watcherBackground='#fe0000',watcherStart=-1,watcherFrames=0,watcherDone=false,watcherActive=false;
+    let watcherBackground='#fe0000',watcherOpacity=0,watcherFrames=0,watcherDone=false,watcherActive=false;
     const fired = new Set(), cleanups = new Set();
     const sourceFrames=new Map();
 
@@ -101,7 +102,7 @@
     function prepare() {
       if (disposed) return Promise.resolve(false);
       if (preparePromise) return preparePromise;
-      const movie = new Promise(resolve => {
+      const movie = reduced ? Promise.resolve(false) : new Promise(resolve => {
         let settled = false;
         const finish = ok => {
           if (settled) return; settled = true; clearTimeout(timer);
@@ -223,22 +224,32 @@
     }
     function resize(width, height) {
       if (disposed) return;
-      W = Math.max(1, width); H = Math.max(1, height); dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w=Math.max(1,width),h=Math.max(1,height);
+      const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2350000/(w*h)));
+      const outputW=Math.round(w*ratio),outputH=Math.round(h*ratio);
+      if(w===W&&h===H&&dpr===ratio&&canvas.width===outputW&&canvas.height===outputH&&shards.length)return;
+      W=w; H=h; dpr=ratio;
       // A finer raster keeps the face and hand movements readable while retaining
       // a light pixel texture. Both the source and stage need enough resolution.
       pw = Math.max(192, Math.min(W < 700 ? 360 : 640, Math.round(W / (W < 700 ? 1.2 : 2.2))));
       ph = Math.max(80, Math.round(pw * H / W)); pixel.width = pw; pixel.height = ph;
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      if(canvas.width!==outputW)canvas.width=outputW;
+      if(canvas.height!==outputH)canvas.height=outputH;
       main.imageSmoothingEnabled=false;p.imageSmoothingEnabled=true;
-      glassFrame.width=brokenFrame.width=pressureFrame.width=pw;glassFrame.height=brokenFrame.height=pressureFrame.height=ph;
-      glassCaptured=brokenCaptured=false;glassPixels=null;pressurePixels=null;
+      glassFrame.width=pw;glassFrame.height=ph;
+      if(!reduced){brokenFrame.width=pressureFrame.width=pw;brokenFrame.height=pressureFrame.height=ph;}
+      glassCaptured=brokenCaptured=false;glassPixels=pressurePixels=radialField=null;
+      quietPlate=null;
+      buildShards();
+    }
+    function preparePressure(){
+      if(reduced||radialField)return;
       radialField=new Float32Array(pw*ph*2);
       const s=Math.min(pw,ph),cx=pw*.5,cy=ph*.46;
       for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){
         const n=(y*pw+x)*2,r=Math.hypot((x-cx)/s,(y-cy)/s);
         radialField[n]=r;radialField[n+1]=Math.exp(-r*r*5.2);
       }
-      buildShards();
     }
 
     function cue(age) {
@@ -397,23 +408,26 @@
       const shade=p.createRadialGradient(pw*.5,ph*.43,pw*.08,pw*.5,ph*.45,Math.max(pw,ph)*.72);
       shade.addColorStop(0,'#00000000');shade.addColorStop(1,'#000000bd');
       p.fillStyle=shade;p.fillRect(0,0,pw,ph);film(0,.65);
-      glass.drawImage(pixel,0,0);glassPixels=glass.getImageData(0,0,pw,ph);
-      pressurePixels=pressure.createImageData(pw,ph);glassCaptured=true;
+      glass.drawImage(pixel,0,0);glassCaptured=true;
+      if(reduced)return;
+      preparePressure();
+      // The glass is opaque. Each sample can copy an entire pixel in one operation.
+      glassPixels=new Uint32Array(glass.getImageData(0,0,pw,ph).data.buffer);
+      pressurePixels=pressure.createImageData(pw,ph);
     }
     function pressureGlass(elapsed,quiet){
       if(quiet||!glassPixels||!pressurePixels)return glassFrame;
-      const source=glassPixels.data,dest=pressurePixels.data,s=Math.min(pw,ph),cx=pw*.5,cy=ph*.46;
+      const source=glassPixels,dest=new Uint32Array(pressurePixels.data.buffer),s=Math.min(pw,ph),cx=pw*.5,cy=ph*.46;
       const kick=.17*Math.exp(-elapsed*7.5)*Math.cos(elapsed*13.5);
       const breathing=.011*Math.sin(elapsed*2.7)*(1-Math.exp(-elapsed*3));
       const pressureAmount=kick+breathing,ringRadius=elapsed*1.45,ringStrength=.035*Math.exp(-elapsed*5.5);
       for(let y=0;y<ph;y++)for(let x=0;x<pw;x++){
         const n=y*pw+x,field=n*2,r=radialField[field],falloff=radialField[field+1];
-        const distance=(r-ringRadius)*12,wave=Math.exp(-distance*distance)*ringStrength;
+        const distance=(r-ringRadius)*12,wave=Math.abs(distance)>4?0:Math.exp(-distance*distance)*ringStrength;
         const scale=1+pressureAmount*falloff+wave;
         const sx=clamp(Math.round(cx+(x-cx)/scale),0,pw-1);
         const sy=clamp(Math.round(cy+(y-cy)/(1+pressureAmount*falloff*1.33+wave)+kick*s*.12*falloff),0,ph-1);
-        const from=(sy*pw+sx)*4,to=n*4;
-        dest[to]=source[from];dest[to+1]=source[from+1];dest[to+2]=source[from+2];dest[to+3]=255;
+        dest[n]=source[sy*pw+sx];
       }
       pressure.putImageData(pressurePixels,0,0);return pressureFrame;
     }
@@ -529,6 +543,13 @@
       }
       film(time,.25*Math.max(0,1-elapsed/2.3));
     }
+    function quietStill(age){
+      if(age>=QUIET.black+.6&&age<QUIET.ritual){
+        const source=age<QUIET.ritual-1.35?covered:reveal;
+        return source.complete&&source.naturalWidth?source:null;
+      }
+      return age>=QUIET.impact+2.65&&age<QUIET.fall?glassFrame:null;
+    }
     function reducedScene(age,time){
       background(time*.10,.42);
       if(age<QUIET.black)return;
@@ -543,6 +564,8 @@
         p.fillStyle=`rgba(0,0,0,${fade})`;p.fillRect(0,0,pw,ph);
       }
     }
+    const [redInk,greenInk,blueInk]=[6,7,8].map(step=>
+      Uint8ClampedArray.from({length:256},(_,value)=>Math.round(value/step)*step));
     function palette() {
       if (!pixelReadable) return;
       try {
@@ -555,29 +578,32 @@
           }
           // Keep warm bone, deep wine and charcoal distinct while reducing the
           // photographic footage's smooth gradients to visible pixel-art tones.
-          data[i] = Math.round(data[i] / 6) * 6;
-          data[i + 1] = Math.round(data[i + 1] / 7) * 7;
-          data[i + 2] = Math.round(data[i + 2] / 8) * 8;
+          data[i]=redInk[data[i]];
+          data[i+1]=greenInk[data[i+1]];
+          data[i+2]=blueInk[data[i+2]];
         }
         p.putImageData(image, 0, 0);
       } catch (_) { pixelReadable = false; /* Nearest-neighbour rasterisation still works. */ }
     }
-    function drawWatcherFlash(age){
-      watcherActive=false;
+    function drawWatcher(age){
+      watcherActive=false;watcherOpacity=0;
       if(reduced||hidden||suspended||watcherDone)return;
       if(age>=NORMAL.lunge){watcherDone=true;return;}
-      if(age<NORMAL.retreat+.20||!watcher.complete||!watcher.naturalWidth)return;
-      // A missed exact timestamp still gets one visible draw inside the black pause.
-      // Cap both elapsed time and draw count: one frame at30Hz, two at60Hz, no repeat.
-      if(watcherStart<0)watcherStart=age;
-      if(age-watcherStart>=1/30-.00001||watcherFrames>=2){watcherDone=true;return;}
+      if(age<=NORMAL.retreat||!watcher.complete||!watcher.naturalWidth)return;
+      // The original still now develops in the dark across the full pause.
+      // Ease back to black on both sides, including on slow or skipped frames.
+      const progress=(age-NORMAL.retreat)/(NORMAL.lunge-NORMAL.retreat);
+      watcherOpacity=.24*Math.sin(progress*Math.PI)**2;
       watcherFrames++;watcherActive=true;phase='watcher-flash';
+      main.save();
       main.fillStyle=watcherBackground;main.fillRect(0,0,canvas.width,canvas.height);
       const scale=Math.min(canvas.width/watcher.naturalWidth,canvas.height/watcher.naturalHeight);
       const width=watcher.naturalWidth*scale,height=watcher.naturalHeight*scale;
       main.imageSmoothingEnabled=true;
       main.drawImage(watcher,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
-      main.imageSmoothingEnabled=false;
+      main.globalAlpha=1-watcherOpacity;
+      main.fillStyle='#000';main.fillRect(0,0,canvas.width,canvas.height);
+      main.restore();
     }
     function draw({age=0,time=age}={}){
       if(disposed||!main||!p)return;
@@ -585,6 +611,12 @@
       advanceClock(age);cue(currentAge);
       try{onMediaTime(mediaTime);}catch(_){/* Optional audio cannot block the visual journey. */}
       if(!reduced)time=currentAge;
+      else{
+        // Keep the audio clock moving while the reduced-motion image is still.
+        const plate=quietStill(currentAge);
+        if(plate&&plate===quietPlate)return;
+        quietPlate=plate;
+      }
       p.setTransform(1,0,0,1,0,0);p.globalAlpha=1;p.globalCompositeOperation='source-over';
       if(reduced){
         phase=currentAge<QUIET.black?'black':currentAge<QUIET.ritual?'ritual':currentAge<QUIET.impact?'retreat':currentAge<QUIET.fall?'cracked':'dissolve';
@@ -593,7 +625,7 @@
         background(time,currentAge>NORMAL.retreat&&currentAge<NORMAL.lunge?.10:1);
         if(currentAge<NORMAL.black)phase='black';
         else if(currentAge<NORMAL.ritual){phase='ritual';ritual(currentAge,time);}
-        else if(currentAge<NORMAL.retreat){phase='retreat';retreat(currentAge,time);}
+        else if(currentAge<NORMAL.retreat){phase='retreat';preparePressure();retreat(currentAge,time);}
         else if(currentAge<NORMAL.lunge){phase='blackout';p.fillStyle='#000';p.fillRect(0,0,pw,ph);}
         else if(currentAge<NORMAL.impact){phase='lunge';lunge(currentAge,time);}
         else if(currentAge<NORMAL.fall){phase='cracked';crackedGlass(currentAge,time);}
@@ -605,14 +637,14 @@
       palette();
       main.setTransform(1,0,0,1,0,0);main.globalAlpha=1;main.globalCompositeOperation='source-over';
       main.imageSmoothingEnabled=false;main.clearRect(0,0,canvas.width,canvas.height);main.drawImage(pixel,0,0,canvas.width,canvas.height);
-      drawWatcherFlash(currentAge);
+      drawWatcher(currentAge);
     }
     function destroy() {
       if(disposed)return;disposed=true;video.pause();try{onMediaTime(null);}catch(_){}
       playGeneration++;video.removeEventListener('error',mediaFailure);
       document.removeEventListener('visibilitychange', visibility);
       for (const cancel of [...cleanups]) cancel(); cleanups.clear();
-      video.removeAttribute('src'); video.load(); covered.removeAttribute('src'); reveal.removeAttribute('src');watcher.removeAttribute('src');watcherDone=true;watcherActive=false;
+      if(!reduced){video.removeAttribute('src');video.load();} covered.removeAttribute('src'); reveal.removeAttribute('src');watcher.removeAttribute('src');watcherDone=true;watcherActive=false;
       pixel.width=pixel.height=heldFrame.width=heldFrame.height=glassFrame.width=glassFrame.height=brokenFrame.width=brokenFrame.height=pressureFrame.width=pressureFrame.height=1;shards=[];fractureRays=[];glassPixels=pressurePixels=radialField=null;
       for(const cache of sourceFrames.values()){cache.sprite.width=cache.sprite.height=1;}sourceFrames.clear();
     }
@@ -627,7 +659,7 @@
         completed,playbackStatus,playbackError,waitingSeconds,canRetry:!reduced&&!performanceEnded&&(videoFailed||!!video.error||playBlocked||waitingSeconds>=8),
         fallbackUsed, width: W, height: H, pixelWidth: pw, pixelHeight: ph, cues: [...fired],
         sourceTreatment:{mode:'original-video-pixelated',spriteWidth:SPRITE_WIDTH,backgroundRemoved:false,cachedSources:sourceFrames.size},
-        watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive}})
+        watcherFlash:{ready:watcher.complete&&watcher.naturalWidth>0,shown:watcherFrames>0,frames:watcherFrames,active:watcherActive,opacity:watcherOpacity}})
     };
   };
 })();

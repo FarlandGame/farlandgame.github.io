@@ -4,6 +4,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
 import {createRequire} from 'node:module';
+import {renderShort,shortIDs} from './build-screenings.mjs';
 import {decode} from './sync-works.mjs';
 import {languages} from './sync-works-adapters.mjs';
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -26,9 +27,10 @@ function shell(lang,title,description,url,paths,media,content){
  const head=labels[lang];
  const archive=url.startsWith(site+'archive/');
  const extra=archive?'<link rel="stylesheet" href="/archive-wall.css?v=prints-1"><script defer src="/language.js"></script><script defer src="/works-index.js"></script><script defer src="/archive-wall.js?v=prints-1"></script><script defer src="/discovery.js?v=prints-1"></script>':'';
- return '<!doctype html>\n<html lang="'+lang+'" dir="'+(lang==='fa'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' · Farland_game</title><meta name="description" content="'+esc(description)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:type" content="article"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(media||site+'assets/social-violet.jpg')+'"><link rel="canonical" href="'+esc(url)+'">'+languages.map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+esc(paths(l))+'">').join('')+'<link rel="stylesheet" href="/studio.css?v=violet-2"><link rel="stylesheet" href="/item-pages.css"><link rel="stylesheet" href="/sound.css?v=score-1"><script defer src="/sound.js?v=studio-15"></script>'+extra+'<link rel="icon" href="/assets/mark.svg"></head><body class="project-page'+(archive?' archive-edition':'')+'"><header><div class="static-bar"><a class="brand" href="/?lang='+lang+'#archive"><img src="/assets/mark.svg" alt=""><span>FARLAND_GAME</span></a><nav class="static-languages">'+languages.map(l=>'<a lang="'+l+'" hreflang="'+l+'" href="'+esc(paths(l))+'"'+(l===lang?' aria-current="page"':'')+'>'+names[l]+'</a>').join('')+'</nav></div></header><main class="static-project">'+content+'</main><footer class="static-footer"><div class="area footer-tail"><a href="/?lang='+lang+'#archive">'+head[0]+'</a><a dir="ltr" href="mailto:farland.game158@gmail.com">farland.game158@gmail.com</a></div></footer></body></html>\n';
+ return '<!doctype html>\n<html lang="'+lang+'" dir="'+(lang==='fa'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' · '+esc(vocabulary[lang].identity)+'</title><meta name="description" content="'+esc(description)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:type" content="article"><meta property="og:url" content="'+esc(url)+'"><meta property="og:image" content="'+esc(media||site+'assets/social-violet.jpg')+'"><link rel="canonical" href="'+esc(url)+'">'+languages.map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+esc(paths(l))+'">').join('')+'<link rel="stylesheet" href="/studio.css?v=violet-2"><link rel="stylesheet" href="/item-pages.css"><link rel="stylesheet" href="/sound.css?v=49"><script defer src="/sound.js?v=49"></script>'+extra+'<link rel="icon" href="/assets/mark.svg"></head><body class="project-page'+(archive?' archive-edition':'')+'"><header><div class="static-bar"><a class="brand" href="/?lang='+lang+'#archive"><img src="/assets/mark.svg" alt=""><span>FARLAND_GAME</span></a><nav class="static-languages">'+languages.map(l=>'<a lang="'+l+'" hreflang="'+l+'" href="'+esc(paths(l))+'"'+(l===lang?' aria-current="page"':'')+'>'+names[l]+'</a>').join('')+'</nav></div></header><main class="static-project">'+content+'</main><footer class="static-footer"><div class="area footer-tail"><a href="/?lang='+lang+'#archive">'+head[0]+'</a><a href="/portfolio/" hreflang="en">'+esc(vocabulary[lang].identity)+'</a><a dir="ltr" href="mailto:farland.game158@gmail.com">farland.game158@gmail.com</a></div></footer></body></html>\n';
 }
 function render(item,lang,byID){
+ if(shortIDs.includes(item.id))return renderShort(item,lang,byID);
  const t=labels[lang],url=l=>site+item.path.replace('{lang}',l),[tl,title]=trans(item.title,lang),[sl,desc]=trans(item.summary,lang),[rl,role]=trans(item.role,lang);
  const untranslated=desc&&sl!==lang?sl:tl!==lang?tl:null;
  const related=item.related.filter(id=>byID.has(id)&&id!==item.id).slice(0,2);
@@ -91,10 +93,10 @@ export async function buildItems(base=root){
  const works=decode(await readFile(join(base,'works-index.js'),'utf8')),byID=new Map(works.map(w=>[w.id,w]));
  assert(byID.size===works.length,'Duplicate canonical IDs');
  const visibleCases=works.filter(w=>w.path.startsWith('work/')).map(w=>w.id);
- await writeFile(join(base,'curated-visibility.js'),'window.STUDIO_VISIBLE_CASES = '+JSON.stringify(visibleCases)+';\n');
+ await writeFile(join(base,'curated-visibility.js'),'window.STUDIO_VISIBLE_CASES = '+JSON.stringify(visibleCases)+';\nwindow.STUDIO_SHORTS = '+JSON.stringify(shortIDs.filter(id=>byID.has(id)))+';\n');
  const own=works.filter(w=>w.path.startsWith('item/')),folder=join(base,'item');
  await mkdir(folder,{recursive:true});
- const urls=[];
+ const urls=[site+'portfolio/',site+'portfolio/software/'];
  for(const item of own){
    await Promise.all(languages.map(async lang=>{
      const path=item.path.replace('{lang}',lang);const folder=join(base,path);await mkdir(folder,{recursive:true});

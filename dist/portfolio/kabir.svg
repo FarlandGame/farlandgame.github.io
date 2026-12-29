@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" shape-rendering="crispEdges">
+  <title>Kabir · Farland_game</title>
+  <rect width="10" height="10" fill="#e9a1f3"/>
+  <rect x="1" y="1" width="8" height="8" fill="#111"/>
+  <path fill="#fff" d="M2 3h2v1H2zM6 3h2v1H6zM3 6h4v1H6v1H4V7H3z"/>
+</svg>

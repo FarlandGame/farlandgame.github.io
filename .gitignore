@@ -14,6 +14,17 @@ desktop.ini
 /dist/sitemap-items.xml
 /.playwright-mcp/
 /dist/assets/black-cinematic/*.mp4
+/dist/assets/films/*.mp4
 
 /_site/
 /tools/site-pack/node_modules/
+
+# Reassembled by tools/build-violet-media.mjs
+/dist/assets/violet/grip.webp
+/dist/assets/violet/visitor.webp
+/dist/assets/violet/heart.m4a
+/dist/assets/violet/heart.mp3
+/dist/assets/violet/keyhole-instrumental.m4a
+/dist/assets/violet/keyhole-instrumental.ogg
+/dist/assets/violet/peel.m4a
+/dist/assets/violet/peel.mp3

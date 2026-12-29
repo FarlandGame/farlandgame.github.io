@@ -13,8 +13,9 @@
   const soundBase = new URL('.', document.currentScript.src);
   const scoreURL = new URL('assets/studio-score.mjs', soundBase).href;
   const redScoreURL = new URL('red-audio.js?v=14.0', soundBase).href;
-  const redStyleURL = new URL('red-site.css?v=11.0', soundBase).href;
+  const redStyleURL = new URL('red-site.css?v=49', soundBase).href;
   const isRed = () => document.documentElement.dataset.farlandTheme === 'red';
+  const reading = !document.getElementById('studio');
   let redScore, redLoading, redRefresh = 0;
   function ensureThemeStyle() {
     const theme = document.documentElement.dataset.farlandTheme;
@@ -22,12 +23,14 @@
       const file = theme + '-site.css';
       if (!document.querySelector('link[href*="' + file + '"]')) {
         const link=document.createElement('link');
-        link.rel='stylesheet';link.href=new URL(file+(theme==='cyan'?'?v=4':'?v=1'),soundBase).href;document.head.append(link);
+        link.rel='stylesheet';link.href=new URL(file+(theme==='cyan'?'?v=49':'?v=1'),soundBase).href;document.head.append(link);
       }
       return;
     }
     if (!isRed() || [...document.querySelectorAll('link[rel=stylesheet]')].some(link => new URL(link.href).pathname.endsWith('/red-site.css'))) return;
-    const link=document.createElement('link');link.rel='stylesheet';link.href=redStyleURL;document.head.append(link);
+    const link=document.createElement('link');link.rel='stylesheet';link.href=redStyleURL;
+    if (reading) link.media='screen';
+    document.head.append(link);
   }
   ensureThemeStyle();
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
@@ -39,6 +42,9 @@
   }
 
   let prefs = settings();
+  // Reading a résumé or a case study should be silent, even after a game.
+  // Keep the visitor's volume, but let them opt into each channel on this page.
+  if (reading) prefs.music = prefs.effects = false;
   function openingMutePreference() {try{return localStorage.getItem('farland-opening-muted')==='true';}catch{return false;}}
   let mutedByOpening=openingMutePreference();
   let context, master, scoreLevel, buffer, source, loading, streamError = false;
@@ -53,7 +59,7 @@
     return Array.from(document.querySelectorAll('video,audio')).some(el => !el.paused && !el.ended && !el.error);
   }
   function mayPlay() {
-    return active && !mutedByOpening && !document.documentElement.classList.contains('farland-opening-v4') && !document.hidden && foreground && !mediaPlaying();
+    return active && !mutedByOpening && !document.documentElement.classList.contains('farland-opening-v4') && !document.hidden && foreground && !document.documentElement.classList.contains('screening-now') && !mediaPlaying();
   }
   function show() {
     if (!ui) return;
@@ -183,11 +189,11 @@
     // A prior intro gesture can unlock the new score. If a browser deferred that
     // resume, an ordinary trusted interaction retries both contexts here.
     if (active && context?.state === 'running' && (!isRed() || !prefs.music || redScore?.state().playing)) return;
-    const mediaIntent = event.target?.closest?.('video,audio,.deck-play,[data-track],.cutroom-play');
+    const mediaIntent = event.target?.closest?.('video,audio,.deck-play,[data-track],.cutroom-play,[data-film]');
     activateAudio(!mediaIntent);
   }
   const gestures = ['pointerup','keydown','click'];
-  for (const name of gestures) document.addEventListener(name,unlock,true);
+  if (!reading) for (const name of gestures) document.addEventListener(name,unlock,true);
 
   // Each gesture has a short interval and a different envelope. Hover is deliberately quiet.
   const cues = {
@@ -237,8 +243,9 @@
     cue(kind);
   },true);
   document.addEventListener('change', e=>{if(e.target.matches?.('select'))cue('select');});
-  window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}else if(e.key==='farland-opening-muted'){mutedByOpening=openingMutePreference();refresh();}});
+  if (!reading) window.addEventListener('storage',e=>{if(e.key===settingsKey){prefs=settings();refresh();}else if(e.key==='farland-opening-muted'){mutedByOpening=openingMutePreference();refresh();}});
   document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('farland:screening',refresh);
   window.addEventListener('farland:intro-end',()=>{
     mutedByOpening=openingMutePreference();
     const priorGesture=!navigator.userActivation || navigator.userActivation.hasBeenActive;
@@ -290,9 +297,10 @@
       else {
         prefs={music:musicBox.checked,effects:fxBox.checked,volume:Number(volumeSlider.value)/100};
         mutedByOpening=false;
-        try{localStorage.setItem('farland-opening-muted',String(!prefs.music&&!prefs.effects));}catch{}
+        if (!reading) try{localStorage.setItem('farland-opening-muted',String(!prefs.music&&!prefs.effects));}catch{}
       }
-      save();unlock(e);refresh();
+      if (!reading) save();
+      unlock(e);refresh();
     });
     ui.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closePanel(true);}});
     ui.addEventListener('focusout',e=>{if(!ui.contains(e.relatedTarget))closePanel(false);});
@@ -304,7 +312,7 @@
     if(!ui)buildMixer();
     closePanel(false);host.replaceChildren(ui);refresh();
   };
-  if (!document.getElementById('studio') && document.body) {
+  if (reading && document.body && !document.getElementById('studio-sound')) {
     const host=document.createElement('div');host.className='sound-corner';
     document.body.append(host);window.mountStudioSound(host,document.documentElement.lang);
   }

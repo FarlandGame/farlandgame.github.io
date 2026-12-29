@@ -73,6 +73,20 @@
       }
       drawScene(pieces,x,y,c,t<1.6?null:(face,mid)=>fx.glass(face,mid,t*1.6,smooth((t-1.60)/.19),size));
       if(lock>.35){
+        // All nine lights return on the inside of the pearl. Keep them on
+        // its perimeter, clear of the moving glass and the gold spark.
+        const reveal=smooth((t-1.24)/.54)*(1-snap);
+        for(let i=0;i<9;i++){
+          const a=t*.49+tau*i/9;
+          const px=x+r*.79*cos(a),py=y+r*.79*sin(a);
+          const side=r*.034;
+          fx.glow(px,py,r*.122,'#4dffcf',.44*reveal);
+          c.save();c.translate(px,py);c.rotate(PI*.25);
+          c.globalAlpha=reveal*.86;c.fillStyle='#91ffe7';
+          c.fillRect(-side*.5,-side*.5,side,side);
+          c.lineWidth=max(1,m*.0014);c.strokeStyle='#e2ffff';c.strokeRect(-side*.5,-side*.5,side,side);
+          c.restore();
+        }
         c.save();c.globalCompositeOperation='lighter';
         for(let i=0;i<3;i++){
           const a=t*3.8+i*2.09;

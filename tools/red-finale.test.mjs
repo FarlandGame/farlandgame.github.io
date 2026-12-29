@@ -89,7 +89,8 @@ async function fixture(t, {ready = true, reduced = false, blocked = false} = {})
     setTimeout(fn, delay) { const id = ++timerId; timers.set(id, {fn, due: clock + delay / 1000}); return id; },
     clearTimeout: id => timers.delete(id)});
   runInContext(source, context, {filename: 'dist/red-finale.js'});
-  const finale = window.createFarlandRedFinale(new Canvas(), {reduced, onCue: cue => cues.push(cue), onMediaTime: time => media.push(time)});
+  const canvas = new Canvas();
+  const finale = window.createFarlandRedFinale(canvas, {reduced, onCue: cue => cues.push(cue), onMediaTime: time => media.push(time)});
   const prepared = finale.prepare();
   movie.blocked = blocked;
   if (ready) movie.ready();
@@ -103,7 +104,7 @@ async function fixture(t, {ready = true, reduced = false, blocked = false} = {})
     await flush();
     return finale.state();
   };
-  return {finale, movie, document, cues, media, draw, prepared};
+  return {canvas, finale, movie, document, cues, media, draw, prepared};
 }
 const postPerformance = new Set(['retreat', 'blackout', 'watcher-flash', 'lunge', 'cracked', 'shards', 'dissolve']);
 
@@ -203,10 +204,50 @@ test('hidden and suspended intervals stop sound and do not fast-forward media or
   assert(next.age - first.age < .15);
 });
 
+test('the watcher emerges gradually in the gap between retreat and lunge', async t => {
+  const h = await fixture(t);
+  await h.draw(0); await h.draw(.6);
+  h.movie.advance(2); await h.draw(3);
+  h.movie.finish(); await h.draw(4);
+  const samples = [];
+  for (const age of [5.26, 5.34, 5.43, 5.57, 5.71, 5.80, 5.88]) {
+    const {watcherFlash} = await h.draw(age);
+    samples.push(watcherFlash.opacity);
+    assert(watcherFlash.opacity >= 0 && watcherFlash.opacity <= .24);
+  }
+  assert.equal(samples[0], 0);
+  assert.equal(samples[6], 0);
+  assert(samples[1] < samples[2] && samples[2] < samples[3]);
+  assert(samples[3] > samples[4] && samples[4] > samples[5]);
+  assert.equal(h.finale.state().watcherFlash.frames, 5);
+});
+
+test('the output raster keeps a bounded size at high resolutions and follows rotation', async t => {
+  const {finale, canvas} = await fixture(t);
+  finale.resize(3840, 2160);
+  assert(canvas.width * canvas.height < 2355000);
+  assert(Math.abs(canvas.width / canvas.height - 16 / 9) < .002);
+  finale.resize(390, 844);
+  assert.equal(canvas.width, 390);
+  assert.equal(canvas.height, 844);
+});
+
 test('reduced motion keeps its still-image path and can finish without a playable video', async t => {
   const h = await fixture(t, {ready: false, reduced: true});
+  let paints = 0;
+  h.canvas.context.drawImage = () => { paints++; };
   await h.draw(0); await h.draw(1);
+  const held = paints;
+  await h.draw(4);
+  assert.equal(paints, held, 'still frames should sleep while media time continues');
+  assert.equal(h.media.at(-1), 3.7);
+  h.finale.resize(240, 320);
+  await h.draw(5);
+  assert.equal(paints, held + 1, 'rotation must repaint the still');
   const done = await h.draw(h.finale.duration + .1);
   assert.equal(done.completed, true);
   assert.equal(h.movie.playCalls.length, 0);
+  assert.equal(h.movie.loadCalls, 0, 'the still-image route must not fetch the movie');
+  assert.equal(done.watcherFlash.shown, false);
+  assert.equal(done.watcherFlash.opacity, 0);
 });

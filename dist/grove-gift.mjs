@@ -2,7 +2,7 @@
 // Screen transforms interpolate from the actual left bank on every resize.
 import {drawCoffer,warmCoffer} from './grove-coffer.mjs';
 import {drawLilac,warmLilac} from './grove-lilac.mjs';
-import {makeType} from './grove-scripture.mjs';
+import {makeType} from './grove-scripture.mjs?v=49';
 import {haze} from './grove-ravine.mjs';
 import {drawKey} from './key-model.mjs?v=34';
 import {ease,rand} from './grove-press.mjs';
