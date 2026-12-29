@@ -90,6 +90,26 @@ export function makeSound(context) {
     v.src.stop(at + duration + .01);
   }
 
+  // A steel plate seats very quickly, but its foundation keeps vibrating.
+  // Keep the low end centred so the blow also survives a mono downmix.
+  function impact(at, pitch, gain, tail) {
+    const v = voice(pitch * 3.4, 0);
+    v.pitch.setValueAtTime(pitch * 3.4, at);
+    v.pitch.exponentialRampToValueAtTime(pitch, at + .037);
+    v.pitch.exponentialRampToValueAtTime(pitch * .68, at + tail);
+    v.level.setValueAtTime(0, at);
+    v.level.linearRampToValueAtTime(gain, at + .006);
+    v.level.exponentialRampToValueAtTime(gain * .24, at + tail * .36);
+    v.level.exponentialRampToValueAtTime(.00001, at + tail);
+    v.src.start(at);
+    v.src.stop(at + tail + .01);
+  }
+
+  function clink(at, hz, level, pan) {
+    hit(at, hz * 2.7, hz * .64, .106, level, pan, .001, .96);
+    hit(at + .002, hz, hz * .973, .31, level * .27, pan, .001);
+  }
+
   // A slightly stretched partial gives the note a glass edge. The detuned
   // opposite-channel tail keeps a sense of space without a convolution buffer.
   function glass(at, hz, amp, pan, attack = .014) {
@@ -142,12 +162,48 @@ export function makeSound(context) {
       hit(at+.05, 1200, 160, .28, .24, -.1, .002, .92);
       hit(at+.09, 175, 2300, 1.74, .41, -.32, 1.29, .78);
       hit(at+.15, 285, 1190, 1.56, .34, .42, 1.18, 1.1);
-    } else if (name === 'iron') {
-      hit(at, 150, 43, .53, .45, .1, .007);
-      hit(at, 2500, 305, .19, .29, -.18, .003, 1.42);
-      hit(at+.026, 1031, 750, .63, .064, .11, .003);
-      hit(at+.09, 191, 84, .54, .13, .42, .018, 2.6);
-      hit(at+.226, 2140, 1914, .42, .032, -.44, .003);
+    } else if (name === 'ratchet') {
+      // Chain taking up slack under the falling wind.
+      hit(at, 169, 428, .53, .56, -.12, .28, 1.9);
+      for (const [i, dt] of [0, .134, .237, .31, .366].entries()) {
+        clink(at + dt, i % 2 ? 967 : 723, .26 + .038 * i, i % 2 ? -.48 : .45);
+      }
+    } else if (name === 'anvil') {
+      impact(at, 78, .43, .4);
+      hit(at, 3120, 416, .32, .44, -.13, .002, .8);
+      hit(at + .006, 373, 354, .79, .16, .15, .002);
+      hit(at + .01, 821, 795, .54, .086, -.25, .003);
+      clink(at + .079, 1563, .24, .42);
+      clink(at + .202, 1814, .15, -.55);
+    } else if (name === 'piston') {
+      // Both rails slide inwards. Cut the pressure just before the strike.
+      hit(at, 2470, 117, .25, .46, -.3, .005, .77);
+      hit(at + .021, 112, 610, .354, .69, -.32, .264, .89);
+      hit(at + .038, 380, 2360, .34, .47, .37, .249, 1.38);
+      hit(at + .044, 68, 153, .334, .24, 0, .259);
+      clink(at + .12, 412, .24, -.34);
+      clink(at + .214, 484, .27, .22);
+      clink(at + .283, 591, .28, -.1);
+    } else if (name === 'crush') {
+      impact(at, 52, .92, .94);
+      hit(at, 3680, 235, .29, .8, 0, .002, .71);
+      hit(at + .009, 698, 87, .77, .82, -.15, .012, .63);
+      hit(at + .014, 181, 121, .66, .34, .09, .004);
+      hit(at + .032, 523, 473, 1.07, .13, .2, .005);
+      // First reflection across the well, then loose hardware bouncing out.
+      hit(at + .115, 1010, 141, .67, .39, -.54, .008, .84);
+      hit(at + .205, 441, 130, .64, .26, .53, .014, .91);
+      clink(at + .077, 1133, .32, -.4);
+      clink(at + .17, 874, .25, .58);
+      clink(at + .332, 1691, .15, -.71);
+      clink(at + .426, 1650, .083, -.67);
+    } else if (name === 'vent') {
+      hit(at, 260, 88, .29, .18, 0, .004);
+      hit(at + .018, 3310, 462, 1.24, .57, -.58, .041, .77);
+      hit(at + .049, 2580, 579, 1.38, .52, .59, .148, .83);
+      hit(at + .084, 479, 96, .77, .56, -.1, .215, 1.83);
+      clink(at + .402, 641, .14, .3);
+      clink(at + .465, 649, .11, -.33);
     } else if (name === 'slash') {
       hit(at, 560, 3900, .166, .34, -.22, .044, .85);
       hit(at + .066, 3300, 620, .22, .28, .18, .016, .74);

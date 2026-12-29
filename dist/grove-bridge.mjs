@@ -1,7 +1,7 @@
 import {makeTimber} from './grove-timber.mjs';
 import {horizon,air,prefetch,haze,shelf} from './grove-ravine.mjs';
 import {shadeView} from './grove-shade.mjs';
-import {undercroft,tumble,descent,landing,hitTime,revive,warmShaft} from './grove-drop.mjs';
+import {undercroft,tumble,descent,landing,hitTime,slamTime,fallCues,revive,warmShaft} from './grove-drop.mjs';
 
 const {sin,cos,PI,max,min,abs,floor,exp}=Math,span=1420,start=1544,end=-78;
 const clamp=(v,a=0,b=1)=>max(a,min(v,b));
@@ -49,8 +49,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
   t+=dt;
   if(mode==='fall'){
    const prev=age;age+=dt;
-   if(prev<hitTime&&age>=hitTime)cue('iron');
-   if(prev<hitTime+.55&&age>=hitTime+.55)cue('burst');
+   for(const [at,sound] of fallCues)if(prev<at&&age>=at)cue(sound);
    if(age>=revive)result='fall';
    return
   }
@@ -163,22 +162,28 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
  function draw(c,w,h){
   if(!(w>0&&h>0))return;
   const falling=mode==='fall',depth=falling?descent(age):0;
-  const impact=max(0,age-hitTime);
+  const impact=max(0,age-hitTime),strike=age-slamTime;
   const chasm=sag(x),release=clamp(x,116,span-116);
   const base=min(h/502,w/400);
-  const k=base*(1+(reduced?0:.64*smooth((depth-.34)/.66)+.31*smooth(impact/1.25)));
+  // Push in as the ram cocks. A short kick opens the frame at the strike,
+  // leaving room for the broken crown and the final plume of characters.
+  const follow=smooth((depth-.28)/.72);
+  const zoom=.59*follow+.46*smooth((age-hitTime+.2)/1.0)-.29*smooth(strike/.12)+.14*smooth((strike-.27)/1.3);
+  const k=base*(1+min(1,w/(h*.96))*(reduced?.22*follow:zoom));
   const vw=w/k,vh=h/k,seek=x-min(vw*.095,104)*clamp((x+56)/225);
   const camX=seek+(release-seek)*smooth(age/1.57);
   // Feet occupy the lower third of the frame. The lens follows the actual
   // falling arc and eases into a close-up before the pieces lift away.
-  const camY=chasm-vh*.103+depth*(landing-chasm+vh*.103)-smooth(impact/2.15)*vh*.125;
-  const shake=!reduced&&impact>0?exp(-impact*14)*6:0;
+  const camY=chasm-vh*.103+depth*(landing-chasm+vh*.103)
+     -follow*min(49,vh*.167)-smooth((strike-.26)/1.76)*min(56,vh*.195);
+  const shake=reduced?0:(impact>0?exp(-impact*15)*5:0)
+     +(strike>0?exp(-strike*9.7)*min(19,h*.026):0);
   const clock=reduced?0:t;
   c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.lineJoin='round';
   horizon(c,w,h,progress(),depth,clock,reduced);
   c.save();c.translate(w*.5+shake*sin(age*109),h*.5+shake*cos(age*98));c.scale(k,k);c.translate(-camX,-camY);
   const left=camX-vw/2-26,right=camX+vw/2+26;
-  if(depth>0)undercroft(c,release,camY,vw,vh,depth,age);
+  if(depth>0)undercroft(c,release,camY,vw,vh,depth,age,reduced);
   if(left<133){shelf(c,vw,clock,false);anchor(c,0,clock)}
   if(right>span-133){
    c.save();c.translate(span,0);c.scale(-1,1);shelf(c,vw,clock,true);c.restore();anchor(c,span,clock)
@@ -190,7 +195,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
   }
   if(falling){
    if(seeDeck)timber(c,left,right,true,sag,clock,sway);
-   tumble(c,{hero,x,ground:chasm,age,depth,sway,t,release,reduced,stride,angle:faceDir})
+   tumble(c,{hero,x,ground:chasm,age,depth,sway,t,release,reduced,stride,angle:faceDir,half:vw*.65+84,visible:camY+vh*.5>landing-150})
   }else{
    const footX=x+bank*(camX+vw/2+48-x);
    haze(c,footX,chasm+4,36,7,'#080216ed');
@@ -201,9 +206,16 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
    timber(c,left,right,true,sag,clock,sway)
   }
   c.restore();
-  if(!reduced)air(c,w,h,t,wind?sin(wind*1.39+.35):0,falling?smooth(age)*smooth((hitTime-age)*3):0,depth);
+  if(!reduced&&depth<.93){
+   c.save();c.globalAlpha=1-smooth((depth-.54)/.39);
+   air(c,w,h,t,wind?sin(wind*1.39+.35):0,falling?smooth(age)*smooth((hitTime-age)*3):0,depth);
+   c.restore()
+  }
   shadeView(c,w,h);
-  if(impact>1.5)haze(c,w*.5,h*.37,w*.59,h*.64,'#7040ba47');
+  if(strike>1.35){
+   c.save();c.globalAlpha=smooth((strike-1.35)/.76);
+   haze(c,w*.5,h*.37,w*.59,h*.64,'#7040ba79');c.restore()
+  }
   hud(c,w,h);c.restore()
  }
  return {step,interact,draw,get progress(){return progress()},get balance(){return sway},

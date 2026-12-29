@@ -160,7 +160,8 @@ for(const fps of [12,30,60,144]){
  })
 }
 
-import {descent,hitTime,revive} from '../dist/grove-drop.mjs';
+import {opening} from '../dist/grove-press.mjs';
+import {descent,hitTime,slamTime,revive} from '../dist/grove-drop.mjs';
 
 test('The traveller descends continuously and lands before dispersing',()=>{
  assert.equal(descent(0),0);
@@ -176,14 +177,50 @@ test('The traveller descends continuously and lands before dispersing',()=>{
  assert.ok(trial.falling);
  trial.interact();
  trial.step(hitTime-.01);
- assert.equal(cues.at(-1),'drop');
+ assert.deepEqual(cues.slice(-2),['drop','ratchet']);
  trial.step(.02);
- assert.equal(cues.at(-1),'iron');
+ assert.equal(cues.at(-1),'anvil');
  trial.step(revive-hitTime-.02);
- assert.equal(cues.at(-1),'burst');
+ assert.deepEqual(cues.slice(-3),['piston','crush','vent']);
  assert.equal(trial.result,'');
  trial.step(.02);
  assert.equal(trial.result,'fall')
+});
+
+test('The ram closes once on the strike, recoils, then retracts',()=>{
+ assert.equal(opening(-.8),100);
+ assert.ok(slamTime>hitTime && revive>slamTime+1.36);
+ let gap=opening(-.4);
+ for(let n=-399;n<0;n++){
+  const next=opening(n/1000);
+  assert.ok(next>0 && next<gap);
+  gap=next
+ }
+ assert.equal(opening(0),0);
+ assert.ok(opening(.04)>0 && opening(.04)<6);
+ assert.equal(opening(.54),0);
+ assert.equal(opening(revive-slamTime),100)
+});
+
+for(const fps of [12,30,60,144])test('Forge cues follow the simulation once per fall at '+fps+'fps',()=>{
+ for(const direction of [-1,1]){
+  const events=[];
+  let now=0;
+  const trial=makeBridge({cue:name=>events.push([name,now])});
+  for(let i=0;i<fps*5&&!trial.falling;i++)trial.step(1/fps,-1,direction);
+  assert.ok(trial.falling);
+  assert.equal(trial.prompt,'');
+  for(let i=1;i<=6*fps;i++){
+   now=i/fps;
+   trial.interact();
+   trial.step(1/fps,1,-direction)
+  }
+  assert.equal(trial.result,'fall');
+  const cues=events.slice(events.findIndex(([name])=>name==='drop'));
+  assert.deepEqual(cues.map(([name])=>name),['drop','ratchet','anvil','piston','crush','vent']);
+  const times=[0,hitTime-.55,hitTime,hitTime+.4,slamTime,slamTime+.55];
+  cues.forEach(([,at],i)=>assert.ok(at>=times[i]-1e-8 && at<=times[i]+1/fps+1e-8))
+ }
 });
 
 test('A traveller walks in from the bank, can turn around, and can leave with E or by walking right',()=>{

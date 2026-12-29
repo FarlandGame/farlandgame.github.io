@@ -1,59 +1,25 @@
-// The camera follows one world-space contact, from the line of planks
-// through the flooded stonework to the iron-bound palisade below.
+// A continuous descent from the rope deck to the stamping mill below it.
 import {haze} from './grove-ravine.mjs';
 import {diadem,blade} from './grove-regalia.mjs';
+import {foundry,warmFoundry} from './grove-foundry.mjs';
+import {plate,strip,thread,box,facet,rand,ease,clamp,anvil,press,opening,warmPress} from './grove-press.mjs';
 const {PI,cos,sin,min,max,floor,abs,exp}=Math,TAU=2*PI;
-const clamp=x=>max(0,min(1,x));
-const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
-const rand=i=>{const f=sin(i*67.63+51)*8263.649;return f-floor(f)};
-export const landing=876,hitTime=1.85,revive=4.12;
+export const landing=876,hitTime=1.85,slamTime=hitTime+.8,revive=slamTime+2.14;
+export const fallCues=[[hitTime-.55,'ratchet'],[hitTime,'anvil'],[hitTime+.4,'piston'],[slamTime,'crush'],[slamTime+.55,'vent']];
 export function descent(age){
- // Let go, accelerate, then slow the shot just short of contact.
+ // Slow the last few metres, but retain a hard landing on the metal.
  const v=clamp((age-.13)/(hitTime-.13));
  if(v<.78)return .767*(v/.78)**2;
  const r=1-(v-.78)/.22;
- return v>=1?1:1-.033*r-.2*r*r
-}
-function facet(c,col,...p){
- c.fillStyle=col;c.beginPath();
- for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
- c.closePath();c.fill()
-}
-function thread(c,col,w,...p){
- c.strokeStyle=col;c.lineWidth=w;c.beginPath();
- for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
- c.stroke()
-}
-function strip(c,x,y,X,Y,...colors){
- const f=c.createLinearGradient(x,y,X,Y);
- for(let i=0;i<colors.length;i++)f.addColorStop(i/(colors.length-1),colors[i]);
- return f
-}
-function box(c,col,x,y,w,h){
- c.fillStyle=col;c.fillRect(x,y,w,h)
-}
-function dot(c,col,x,y,r){
- c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()
-}
-// Cache only small strips. Nothing here depends on the player's screen size.
-const etchings=new Map();
-function plate(id,w,h,d,paint){
- let v=etchings.get(id);
- if(v)return v;
- v=document.createElement('canvas');v.width=w*d;v.height=h*d;
- v.addEventListener('contextlost',()=>etchings.delete(id),{once:true});
- const b=v.getContext('2d',{willReadFrequently:true});b.scale(d,d);b.lineJoin='round';
- paint(b);etchings.set(id,v);return v
+ return v>=1?1:1-.115*r-.118*r*r
 }
 const stones=()=>plate('masonry',420,620,1,masonry);
 const links=()=>plate('links',12,420,2,chain);
-const points=n=>plate('tip'+n,58,144,3,b=>forge(b,n));
-const bed=()=>plate('rubble',302,132,2,rubble);
 let warming=false;
 export function warmShaft(){
  if(warming||typeof document==='undefined')return;
  warming=true;
- const jobs=[stones,links,bed,...[0,1,2,3].map(i=>()=>points(i))];
+ const jobs=[stones,links,...warmPress,warmFoundry,chipSheet];
  // Only prepare one strip in each quiet slot. Drawing may happen first.
  const queue=()=>globalThis.requestIdleCallback?requestIdleCallback(next,{timeout:250}):setTimeout(next,35);
  function next(){
@@ -172,126 +138,7 @@ function shaft(c,top,bottom,scroll,half,age){
   else {c.fillStyle='#cedcff69';c.fillText(i%2?'0':'1',x,y)}
  }
 }
-// Sculpt each central head in its own light. Left facets catch the cold sky,
-// the right edge the amber reflection of lamps. Knots sit in cut channels.
-function forge(b,n){
- b.translate(29,2);b.lineJoin='round';
- const chip=20+rand(n)*8;
- const brass=strip(b,-13,0,13,0,'#402735','#e19857','#a46641','#4c3040','#2e202a','#85534a');
- const oak=strip(b,-11,0,11,0,'#120e1c','#896549','#683d30','#452535','#120e18','#463038');
- const cold=strip(b,-9,10,3,52,'#ecfaff','#6294b5','#344266','#afbbcd','#38526f','#111831');
- const dark=strip(b,0,4,8,50,'#7185ac','#243250','#0d1129','#334565','#22253d','#0b0c20');
- facet(b,oak,-9,40,9,40,11,84,10,139,-11,139,-10,102,-12,82);
- for(let i=0;i<34;i++){
-  const u=rand(n*34+i)*18-9,v=52+rand(53+i)*65;
-  thread(b,i%3?'#160e206a':'#e3a36b55',.25+rand(i)*.78,u,v,u+1,v+5,u-.5,v+14,u+.4,v+27)
- }
- thread(b,'#c98855',.85,-9.5,60,-11,84,-10.4,102);
- thread(b,'#180b19',1.2,-3,70,-5,88,-3,91,-5,101,-7,99,-7,112);
- thread(b,'#f6b874a8',.5,-4,83,-2,91,-4,101);
- for(let i=0;i<14;i++){
-  const u=-10+rand(i+n*31)*20,v=71+rand(i+954)*37;
-  if(i%3===0)facet(b,'#11132186',u,v,u+1,v+8,u-1,v+5)
- }
- if(n>1){
-  // Split oak, hand-hewn bark and a blackened iron shoe.
-  const x=n===2?-3:4;
-  facet(b,'#0b0d20',x,0,-8,25,-12,52,11,52,8,32);
-  facet(b,strip(b,-5,0,2,47,'#f8c384','#b18766','#74534a','#452b35'),x,0,-8,25,-10,49,0,44);
-  facet(b,strip(b,0,0,5,47,'#9c7258','#5e382d','#261820'),x,0,8,30,10,53,-1,46);
-  for(let i=0;i<28;i++){
-   const v=12+rand(139+i)*34,u=x*(1-v/48)+(rand(397+i)-.5)*v*.34;
-   thread(b,i%3?'#1a101ba9':'#f0b78580',.45+rand(410+i)*.53,u,v,u-.5,v+3,u+(x<0?.3:-1),v+7)
-  }
-  facet(b,cold,x,0,-6,21,-1,26,1,19);
-  facet(b,dark,x,0,1,19,0,25,6,28);
-  thread(b,'#e8f7ff',.73,x,0,-6,21,-1,26);
-  thread(b,'#fac388',.57,x,0,5.6,27);
-  facet(b,cold,-10,38,11,44,11,49,-10,43);
-  thread(b,'#ade4fc',.78,-10,38,1,41);
-  dot(b,'#351923',-5,42,1.4);dot(b,'#cb9861',-5.3,41.5,.88)
- }else{
- // Ragged, bright cutting planes and a central hollow grind.
- const x=n===0?0:-3+rand(n-1)*5;
- facet(b,'#070c1c',x,-1,-9,26,-8,28,-12,34,-14,49,-10,47,-9,57,10,57,11,48,14,50,11,34,7,23);
- facet(b,cold,x,0,-8.4,chip,-7.5,chip+1,-9.6,chip+5,-13,48,-5,43,0,54);
- facet(b,dark,x,0,7,22,10.3,34,13,47,6,43,0,53);
- facet(b,'#d9eaffcc',x,0,-8.4,chip,-7.5,chip+1,-9.6,chip+5,-13,48,-10.8,44,-8,chip+3,-6.3,chip+1);
- facet(b,'#172640',x,7,-4.3,38,0,51,4,37);
- facet(b,'#7192a2',x,4,-.4,38,-4,40);
- facet(b,'#19223d',x,9,.2,35,4.4,40);
- facet(b,'#f8cf9c',x,0,6.5,21,10.3,34,13,47,11.5,43,9,35);
- thread(b,'#ffffff',.74,x,.1,x*.65-1.95,6,-7,chip-3);
- thread(b,'#e8f7ff',.55,-9,chip+4,-12.9,47,-7,43);
- thread(b,'#dee2e4a0',.62,x*.83,10,-.12,34);
- // Stipple marks, scale, corrosion and sharp diagonal cuts in the steel.
- for(let i=0;i<59;i++){
-  const v=13+rand(i+n*153)*31,u=(rand(i+323)-.5)*v*.43;
-  const r=rand(i+44);
-  box(b,r>.82?'#b67a58ad':r>.72?'#c4d2d789':'#0d132b7a',u,v,.4+rand(i+13)*.72,.74)
- }
- for(let i=0;i<8;i++){
-  const v=15+rand(n*13+i)*27,u=-v*.271;
-  thread(b,'#0d122897',.55,u,v,u+2.3,v-2);
-  thread(b,'#d3f4ff99',.36,u+.1,v+.5,u+3,v-1.2)
- }
- thread(b,'#0d1426',1,-10,50,-6,47,-1,51,6,47,10,50);
- facet(b,brass,-9,45,-6,39,0,44,6,39,9,46,8,57,-8,57);
- facet(b,'#1f213b',-7,48,-5,43,0,47,5,43,7,48,0,53);
- thread(b,'#ffdf98',.63,-9,45,-6,39,.3,44,6,39);
- facet(b,'#161728',-6,27,0,23,6,27,4,42,0,47,-4,42);
- thread(b,'#a88961',.8,-5.7,27,0,23.4,5.7,27,4,42,0,46,-4,42,-5.7,27);
- thread(b,'#ffcf82',.46,-5.8,27,0,23,3,25);
- b.font='bold 5.5px monospace';b.textAlign='center';b.textBaseline='middle';
- for(let i=0;i<3;i++){
-  b.fillStyle='#edc18b';b.fillText((i+n)%2?'0':'1',0,29+i*5.8)
- }
- }
- // Iron ferrules with punched brass rivets, then tight twisted bindings.
- for(let y of [52,82]){
-  box(b,'#110f1d',-12,y-1,24,10);
-  box(b,brass,-11.5,y,23,7);
-  thread(b,'#ffdaa6',.75,-11,y,-1,y);
-  thread(b,'#bd6938',.64,-8,y+6,7,y+6);
-  for(let x of [-7,1,8]){
-   dot(b,'#251524',x,y+3.4,1.65);dot(b,'#91695b',x-.1,y+3.1,1.03);dot(b,'#ffe2ad',x-.41,y+2.73,.5)
-  }
- }
- for(let j=0;j<4;j++){
-  const y=61+2.56*j;
-  b.save();b.translate(-12,y);b.rotate(-.12+j*.035);
-  thread(b,'#1a1221',3.45,0,0,23.8,0);
-  for(let i=0;i<12;i++){
-   const x=i*2;
-   thread(b,i<7?'#926e55':'#422636',2,x,-.72,x+1.2,1.06);
-   thread(b,i<7?'#e6b485':'#936a5b',.58,x,-.72,x+.47,.12)
-  }
-  b.restore()
- }
- if(n!==0){
-  const side=n%2?1:-1;
-  thread(b,'#35202b',2.9,side*9,64,side*15,70,side*14,74,side*16,78);
-  thread(b,'#ba987b',.42,side*8,63,side*15,70,side*14,74,side*16,78);
-  for(let j=-1;j<=1;j++)thread(b,'#726159',.78,side*15,76,side*(16+2*j),80+2*j)
- }
-}
-function stake(c,x,y,h,w,rot,n){
- const tip=points(n);
- c.save();c.translate(x,y);c.rotate(rot);c.scale(w,h);c.drawImage(tip,-29,-2,58,144);c.restore()
-}
-function rubble(b){
- b.translate(0,12);
- const color=strip(b,0,0,0,79,'#292337','#111126','#0b0c18','#080914');
- box(b,color,0,0,302,115);
- for(let i=0;i<97;i++){
-  const x=rand(i)*320-6,y=i*.32+rand(i-11)*9-6,u=4+rand(i-803)*19;
-  const v=2+rand(i+130)*7;
-  facet(b,i%2?'#101021':'#191528',x-u,y,x-4,y-v,x+u*.72,y-v+3,x+u,y+3,x+u*.6,y+9,x-4,y+6);
-  facet(b,i%3?'#282334':'#483344',x-u,y,x-4,y-v,x+u*.72,y-v+3,x-5,y+2);
-  thread(b,i%5?'#635369':'#d79062',.72,x-u,y,x-4,y-v,x+u*.36,y-v+1)
- }
-}
-export function undercroft(c,x,camY,vw,vh,depth,age){
+export function undercroft(c,x,camY,vw,vh,depth,age,reduced){
  const top=camY-vh*.5,bottom=top+vh;
  if(bottom<308||depth<.07)return;
  c.save();c.translate(x,0);
@@ -300,145 +147,215 @@ export function undercroft(c,x,camY,vw,vh,depth,age){
  slab(c,scroll,half,top);
  haze(c,0,818+scroll*.46,vw*.7,181,'#607eb355');
  shaft(c,top,bottom,scroll,half,age);
- // Dark, more distant defences sit behind the amber ribbon of embers.
- if(bottom>landing-225&&depth>.1){
-  haze(c,0,landing-32,380,150,'#7981ad80');
-  for(let i=floor(-half/38);i<=half/38;i++){
-   const px=i*38,y=landing+62+rand(i*2)*61;
-   const ox=rand(i*7)*10;
-   facet(c,'#121225',px-14,y+63,px-10,y,px+ox,y-64,px+11,y,px+13,y+63);
-   thread(c,'#7b7793',.72,px+ox,y-62,px-9,y-2);
-   thread(c,'#513138',1.6,px-10,y+2,px+10,y+1)
-  }
-  box(c,'#080c1b',-half,landing+84,2*half,730);
-  haze(c,0,landing+91,335,76,'#cd5b2e92');
-  for(let j=0;j<66;j++){
-   const px=(rand(j+332)-.5)*560,p=(rand(j)+age*.51)%1;
-   if(abs(px)>half)continue;
-   c.globalAlpha=.79*sin(PI*p);box(c,'#ffbd70',px+6*sin(j+p*3),landing+92-p*86,.91,1+p)
-  }
-  c.globalAlpha=1;
-  for(let j=floor(-half/47);j<=half/47;j++)if(j){
-   const h=.71+rand(j-30)*.46,w=.77+rand(j+99)*.38;
-   stake(c,j*47+rand(j+21)*7,landing+(abs(j)===1?32:5)+rand(37+j)*30,h,w,(rand(j)*2-1)*.20,1+abs(j)%3)
-  }
-  stake(c,0,landing-23,1.20,1.17,0,0);
-  const bank=bed();
-  for(let i=floor(-half/300);i<=half/300;i++)c.drawImage(bank,i*300,landing+78,302,132);
-  const falloff=strip(c,0,landing+88,0,landing+139,'#10062100','#07081bb0','#080914');
-  box(c,falloff,-half,landing+88,2*half,258)
+
+ if(bottom>landing-385){
+  c.save();c.translate(0,landing);
+  foundry(c,half,age,age-slamTime,reduced);
+  if(bottom>=landing-48)anvil(c,half,age-slamTime,bottom-landing);
+  c.restore()
  }
  c.restore()
 }
-function dissolve(c,clock,side,reduced){
- // The unravelling starts at the cracked buckle, then reaches the far
- // ends of the folds. The last few glyphs carry the original gold trim.
- c.save();
- c.font='bold 5px monospace';c.textBaseline='middle';c.textAlign='center';
- const n=reduced?54:262;
- for(let i=0;i<n;i++){
-  const sx=(rand(i+67)-.5)*108;
-  const life=clock-.38-.48*abs(sx)/54-rand(i+166)*.39;
-  if(life<=0)continue;
-  const z=clamp(life/1.22);
-  if(z>=1)continue;
-  const r=(21+rand(i+17)*40)*z;
-  const x=sx*(1+.42*z)+r*cos(z*3.7+i*.57)+z**2*17*side;
-  const y=(rand(1+i*2)*21-9)+z*6-z**1.56*(101+rand(i-17)*129);
-  c.globalAlpha=clamp(life*12)*(1-ease((z-.33)/.67));
-  c.fillStyle=abs(sx)>45?'#ffe3a1':i%3?'#cb96ff':'#fff0ff';
-  if(i%3)c.fillText(i%2?'1':'0',x,y);
-  else c.fillRect(x,y,1.4,1.4+z*4)
- }
- c.restore()
+function bounce(p,h){
+ return p>0&&p<1?4*p*(1-p)*h:0
 }
-function fracture(c,age){
- if(age>1.83)return;
- c.save();
- const start=clamp(age/.12);
- c.save();
- if(start<1){
-  // The point emerges behind the fading flash of the waist clasp.
-  c.beginPath();c.rect(-23,2-25*start,46,47);c.clip()
- }
- c.beginPath();c.rect(-24,-26,48,84);c.clip();stake(c,0,-23,1.2,1.17,0,0);c.restore();
- const intensity=exp(-age*8);
- if(intensity>.001){
-  c.globalAlpha=intensity;
-  haze(c,0,-14,168,36,'#cf72fff0');haze(c,0,-14,44,44,'#ffffcb');
-  thread(c,'#fff5cf',.78,-109,-11,0,-14,127,-17)
- }
- if(age<.9)for(let i=1;i<=48;i++){
-  const a=rand(i+321)*TAU,r=age*(56+rand(i-17)*146);
-  const x=cos(a)*r,y=sin(a)*r*.61+age*age*153-7;
-  c.globalAlpha=1-ease(age/.88);
-  thread(c,i%4?'#d29aff':'#ffd890',1.16,x,y,x-cos(a)*5,y-sin(a)*4-age*4)
- }
- // Fragments of the red etched seal gather at the iron collar, then fall.
- for(let i=0;i<4;i++){
-  const v=clamp((age-.15*i-.09)/1.15);
-  if(!v||v>=1)continue;
-  c.globalAlpha=1-ease((v-.71)/.29);
-  const p=clamp(v/.57),x=(i%2?-1:1)*(2+3*p+i*.8),y=6+p*31+285*(v-p*.57)**2;
-  thread(c,'#661d39',1.68,x*.46,2,x*.84,6+13*p,x,6+31*p);
-  thread(c,'#c4314e',.94,x*.46,2,x*.84,6+13*p,x,6+31*p);
-  dot(c,'#611139',x,y+1,1.9);box(c,'#d72043',x-1.29,y-2.6,2.5,4.8);box(c,'#ff8b99',x-.83,y-.86,.8,1.75)
- }
- c.restore()
-}
-function regalia(c,impact,sway,t){
- if(impact>1.39)return;
- const u=min(impact/.85,1);
- const bounce=(v,h)=>v>0&&v<1?4*v*(1-v)*h:0;
- c.save();c.globalAlpha=1-ease((impact-.83)/.56);
- c.save();c.translate(sway*(41+62*u),-34-bounce(u,39)+111*u-bounce((impact-.85)/.34,12));
- c.rotate(sway*(1.4+impact*5.6));
- for(const near of [false,true])diadem(c,[0,0],[0,-1,.2],.26,t,near);
+function looseGear(c,a,side,t,gap){
+ // Keep both objects in the well, so the approaching jaws sweep them
+ // along the rail. The crown springs free of the die at the last instant.
+ const u=clamp(a/.49),v=clamp(a/.53);
+ const crownX=side*min(42+33*u,max(0,gap-17));
+ const crownY=-22+16*u-bounce(u,39)-bounce((a-.49)/.19,8)-94*ease((a-.704)/.096);
+ c.save();c.translate(crownX,crownY);
+ c.rotate(side*(1.51+u*4.51+.28*sin(12*a)));
+ for(const front of [false,true])diadem(c,[0,0],[0,-1,.22],.22,t,front);
  c.restore();
- const X=-sway*(9+54*u),launch=-37-29*sway;
- const Y=launch+(81-launch)*u*u-bounce(u,19)-bounce((impact-.85)/.25,4);
- const a=.91+(sway<0?PI:0)-u*2.48;
- blade(c,[X,Y],[X+sin(a)*47,Y-cos(a)*47],t);
+ const x=-side*min(9+64*v,gap*.8),y=-28-13*side+(23+13*side)*v-bounce(v,40)-bounce((a-.53)/.17,9);
+ const theta=side*(.75+v*(TAU+.77));
+ blade(c,[x,y],[x+sin(theta)*47,y-cos(theta)*47],t)
+}
+function sparkSpray(c,d,reduced,hard){
+ if(d<0||d>1.15)return;
+ c.save();
+ const power=hard?1.39:.42;
+ const count=(hard?154:35)*(reduced?.35:1);
+ for(let i=0;i<count;i++){
+  const side=i%2?-1:1;
+  const u=d-.085*rand(i*11);
+  if(u<0)continue;
+  const age=u/(.42+.65*rand(i-27));
+  if(age>=1)continue;
+  const speed=power*(24+rand(i+333)*377);
+  const x=side*((hard?0:rand(112-i)*40)+speed*u);
+  const vy=power*(73+rand(i-52)*326),g=293*u;
+  const y=(hard?-92*rand(i*61):0)+(g-vy)*u;
+  const lean=.009+.034*rand(i+91);
+  c.globalAlpha=(1-ease(age))*(.8+.2*cos(u*43+i));
+  if(hard&&i%5===0&&age<.7)haze(c,x,y,8,6,'#ff762d94');
+  thread(c,i%3===0?'#fc6c21':'#ffb737',.58+rand(i)*.7,x,y,x-side*lean*speed,y+lean*(vy-2*g));
+  box(c,'#fff6c7',x-.66,y-.66,1.35,1.35)
+ }
  c.restore()
 }
-export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,release}){
- const impact=max(0,age-hitTime),fall=clamp(age/hitTime),drift=ease(age/.48);
- // Roll away from the slack rope, then flatten against the updraft.
- const u=x+(release-x)*ease(fall/.95)+sway*(24*sin(fall*PI)+14*(1-drift));
- const settle=ease(impact/.16)+sin(max(0,impact-.16)*29)*exp(-max(0,impact-.16)*9)*.12;
- const y=ground-48+(landing-ground+10)*depth-9*sin(min(PI,age*5))+45*settle;
- const turn=.28+1.29*ease(fall)+.38*sin(fall*TAU)+.17*sin(fall*PI*4)-.05*settle;
- const spin=sway*(reduced?1.56*ease(fall):turn);
- c.save();c.translate(u,y);
- if(impact<1.4){
-  c.globalAlpha=1-ease((impact-.8)/.6);haze(c,0,0,83,63,'#992fff6c');
-  c.rotate(spin);
-  const pose={crowned:true,bare:impact>0,unarmed:impact>0,swing:0,fall:drift*(1-.85*ease(impact/.28))};
-  // Break the linked armour into two clouds of individually dissolving glyphs.
-  if(impact>.38){
-   c.beginPath();
-   const edge=(impact-.38)*71;
-   for(let j=-19;j<=19;j++){
-    const d=max(0,edge+rand(j+54)*17-9);
-    c.rect(j*3,-86,3.25,86-d);c.rect(j*3,d*.92,3.25,86-d*.92)
+// Derive the broken pieces from the actual insignia and sword, down to
+// the inlaid stones. Layout is packed into a single little debris sheet.
+function chipSheet(){
+ return plate('chips',256,48,3,b=>{
+  for(let j=0;j<8;j++){
+   b.save();b.translate(16+32*j,24);
+   if(j<3){
+    const offset=(j-1)*10;
+    b.beginPath();b.moveTo(-5,-16);b.lineTo(5,-16);b.lineTo(5,-3);
+    b.lineTo(3,2);b.lineTo(6,5);b.lineTo(5,16);b.lineTo(-5,16);
+    b.lineTo(-4,7);b.lineTo(-7,5);b.lineTo(-5,1);b.clip();
+    for(const front of [false,true])diadem(b,[-offset,10],[0,-1,.22],.22,0,front)
+   }else if(j<5){
+    b.beginPath();
+    if(j===3){
+     b.moveTo(-15,16);b.lineTo(-15,-18);b.lineTo(-4,-18);
+     b.lineTo(-1,-14);b.lineTo(3,-17);b.lineTo(15,-16);b.lineTo(15,16)
+    }else{
+     b.moveTo(-6,17);b.lineTo(-5,-18);b.lineTo(5,-18);b.lineTo(5,13);
+     b.lineTo(1,16);b.lineTo(-2,13)
+    }
+    b.closePath();b.clip();blade(b,[0,j===3?2:32],[0,j===3?-46:-16],0)
+   }else if(j===5){
+    for(let i=0;i<3;i++){
+     b.strokeStyle='#171323';b.lineWidth=3;b.beginPath();b.ellipse(0,i*6-6,3-i%2*2,4.5,0,0,TAU);b.stroke();
+     thread(b,'#e1c8e5',1,-3+i%2*2,i*6-6,-2,i*6-9,0,i*6-10)
+    }
+   }else{
+    const tone=j===6?['#08091a','#723bb3','#2e1458','#dea8ff']:['#0a0b1f','#2d3349','#888396','#434463'];
+    facet(b,strip(b,-8,-7,7,8,...tone),-8,6,-6,-6,4,-10,7,-3,4,6,-4,8);
+    thread(b,'#f0ceef',.72,-8,6,-6,-6,4,-10);
+    thread(b,'#100a1c',1,4,-10,7,-3,4,6,-4,8);
+    b.font='bold 4px monospace';b.fillStyle='#ebc5fbd6';
+    b.fillText('01',-4,-2);b.fillText('10',-4,3)
    }
-   c.clip()
+   b.restore()
   }
-  c.globalAlpha=1-ease((impact-.83)/.46);
-  const split=ease((impact-.12)/.61);
-  const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall))*drift;
-  const render=()=>hero(c,reduced?0:t,facing,stride+sin(age*5)*drift,(.52+.33*sin(age*8))*drift*(1-ease(impact/.24)),1,pose);
-  if(!split){c.translate(0,48);render()}
-  else for(const part of [-1,1]){
-   c.save();c.translate(sway*split*6,part*split*6);c.rotate(part*sway*split*.19);
-   c.beginPath();c.rect(-90,part<0?-128:0,180,128);c.clip();c.translate(0,48);render();c.restore()
+  // Remove the soft halos at the broken edges only on this tiny cached
+  // sheet. Their bloom was designed for a whole crown and blade.
+  const img=b.getImageData(0,0,480,144),rgba=img.data;
+  for(let i=3;i<rgba.length;i+=4)rgba[i]*=ease((rgba[i]-100)/115);
+  b.putImageData(img,0,0)
+ })
+}
+function shards(c,d,reduced,side){
+ const flight=d-.075*(1-exp(-d*5)),n=reduced?16:63,sheet=chipSheet();
+ c.save();
+ for(let i=0;i<n;i++){
+  const u=flight-rand(i+6)*.041;
+  if(u<0||u>1.45)continue;
+  const k=i%2?1:-1,dx=k*(60+rand(i+41)*236);
+  const j=i<5?i:5+i%3,hero=j<5;
+  const y=(j<3?-103:j<5?-13:-21-68*rand(i+225))-u*(95+(hero?180:315)*rand(i+12))+332*u*u;
+  const x=dx*u+side*4;
+  const size=(hero?1.03:(.09+.39*rand(i-8)))*(1-ease((u-.59)/.76));
+  c.save();c.translate(x,y);c.rotate(k*(i*5.1+u*(4+rand(i-1)*13)));
+  c.scale(size*(.29+.71*abs(cos(5*u+i*3))),size);
+  c.drawImage(sheet,j*96,0,96,144,-16,-24,32,48);
+  c.restore()
+ }
+ c.restore()
+}
+function wakeTrail(c,d,reduced){
+ // A single stream unwinds from the open seam. The brightest letters
+ // hang back until both pistons have cleared the centre of the screen.
+ c.save();c.font='bold 6px monospace';c.textAlign='center';c.textBaseline='middle';
+ const n=reduced?58:226;
+ for(let i=0;i<n;i++){
+  const early=i%4===0;
+  const clock=d-(early?.18*rand(45+i):.56+.41*rand(81+i));
+  if(clock<0)continue;
+  const u=clock/(.73+rand(7+i)*.54);
+  if(u>=1)continue;
+  const axis=cos(u*4+i*2);
+  const x=axis*(early?15+56*u:3+41*u)+(i%3-1)*12*cos(7*u)+14*sin(5*u);
+  const y=early?-92-(91+112*rand(i-65))*u+50*u*u:-8-18*rand(i)-u**1.34*(100+rand(i-6)*155);
+  c.globalAlpha=clamp(clock*11)*(1-ease((u-.42)/.58));
+  c.fillStyle=i%7===0?'#ffd37d':i%4?'#d9a4ff':'#fffaff';
+  if(i%3)c.fillText(rand(i+83)>.5?'0':'1',x,y);
+  else c.fillRect(x,y,1.44,1+3*u)
+ }
+ c.restore()
+}
+function flare(c,d,reduced){
+ const glow=exp(-d*6);
+ c.save();
+ if(d<.8){
+  c.globalAlpha=glow*(reduced?.36:1);
+  haze(c,0,-54,270,144,'#ff7e36cc');
+  haze(c,0,-55,29,160,'#fffbd9ff');
+  haze(c,0,-99,180,17,'#ffeeb1ff');
+  thread(c,'#fffde4',1.7,0,-8,0,-113);
+  if(!reduced){
+   c.globalAlpha=1-ease(d/.25);
+   if(d<.25){
+    // Light escapes through the vertical seam, then through both ends.
+    c.globalCompositeOperation='lighter';
+    const R=16+d*320;
+    haze(c,0,-58,R,153,'#ffc179ed');
+    haze(c,0,-99,199,4,'#fff3d6bb');
+    haze(c,0,-10,134,11,'#ffd3a398');
+    for(let i=0;i<39;i++){
+     const a=TAU*rand(121+i),x=cos(a),y=sin(a),v=rand(i*13+65);
+     const r=(12+275*d)*(1+1.9*v),l=r*(1.33+1.3*rand(i+76));
+     facet(c,i%2?'#ffd3698d':'#fffcebc7',x*r-y*2,y*r-55,x*l,y*l-55,x*r+y*2,y*r-55)
+    }
+    c.globalCompositeOperation='source-over'
+   }
   }
  }
- c.restore();
- if(impact<=0)return;
+ c.globalAlpha=ease(d/.16)*(1-ease((d-.77)/1.24));
+ haze(c,0,-63,68,110,'#b853fc7f');
+ if(d<.7)thread(c,'#fff4fb',.82,0,-2,0,-103);
+ // Trapped air vents through the sides and then the reopened gap.
+ for(let j=0;j<(reduced?8:32);j++){
+  const side=j%2?1:-1,early=j%4<2;
+  const u=(d-(early?0:.53)-rand(j+10)*.28)/.95;
+  if(u<=0||u>=1)continue;
+  const x=side*((early?45:4)+(early?158:61)*u+rand(j)*16+sin(u*7+j)*10);
+  const y=(early?-118:-16)-(55+rand(j+21)*117)*u,r=13+rand(j-6)*42*u;
+  c.globalAlpha=sin(PI*u)*.4;
+  haze(c,x,y,r*1.52,r,early?'#f5d7c291':'#e2c9f0a0')
+ }
+ c.restore()
+}
+export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,release,half,visible}){
+ const d=age-slamTime,a=max(0,age-hitTime),fall=clamp(age/hitTime),drift=ease(age/.48);
  c.save();c.translate(release,landing);
- fracture(c,impact);
- regalia(c,impact,sway,t);
- c.translate(0,10);dissolve(c,impact,sway,reduced);
+ if(d<0){
+  const bend=bounce(a/.244,12)+bounce((a-.244)/.114,3);
+  const u=(x-release)*(1-ease(fall/.95))+sway*(24*sin(fall*PI)+14*(1-drift));
+  const y=ground-landing-48+(landing-ground+31)*depth-9*sin(min(PI,age*5))-bend;
+  const turn=.28+1.29*ease(fall)+.38*sin(fall*TAU)+.17*sin(fall*PI*4)-.11*bounce(a/.29,1);
+  const spin=sway*(reduced?1.56*ease(fall):turn);
+  const gap=opening(d);
+  c.save();
+  if(visible){
+   haze(c,0,0,76,9,'#090311cc');
+   c.beginPath();c.rect(-gap,-1600,gap*2,1603);c.clip()
+  }
+  c.save();c.translate(u,y);
+  // Outer armour crumples first as the dies converge on the traveller.
+  c.scale(min(1,gap/47),1);
+  haze(c,0,0,84,59,'#992fff7a');
+  c.rotate(spin);c.translate(0,48);
+  const pose={crowned:true,bare:a>0,unarmed:a>0,swing:0,fall:drift*(1-ease(a/.18))};
+  const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall))*drift;
+  hero(c,reduced?0:t,facing,stride+sin(age*5)*drift,(.54+.33*sin(age*8))*drift*(1-ease(a/.24)),1,pose);
+  c.restore();
+  if(a>0&&gap>.01)looseGear(c,a,sway,t,gap);
+  c.restore()
+ }
+ if(visible){
+  press(c,half,d,reduced);
+  if(a>0&&d<0)sparkSpray(c,a,reduced,false);
+  if(d>=0){
+   flare(c,d,reduced);sparkSpray(c,d,reduced,true);
+   if(d<1.53)shards(c,d,reduced,sway);
+   wakeTrail(c,d,reduced)
+  }
+ }
  c.restore()
 }
