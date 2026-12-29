@@ -8,7 +8,12 @@ export const trail=[[0,0],[-115,-49],[-318,-156],[-455,-355],[-393,-575],[-250,-
 const {sin,cos,hypot,abs,max,min,floor,PI,exp,sqrt}=Math, tau=PI*2;
 const clamp=x=>min(1,max(0,x)),mix=(a,b,t)=>a+t*(b-a);
 function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296}
-function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function canvas(w,h){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ // A browser can discard a single offscreen sprite without losing the visible surface.
+ c.addEventListener('contextlost',()=>{c.discarded=true},{once:true});
+ return c
+}
 function oval(c,x,y,w,h,color){
  c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fill()
 }
@@ -16,9 +21,18 @@ function poly(c,p,color){
  c.fillStyle=color;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.fill()
 }
 function line(c,x,y,u,v,col,w=1){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+// Lamps, wildflowers and the trail repeatedly use the same small set of hues.
+const glows=new Map();
 export function light(c,x,y,r,col,flat=1){
- c.save();c.translate(x,y);c.scale(1,flat);const g=c.createRadialGradient(0,0,0,0,0,r);
- g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()
+ let img=glows.get(col);
+ if(!img||img.discarded){
+  const size=r>72?128:r>20?64:32,k=size/2;
+  img=canvas(size,size);
+  const b=img.getContext('2d',{willReadFrequently:true}),g=b.createRadialGradient(k,k,0,k,k,k);
+  g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');
+  b.fillStyle=g;b.fillRect(0,0,size,size);glows.set(col,img)
+ }
+ c.drawImage(img,x-r,y-r*flat,2*r,2*r*flat)
 }
 function route(trail){
  const segments=trail.slice(1).map(([x,y],i)=>{
@@ -59,53 +73,70 @@ function typecase(){
  const a=canvas(symbols.length*10,colors.length*13),c=a.getContext('2d',{willReadFrequently:true});
  c.font='bold 10px monospace';c.textAlign='center';
  colors.forEach((col,j)=>{c.fillStyle=col;for(let i=0;i<symbols.length;i++)c.fillText(symbols[i],i*10+5,j*13+10)});
- const bitmap=c.getImageData(0,0,a.width,a.height).data;
+ const bitmap=c.getImageData(0,0,a.width,13).data;
+ // Cache the non-empty pixels of each glyph at its exact requested size.
+ // Every palette row has the same mask. Sharing it removes the inner
+ // resampling loop from the thousands of grass strokes in each new tile.
+ const marks=[];
+ function glyph(i,h){
+  const id=h*symbols.length+i;
+  if(marks[id])return marks[id];
+  const width=floor(h*.77+.5),rows=[];
+  for(let v=0;v<h;v++){
+   const src=floor((v+.5)*13/h)*a.width+i*10;
+   for(let k=0;k<width;k++){
+    const f=bitmap[(src+floor((k+.5)*10/width))*4+3];
+    if(f)rows.push(4*(v*(tileSize+2*border)+k),f)
+   }
+  }
+  return marks[id]=new Uint16Array(rows)
+ }
  const palette=colors.map(t=>parseInt(t.slice(1),16));
  const ink=(ctx,i,j,x,y,h)=>{ctx.font='bold 9px monospace';ctx.fillStyle=colors[j];ctx.fillText(symbols[i],x-3,y-1)};
- ink.mask=bitmap;ink.width=a.width;ink.palette=palette;return ink
+ ink.glyph=glyph;ink.palette=palette;return ink
 }
 const tileSize=344, border=44;
 function ground(ix,iy,stamp,royal,cell){
  const b=tileSize+2*border;
  cell??=canvas(b,b);
- const c=cell.getContext('2d',{willReadFrequently:true}),sx=ix*tileSize,sy=iy*tileSize;
+ const c=cell.getContext('2d',{alpha:false,willReadFrequently:true}),sx=ix*tileSize,sy=iy*tileSize;
  // putImageData copies the full bitmap. Reuse one scratch buffer per forest.
  const frame=stamp.frame??=c.createImageData(b,b),pixels=frame.data,words=new Uint32Array(pixels.buffer);
  words.fill(0xff190d08);
- const mask=stamp.mask,sw=stamp.width,palette=stamp.palette;
+ const palette=stamp.palette;
  function mark(i,j,x,y,h,alpha){
   const color=palette[j],red=color>>16,green=color>>8&255,blue=color&255;
   const width=floor(h*.77+.5),start=floor(x-sx+border-width*.5),top=floor(y-sy+border-h);
   if(start<0||top<0||top+h+1>=b||start+width>=b)return;
-  const at=i*10+j*13*sw;
-  for(let v=0;v<h;v++){
-   const idx=at+floor((v+.5)*13/h)*sw,offset=((v+top)*b+start)*4;
-   for(let k=0;k<width;k++){
-    const f=mask[(idx+floor((k+.5)*10/width))*4+3];if(!f)continue;
-    const a=f*alpha/255,n=offset+k*4;
-    pixels[n]+=a*(red-pixels[n]);pixels[n+1]+=a*(green-pixels[n+1]);pixels[n+2]+=a*(blue-pixels[n+2])
-   }
+  const hits=stamp.glyph(i,h),offset=(top*b+start)*4;
+  for(let k=0;k<hits.length;k+=2){
+   const n=offset+hits[k],a=hits[k+1]*alpha/255;
+   pixels[n]+=a*(red-pixels[n]);pixels[n+1]+=a*(green-pixels[n+1]);pixels[n+2]+=a*(blue-pixels[n+2])
   }
  }
  const leaf=[0x1a1009,0x1f160a,0x211b0b,0x26200e,0x2a2613],earth=[0x1e100d,0x271914,0x302015,0x3a2a20,0x49382d];
  // Extend identical deterministic rows beyond each tile, then trim their overhang.
  const xs=floor((sx-border)/5),ys=floor((sy-border)/5);
- for(let j=ys;j<ys+90;j++){
-  const y=j*5;
-  for(let i=xs;i<xs+90;i++){
-   const seed=(Math.imul(i,52711)^Math.imul(j,392113))>>>0,r=random(seed^Math.imul(seed,734821));
+ let state=0;
+ function r(){state=Math.imul(state,1664525)+1013904223|0;return (state>>>0)/4294967296}
+ for(let j=ys;j<ys+88;j++){
+  const y=j*5,phase=.8*sin(.023*y),cross=.13*cos(.081*y),bend=6*cos(y*.061),tilt=sin(y*.012)*.25,shade=cos(.031*y);
+  for(let i=xs;i<xs+88;i++){
+   const seed=Math.imul(i,52711)^Math.imul(j,392113);
+   state=seed^Math.imul(seed,734821);
    const x=i*5+r()*5,v=y+r()*5;
-   const fold=sin(.014*x+.8*sin(.023*y))+sin(.021*y-.01*x)+.47*cos(.034*x+.033*y);
-   const field=.48+.175*fold+.085*sin(.09*x-.04*y)+.13*cos(.081*y);
-   const d=royal?min(x>615?Infinity:distance(x,v),royal.distance(x,v)):distance(x,v), rough=d+8*sin(x*.038+y*.02)+6*cos(y*.061)+8*fold;
+   const fold=sin(.014*x+phase)+sin(.021*y-.01*x)+.47*cos(.034*x+.033*y);
+   const field=.48+.175*fold+.085*sin(.09*x-.04*y)+cross;
+   const d=royal?min(x>615?Infinity:distance(x,v),royal.distance(x,v)):distance(x,v), rough=d+8*sin(x*.038+y*.02)+bend+8*fold;
    const secret=!royal&&x< -140&&x>west[0]-119?clamp((55-abs(v+9*sin(x*.021))+fold*8)*.04):0;
-   const path=max(secret*.79,clamp((86-rough)*.036)),ring=hypot(x,(v+10)*1.55),start=clamp((153-ring)*.024);
-   const grass=1-max(path,start,.88*clamp((322-hypot(x-440,(v+1830)*1.24))*.01));
+   const path=max(secret*.79,clamp((86-rough)*.036)),start=abs(x)<153&&abs(v+10)<100?clamp((153-hypot(x,(v+10)*1.55))*.024):0;
+   const porch=abs(x-440)<322&&abs(v+1830)<262 ? .88*clamp((322-hypot(x-440,(v+1830)*1.24))*.01):0;
+   const grass=1-max(path,start,porch);
    const stone=1-grass,glow=clamp(field*.66+stone*.32+.06+.32*(r()-.5));
    const bg=(grass>.5?leaf:earth)[min(4,floor(glow*5))];
    const ox=i*5+border-sx,oy=j*5+border-sy;
    if(ox>=0&&oy>=0&&ox<b-5&&oy<b-5)for(let l=0;l<5;l++){
-    const m=(oy+l)*b+ox;words.fill(0xff000000|bg,m,m+5)
+    const m=(oy+l)*b+ox;words[m]=words[m+1]=words[m+2]=words[m+3]=words[m+4]=0xff000000|bg
    }
    if(grass<.7||r()<.28){
     const n=clamp(glow+.26*(r()-.6));
@@ -116,9 +147,9 @@ function ground(ix,iy,stamp,royal,cell){
     }
    }
    if(r()>.94*grass)continue;
-   const lean=sin(x*.026+.016*y)*.28+cos(y*.074-x*.033)*.42+sin(y*.012)*.25;
+   const lean=sin(x*.026+.016*y)*.28+cos(y*.074-x*.033)*.42+tilt;
    const h=8+12*glow+r()*6,idx=clamp(.05+field*.54+.32*r()),l=floor(4.8*idx);
-   const base=(sin(x*.024+y*.013)+cos(.031*y)>.34?6:0);
+   const base=(sin(x*.024+y*.013)+shade>.34?6:0);
    const alpha=.5+r()*.44;
    mark(lean>.13?20:lean<-.13?21:r()>.3?22:24,base+l,x+lean*4,v,floor(h),alpha);
    if(r()<.46)mark(r()<.5?20:21,base+min(4,l+1),x-2,v+1,floor(h*.63),alpha);
@@ -134,8 +165,10 @@ function ground(ix,iy,stamp,royal,cell){
 }
 // Build the silhouettes branch by branch, with four planes of needles facing the moon.
 function fir(seed,slim){
- const r=random(seed),img=canvas(312,464),c=img.getContext('2d',{willReadFrequently:true});c.translate(156,438);
+ const r=random(seed),img=canvas(slim?186:312,462),c=img.getContext('2d',{willReadFrequently:true});c.translate(img.width/2,438);
  const width=slim?65:122,top=398+r()*24,bend=r()*16-8;
+ const bark=random(seed*257);
+ const pal=(seed%3)?['#0b1420','#10232b','#183639','#235155','#427572','#628a80']:['#0c1322','#12232f','#1a2f41','#2a485a','#42647a','#668691'];
  poly(c,[-21,4,-11,-34,-6,-250,2,-top,8,-246,12,-38,22,1,9,-4,0,1,-8,-6],'#080c17');
  c.font='bold 9px monospace';
  for(let y=0;y<304;y+=7){
@@ -143,8 +176,13 @@ function fir(seed,slim){
   for(let j=-1;j<2;j++){c.fillStyle=j===-1?'#475064':j===0?'#313548':'#192031';c.fillText(':/0|8'[floor(r()*5)],j*k*8-3,-y)}
  }
  for(let z=0;z<7;z++){
-  const a=z*1.7,d=10+r()*34;
-  poly(c,[0,-27,cos(a)*d,sin(a)*d*.48,cos(a)*7,0],z%2?'#0f1722':'#18202a')
+  const a=z*1.7+seed,d=10+r()*34,x=cos(a)*d,y=sin(a)*d*.29;
+  poly(c,[x*.15,-25,x*.37,-9,x*.73,y-4,x,y,x*.7,y-2,x*.31,1,-3,1],z%2?'#0f1722':'#18202a');
+  line(c,x*.13,-21,x*.33,-8,'#354057',1.4);
+  for(let n=0;n<8;n++){
+   const u=x+(bark()-.5)*23;
+   line(c,u,y+1,u-bark()*6,y-bark()*15,n%2?'#203646':'#162a30',1.4)
+  }
  }
  const needles='i!/:;vY1|/\\x';
  for(let row=0;row<18;row++){
@@ -155,12 +193,19 @@ function fir(seed,slim){
    const dx=len*side*(.8+r()*.26),dy=(slim?25:20)+len*(.23+front*.29)+r()*15;
    const high=clamp(.33+(.6-amt)*.5-.18*side+.09*front+.35*r());
    const tx=x0+dx,ty=y0+dy,delta=slim?13:19;
-   poly(c,[x0-4,y0-11,tx,ty,tx*.56,ty+delta-9,x0,y0+delta],front<-.3?'#08101a':'#0b1821');
+   // Notches in the hanging lower limbs keep the trunk visible, even
+   // against the dark understory. Each tree has its own needle contour.
+   const limbs=[x0-4,y0-11,tx,ty];
+   for(let n=6;n>0;n--){
+    const q=n/7;
+    limbs.push(x0+dx*q,y0+dy*q+delta*(n%2?.29:1.2)*(.75+.4*bark()))
+   }
+   poly(c,limbs,front<-.3?'#08101a':'#0b1821');
    line(c,x0,y0,tx,ty,'#0f2029',3);
    for(let k=0;k<18;k++){
     const p=r(),x=x0+dx*p,y=y0+dy*p-9*sin(p*PI);
     const lean=side*(6+17*(1-p)),drop=5+r()*22;
-    const lum=clamp(high*.72+r()*.45-.13-p*.08),pal=(seed%3)?['#0b1420','#10232b','#183639','#235155','#427572','#739b8f']:['#0c1322','#12232f','#1a2f41','#2a485a','#42647a','#79969e'];
+    const lum=clamp(high*.72+r()*.45-.13-p*.08);
     const j=floor(lum*5.9);
     line(c,x,y,x+lean,y+drop,pal[max(0,j-2)],3.7);
     c.fillStyle=pal[j];c.fillText(needles[floor(r()*needles.length)],x+lean*.64-3,y+drop*.76);
@@ -172,17 +217,60 @@ function fir(seed,slim){
  return img
 }
 function boulder(seed){
- const r=random(seed),img=canvas(144,104),c=img.getContext('2d',{willReadFrequently:true});c.translate(72,82);
- const polyline=[-63,-7,-50,-33,-22,-63,18,-67,53,-49,62,-19,54,-3,14,8,-28,7];
- poly(c,polyline,'#0b1020');c.clip();
- for(let y=-66;y<9;y+=6){
-  const w=sqrt(max(0,1-((y+22)/47)**2))*67;
-  for(let x=-w;x<w;x+=4){
-   const l=clamp(.35-.31*x/58-.28*(y+27)/49+.3*(r()-.4)+(y<-.33*x-43?.23:0)+(x>23+.47*y?-.28:0));
-   c.fillStyle=['#0d121e','#141e2c','#202a3b','#313d4e','#425167','#5d6f7d'][floor(l*5.99)];c.fillRect(x,y-5,5,7);
-   c.fillStyle=['#151b2b','#1d2b3e','#344058','#51657c','#718699','#b7cbcf'][floor(l*5.99)];
-   c.font='bold 7px monospace';c.fillText('=+#/08%:.-'[floor(r()*10)],x,y+1)
+ const r=random(seed*18779),img=canvas(144,104),c=img.getContext('2d',{willReadFrequently:true});c.translate(72,82);
+ // Three distinct outcrops. The upper shelf catches the sky, the lower
+ // planes take the blue-green bounce from the wet ground.
+ const [profile,top,p,q]=[
+  [[-63,-7,-54,-32,-29,-59,6,-66,29,-58,45,-40,56,-34,63,-13,59,-4,22,6,-37,5],
+   [-54,-32,-29,-59,6,-66,29,-58,5,-47,-11,-46,-27,-34],-26,-34],
+  [[-62,-5,-58,-21,-39,-47,-12,-48,7,-59,33,-55,59,-28,61,-2,32,7,-18,6,-44,4],
+   [-59,-20,-39,-47,-12,-48,7,-59,33,-55,9,-44,-3,-32,-36,-26],-36,-26],
+  [[-58,-1,-54,-22,-47,-27,-39,-57,-23,-69,5,-68,35,-52,43,-31,60,-21,63,-5,17,8,-27,5],
+   [-47,-27,-39,-57,-23,-69,5,-68,35,-52,10,-54,-14,-31],-14,-31]
+ ][seed%3];
+ const g=c.createLinearGradient(-46,-57,16,-7);
+ g.addColorStop(0,'#33435a');g.addColorStop(.56,'#1c283c');g.addColorStop(1,'#0c1120');
+ c.save();poly(c,profile,g);c.clip();
+ poly(c,[p,q,...top.slice(-6),p+19,-3,p+10,-10,p+3,5,p-3,-8,p+2,-15],'#34465a62');
+ poly(c,[p,q,p-10,-9,p-28,-2,p-21,q-7],'#5060798a');
+ poly(c,[33,-54,54,-29,40,-19,19,-22,12,-43],'#20314887');
+ poly(c,[16,-55,8,-39,20,-17,33,-1,40,-10,31,-13,14,-40],'#080e1b9f');
+ poly(c,top,'#495b6ccc');
+ line(c,p,q,p+11,q-2,'#708393ad',1.4);
+ line(c,p-12,q+4,p,q,'#98a9ad95',1.2);
+ for(let i=0;i<3;i++){
+  let x=-35+r()*50,y=-73+r()*16;
+  for(let j=0;j<6;j++){
+   const b=x+(r()-.4)*18,d=y+5+r()*6;
+   line(c,x+1,y,b+1,d,'#718b9a59');line(c,x,y,b,d,'#080d1aa6',1.6);
+   x=b;y=d
   }
+ }
+ c.font='bold 6px monospace';
+ for(let y=-71;y<7;y+=4){
+  for(let x=-64;x<64;x+=3.7){
+   const light=x*.47+y< -24;
+   const bright=light?'#aec6d13d':'#62789835';
+   c.fillStyle=r()>.53?bright:'#02071544';
+   c.fillRect(x+r(),y+r(),r()*3+1,r()*3+1);
+   if(r()<.51){
+    c.fillStyle=r()<.35?'#00071565':bright;
+    c.fillText('=+#/08%:.-'[floor(r()*10)],x,y+3)
+   }
+  }
+ }
+ const foot=c.createLinearGradient(0,-19,0,7);
+ foot.addColorStop(0,'#070b1400');foot.addColorStop(1,'#030617dd');
+ c.fillStyle=foot;c.fillRect(-66,-19,132,29);
+ c.restore();c.font='bold 7px monospace';
+ for(let i=0;i<18;i++){
+  const n=floor(r()*(top.length/2-1))*2,f=r(),x=mix(top[n],top[n+2],f),y=mix(top[n+1],top[n+3],f);
+  for(let j=0;j<9;j++){
+   const h=r()*4+(i%6===0?8:0);
+   line(c,x+j*.6,y+1,x+j*.6-r()*2,y+h,'#14222c',1.8);
+   line(c,x+j*.6,y-.3,x+j*.6-r(),y+h*.52,r()<.5?'#2b4c4c':'#3c5a59',1.4)
+  }
+  c.fillStyle='#6a928bd4';c.fillText(',:*~'[i%4],x,y+1)
  }
  return img
 }
@@ -261,7 +349,8 @@ function stones(c,t,lit,left,right){
 }
 export function makeForest(water,crowned=false){
  const royal=crowned?makeSunroad({light,canvas,random,route}):null;
- const r=random(17),stamp=typecase(),tiles=new Map(),objects=[],obstacles=[],pics=[],lantern=beacon(),rune=ring();
+ const r=random(17),stamp=typecase(),tiles=new Map(),objects=[],obstacles=[],pics=[];
+ let lantern=beacon(),rune=crowned?null:ring(),shade;
  const depth=(x,y)=>water.depth(x-lake[0],y-lake[1]);
  // A safe corridor through the trees, edged with lamps.
  const lamps=[[-210,57],[-503,-233],[-552,-521],[-285,-832],[78,-989],[460,-1090],[244,-1221],[108,-1430],[399,-1572],[568,-1748]];
@@ -324,7 +413,10 @@ export function makeForest(water,crowned=false){
  let inscription;
  add(...hut,'cabin',1,0,0);
  objects.sort((a,b)=>a.y-b.y);
- function picture(i){return pics[i]??=(i>=6?boulder(i+6):fir(157+i*59,i%2===0))}
+ function picture(i){
+  if(!pics[i]||pics[i].discarded)pics[i]=i>=6?boulder(i+6):fir(157+i*59,i%2===0);
+  return pics[i]
+ }
  // Repaint evicted surfaces instead of creating a canvas at each boundary.
  // Always leave room for the visible rectangle and its prefetch margin.
  let capacity=32;
@@ -332,22 +424,56 @@ export function makeForest(water,crowned=false){
   const key=i*100+j;
   let v=tiles.get(key);
   if(v)tiles.delete(key);
-  else{
+  if(!v||v.discarded){
    if(tiles.size>=capacity){
     const oldest=tiles.keys().next().value;
     v=tiles.get(oldest);tiles.delete(oldest)
    }
-   v=ground(i,j,stamp,royal,v)
+   v=ground(i,j,stamp,royal,v?.discarded?null:v)
   }
   tiles.set(key,v);return v
  }
- function *warm(){
+ function *warm({w=1536,h=729,shortcut,spawn}){
+  while(water.prepare&&!water.prepare())yield;
   for(let i=0;i<9;i++)yield picture(i);
-  for(const y of [-1,0,-2,1])for(const x of [-1,0,1,-2,2])yield tile(x,y)
+  if(royal)for(const name of ['standard','pillar'])yield royal.warm?.(name);
+  // Warm the final wide shot of the wake-up dolly, or the actual landing
+  // point of a shortcut. A wrong prefetch would stall the first camera pan.
+  const crossing=royal&&['crossing','bridge'].includes(shortcut);
+  const [x,y]=spawn??(crossing?royal.westPath.trail.at(-1):shortcut==='stone'?stone.front:shortcut==='pond'?lake:[0,0]);
+  const k=max(w/2200,.42,min(2.6,x||y?max(w/1800,h/940,min(w/1120,h/750)):h/965));
+  const X=w/(2*k),Y=h/(2*k),mid=y-min(215,.436*Y);
+  const left=floor((x-X)/tileSize),right=floor((x+X)/tileSize);
+  const top=floor((mid-Y)/tileSize),bottom=floor((mid+Y)/tileSize);
+  capacity=max(32,(right-left+1)*(bottom-top+1));
+  for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++)yield tile(i,j)
  }
- let preload=warm();
- function prepare(){if(preload&&preload.next().done)preload=null;return !preload}
+ let preload,ready=false;
+ function prepare(options={}){
+  if(ready)return true;
+  preload??=warm(options);
+  if(preload.next().done){preload=null;ready=true}
+  return ready
+ }
+ // Keep the respawn off the critical frame after a fall. Only one missing
+ // patch per step; already cached patches are promoted before recycling.
+ let homeQueue;
+ function primeHome(w,h){
+  if(!homeQueue||homeQueue.w!==w||homeQueue.h!==h){
+   const k=max(w/2200,.42,min(2.6,h/965)),X=w/(2*k),Y=h/(2*k);
+   const mid=-min(215,.436*Y),list=[];
+   for(let j=floor((mid-Y)/tileSize);j<=floor((mid+Y)/tileSize);j++)
+    for(let i=floor(-X/tileSize);i<=floor(X/tileSize);i++){
+     if(tiles.has(i*100+j))tile(i,j);
+     else list.push([i,j])
+    }
+   homeQueue={w,h,list:list.sort(([x,y],[a,b])=>x*x+y*y-a*a-b*b)}
+  }
+  const patch=homeQueue.list.shift();
+  if(patch)tile(...patch)
+ }
  function draw(c,t,view,hero,drawHero,cabin,door,lit,actors){
+  homeQueue=null;
   const {left,right,top,bottom}=view;
   const padding=right-left>2370?0:92;
   const cols=Math.ceil((right-left+2*padding)/tileSize)+1;
@@ -371,6 +497,7 @@ export function makeForest(water,crowned=false){
   else if(bottom>-160&&top<120){
    c.save();c.translate(0,-12);c.globalAlpha=.55+.17*cos(t*2);
    light(c,0,0,205,'#8433fa82',.6);
+   if(rune.discarded)rune=ring();
    c.drawImage(rune,-160,-82.5,320,165);c.restore()
   }
   if(!royal&&left< -55&&top<110&&bottom> -167)stones(c,t,lit,left,right);
@@ -388,12 +515,21 @@ export function makeForest(water,crowned=false){
   const visible=[];
   for(const o of objects){
    const {x,y,s,kind}=o;
+   if(y>bottom+580)break;
    const dx=kind==='rock'?74*s:kind==='tree'?158*s:kind==='lamp'?130:400;
    const dy=kind==='rock'?87*s:kind==='tree'?444*s:kind==='lamp'?155:524;
    if(x<left-dx||x>right+dx||y<top-78||y>bottom+dy)continue;
    visible.push(o);
    if(kind==='lamp'){light(c,x,y,128,'#ffa03864',.59);light(c,x,y,51,'#ff774855',.46)}
-   else if(kind==='tree'){light(c,x+10,y-4,143*s,'#02040ef8',.53);oval(c,x,y,25*s,9*s,'#041018e0')}
+   else if(kind==='tree'&&y-bottom<=78*s+4){
+    if(!shade||shade.discarded){
+     shade=canvas(172,94);
+     const sh=shade.getContext('2d',{willReadFrequently:true});
+     sh.translate(86,47);sh.scale(.6,.6);
+     light(sh,0,0,143,'#02040ef8',.53);oval(sh,-10,4,25,9,'#041018e0')
+    }
+    c.drawImage(shade,x-133*s,y-82*s,286*s,156*s)
+   }
    else if(kind==='rock'||kind==='gate')oval(c,x,y,64*s,14*s,'#050816b0')
   }
   // Moving actors use world coordinates and the same depth order as scenery.
@@ -412,17 +548,18 @@ export function makeForest(water,crowned=false){
    }
    else if(kind==='royal'){royal.draw(c,t,o,hero)}
    else if(kind==='lamp'){
+    if(lantern.discarded)lantern=beacon();
     c.drawImage(lantern,x-49.6,y-111.2,99.2,129.6);
     light(c,x,y-73,72+sin(t*6+x)*4,'#ff843974');light(c,x,y-73,19,'#ffdf8ab0')
    }else if(kind==='cabin'){
     c.save();c.translate(x,y);cabin.outside(c,t,door);c.restore()
    }else{
-    const tree=kind==='tree',width=(tree?312:144)*s,dy=(tree?438:82)*s;
+    const tree=kind==='tree',img=picture(index),width=img.width*s,dy=(tree?438:82)*s;
     const through=y>hero.y&&y-hero.y<dy&&abs(x-hero.x)<width*(tree?.38:.46)+15;
     // The canopy gradually becomes transparent over the traveller.
     const target=through?.17:1;
     o.alpha+=.19*(target-o.alpha);if(abs(o.alpha-target)<.01)o.alpha=target;
-    c.globalAlpha=o.alpha;c.drawImage(picture(index),x-width/2,y-dy,width,(tree?464:104)*s);c.globalAlpha=1
+    c.globalAlpha=o.alpha;c.drawImage(img,x-width/2,y-dy,width,img.height*s);c.globalAlpha=1
     if(!royal&&kind==='gate'&&s>1.4){
      c.save();c.translate(x,y-41*s);c.scale(s,s);c.globalAlpha=o.alpha;
      light(c,0,0,61,'#4cedf09f');const v=lit?'#cb91ff':'#c2fff8';
@@ -436,5 +573,5 @@ export function makeForest(water,crowned=false){
   if(!drawn)drawHero()
  }
  const guide=royal?.guide??original;
- return {depth,draw,obstacles,prepare,trail:guide.trail,nearest:guide.nearest,point:guide.point,westPath:royal?.westPath,home:royal?.home,minX:royal?-2570:-1900,maxX:royal?3540:1540}
+ return {depth,draw,obstacles,prepare,primeHome,trail:guide.trail,nearest:guide.nearest,point:guide.point,westPath:royal?.westPath,home:royal?.home,minX:royal?-2570:-1900,maxX:royal?3540:1540}
 }

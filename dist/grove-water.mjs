@@ -26,7 +26,7 @@ function halo(g,x,y,r,col){
 
 // The lunar seas are dark hollows in the glyph field. Short rays around Tycho
 // and a bright south rim keep the reflection legible in the broken water.
-function moonMap(random){
+function* moonMap(random){
   const g=sheet(240,216), R=92;
   const sea=[[-.53,-.18,.37,.44],[-.24,-.32,.32,.31],[.16,-.37,.19,.20],
     [.29,-.10,.21,.15],[.54,.06,.19,.17],[.68,-.31,.13,.13],[.32,.25,.085,.08],[-.20,.16,.20,.10]];
@@ -36,6 +36,7 @@ function moonMap(random){
   g.fillStyle='#655c5324';g.beginPath();g.arc(0,0,R-2,0,TAU);g.fill();
   g.font='bold 6px monospace';
   for(let y=-R;y<=R;y+=5){
+    if((y+R)%40===0)yield;
     const offset=sin(y*.34)*1.5+random()*2;
     for(let x=-R;x<=R;x+=3.8){
       const u=x/R,v=y/R,r=hypot(u,v);
@@ -65,14 +66,15 @@ function moonMap(random){
 export function makeWater(){
   let seed=713974;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  const moonX=-145, moon=moonMap(rand), waves=[], lights=[], drops=[];
+  const moonX=-145,waves=[],lights=[],drops=[];
+  let moon,sky;
   const shape=new Path2D();
   for(let i=0;i<384;i++){
     const a=i/384*TAU,d=shore(a);
     shape.lineTo(cos(a)*d*700,sin(a)*d*360);
   }
   shape.closePath();
-  function paint(g){
+  function* paint(g){
     g.save();
     g.clip(shape);
     g.scale(1,.52);
@@ -89,6 +91,7 @@ export function makeWater(){
     g.font='8px monospace';
     // Upside-down fir silhouettes. Each horizontal tier drifts by a few cells.
     for(let i=0;i<29;i++){
+      if(i%8===0)yield;
       const x=-680+i*49+rand()*19;
       let y0=-415;
       while(y0<0&&depth(x,y0)<0)y0+=3;
@@ -135,6 +138,7 @@ export function makeWater(){
       }
     }
     for(let y=-397;y<400;y+=7){
+      if((y+397)%112===0)yield;
       const phase=sin(.096*y)+.37*cos(.051*y), offset=floor(rand()*5);
       for(let x=-780;x<780;x+=5.5){
         const d=depth(x,y);
@@ -150,6 +154,7 @@ export function makeWater(){
         mark(s,shade,floor(x)+offset+756,y+378,opacity/255);
       }
     }
+    yield;
     g.putImageData(img,0,0);
     g.globalAlpha=1;
     g.strokeStyle='#82cade45';g.lineWidth=2;g.stroke(shape);
@@ -161,6 +166,7 @@ export function makeWater(){
     g.restore();
     // Reeds and tiny blue blossoms straddle the bank to break the tide line.
     for(let k=0;k<315;k++){
+      if(k%100===0)yield;
       const a=rand()*TAU,r=shore(a)*(1-rand()*.032);
       const x=700*cos(a)*r,y=360*sin(a)*r;
       if(x>723||sin(12*a)+cos(23*a)<-.82)continue;
@@ -188,18 +194,28 @@ export function makeWater(){
       }
     }
   }
-  const buf=sheet(1520,768);
-  paint(buf);
-  const sky=buf.canvas.transferToImageBitmap?.()||buf.canvas;
-  for(let i=0;i<155;i++){
-    const gold=i<59,x=gold?moonX+(rand()-.5)*(80+170*rand()):1450*rand()-725;
-    const y=gold?rand()*284+16:rand()*688-344;
-    if(depth(x,y)>.074)lights.push({x,y,gold,rate:rand()*2.25+1.35,phase:rand()*TAU,
-      mark:rand()<.36?'+':rand()<.23?'~=':'---',size:rand()});
+  // Painting the reflection, reeds and ripple field in a single task used
+  // to pause the film on weak devices. Only expose complete textures.
+  function* build(){
+    moon=yield* moonMap(rand);yield;
+    const buf=sheet(1520,768);
+    yield* paint(buf);
+    sky=buf.canvas.transferToImageBitmap?.()||buf.canvas;
+    for(let i=0;i<155;i++){
+      const gold=i<59,x=gold?moonX+(rand()-.5)*(80+170*rand()):1450*rand()-725;
+      const y=gold?rand()*284+16:rand()*688-344;
+      if(depth(x,y)>.074)lights.push({x,y,gold,rate:rand()*2.25+1.35,phase:rand()*TAU,
+        mark:rand()<.36?'+':rand()<.23?'~=':'---',size:rand()});
+    }
+    for(let i=0;i<40;i++){
+      const x=1460*rand()-730,y=rand()*720-360;
+      if(depth(x,y)>.10)drops.push({x,y,phase:rand(),rate:rand()*.61+.54,r:11+rand()*14});
+    }
   }
-  for(let i=0;i<40;i++){
-    const x=1460*rand()-730,y=rand()*720-360;
-    if(depth(x,y)>.10)drops.push({x,y,phase:rand(),rate:rand()*.61+.54,r:11+rand()*14});
+  let jobs=build();
+  function prepare(){
+    if(jobs&&jobs.next().done)jobs=null;
+    return !jobs
   }
   let last=0;
   function ripple(x,y,big=false){
@@ -215,6 +231,8 @@ export function makeWater(){
       top=max(top,floor(-m.f/m.d)-2);bottom=min(bottom,2+Math.ceil((ctx.canvas.height-m.f)/m.d));
       if(left>=right||top>=bottom)return;
     }
+    // A direct cabin shortcut can enter the field without forest preloading.
+    while(jobs)prepare();
     ctx.save();
     // Keep the shoreline fixed while the lunar reflection breaks into strips.
     ctx.drawImage(sky,left+760,top+384,right-left,bottom-top,left,top,right-left,bottom-top);
@@ -285,5 +303,5 @@ export function makeWater(){
     }
     ctx.restore();
   }
-  return {draw,ripple,depth};
+  return {draw,ripple,depth,prepare};
 }

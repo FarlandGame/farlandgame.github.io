@@ -14,12 +14,22 @@ html.farland-opening-v4 #studio {display:none!important}
 html.farland-opening-v4 #farland-opening-v4 {display:block;position:fixed;inset:0;background:#000;z-index:2147483647}
 html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:16px;inset-inline-start:16px;z-index:2147483647;gap:12px;padding:12px 18px;background:#151526;border:1px solid #fff3;border-radius:12px;font:14px system-ui,sans-serif}
 #opening-recovery a {color:white}
+/* Direct paths enter the forest without exposing the white cube stage. */
+html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=true]),:has(.opening-theme-title[aria-busy=true]),:has(.violet-screen[data-stage=loading]))::after{
+ content:"0 1 0";position:absolute;inset:0;z-index:90;display:grid;place-items:center;direction:ltr;
+ color:#ccadff;font:600 15px monospace;letter-spacing:5px;text-shadow:0 0 9px #c982ff;
+ background:radial-gradient(ellipse at center,#21183e,#0c1127 48%,#070916);
+ animation:grove-pulse .8s ease-in-out infinite alternate
+}
+@keyframes grove-pulse{to{color:#8574af;text-shadow:0 0 26px #8d64f6}}
+@media(prefers-reduced-motion:reduce){html.farland-opening-v4.grove-landing #farland-opening-v4::after{animation:none!important}}
 </style>
 <script>
 (function(){
   var intro=new URLSearchParams(location.search).get('intro');
   if(intro==='off'||(location.hash && location.hash!=='#top' && intro!=='1' && intro!=='themes'))return;
   document.documentElement.classList.add('farland-opening-v4');
+  if(['crown','crossing','bridge','hunt'].includes(intro))document.documentElement.classList.add('grove-landing');
 })();
 </script>
 <script>try{const theme=localStorage.getItem('farland-theme-v1');if(['red','cyan','violet','green','yellow','orange','black','pink'].includes(theme))document.documentElement.dataset.farlandTheme=theme;}catch{}</script>
@@ -63,7 +73,7 @@ html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:1
 <script defer src="violet-fx-v6.js?v=6.0"></script>
 <script defer src="violet-experience-v7.js?v=8.1-dust"></script>
 <script defer src="violet-finale-v10.js?v=14.0-wave"></script>
-<script defer src="violet-mode.js?v=43"></script>
+<script defer src="violet-mode.js?v=44"></script>
 </template>
 
 <meta name="theme-color" content="#190e28">

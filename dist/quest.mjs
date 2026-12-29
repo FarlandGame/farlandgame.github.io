@@ -9,7 +9,6 @@ import {makeBank} from './quest-bank.mjs?v=42';
 import {makeShaft} from './quest-shaft.mjs?v=42';
 import {makeAvatar} from './quest-avatar.mjs?v=42';
 import {makeRelic,crown} from './quest-relic.mjs?v=34';
-import {drawTiger} from './grove-tiger.mjs?v=42';
 import {verdict,verdictEnd} from './quest-verdict.mjs?v=42';
 import {gate,prepareMeadow,makeMeadow} from './quest-meadow.mjs?v=42';
 import {makeSpider,SPIDER_END} from './quest-spider.mjs?v=27';
@@ -57,7 +56,6 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  const bearing=()=>atan2(target.x-x,target.z-z);
  const range=()=>hypot(target.x-x,target.z-z);
  const flowers=()=>prepareMeadow(castles);
- let tigerX=-1.08,tigerZ=4.12,pace=0;
  if(angry)stage.classList.add('q-rebuke');
  const prepareShaft=()=>{if(!shaft)shaft=makeShaft(canvas,royal)};
  stage.insertBefore(sky,canvas);root.append(stage);
@@ -218,18 +216,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    shadow(c,u,v,k,31);c.save();c.translate(u,v+4*k);c.scale(1.3*k,1.3*k);
    hero(c,reduced?0:time,face*1.34,reduced?0:stride,reduced?0:abs(speed),1);c.restore()
  }
- function tiger(c,u,v,k,run,dir){
-   c.save();c.translate(u,v);c.scale(k,k);
-   drawTiger(c,reduced?0:time,reduced?0:clip(run),dir);c.restore()
- }
  function actor(c,u,v,k){
-   if(castles){
-     const foot=scene==='escape',jump=scene==='alight'?clip((age-2.16)/.72):0;
-     const trail=(foot?-104*face:-174)+jump*465;
-     const a=u+trail*k,b=v+(8-107*sin(jump*2.43))*k;
-     if(jump===0)shadow(c,a,b,k,63);
-     tiger(c,a,b,1.1*k,abs(speed)+jump*4,foot?face:1)
-   }
    if(scene==='escape')return walker(c,u,v,k);
    if(['dismount','alight','stone','toss'].includes(scene))return bank(c,u,v,k,time,scene,age,reduced);
    const m=scene==='mount'?0:scene==='saddle'?max(.001,clip(age/1.4)):1;
@@ -268,12 +255,6 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    x=clip(x+(u*cos(angle)+v*sin(angle))*step,-18,18);
    z=clip(z+(v*cos(angle)-u*sin(angle))*step,-14,castles?60:34);
    const d=range(),a=bearing();
-   if(castles){
-     // Keep the companion in world space so looking around does not rotate it.
-     const follow=1-exp(-6*dt);
-     tigerX+=(x-1.08-tigerX)*follow;tigerZ+=(z+4.12-tigerZ)*follow;
-     pace+=(min(1,hypot(u,v))-pace)*follow
-   }
    if(d<2.5){x=4-2.5*sin(a);z=24-2.5*cos(a)}
    if(abs(d-length)>.005&&floor(time*2.45)!==floor((time-dt)*2.45))fx.play('step');
    const close=d<(castles?29:3.86);
@@ -288,7 +269,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  function drawField(W,H,w,reach=0){
    const t=reduced?0:time;
    if(castles){
-     frame(time,x,z,reduced,(c,u,v,r)=>tiger(c,u,v,r/139,pace,cos(yaw)<0?-1:1),yaw,pitch,tigerX,tigerZ);
+     frame(time,x,z,reduced,()=>{},yaw,pitch,x,z);
      if(cameFromRoad)curtain(canvas,'#fff',1-age*1.32);
      return
    }

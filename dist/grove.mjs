@@ -3,14 +3,17 @@ import {makeInventory} from './quest-inventory.mjs?v=34';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {entrance} from './grove-pass.mjs';
 import {makeCourt} from './grove-court.mjs';
-import {makeForest,lake,hut,light} from './grove-forest.mjs?v=43';
+import {shadeView} from './grove-shade.mjs';
+import {warmBridge} from './grove-bridge.mjs';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=44';
 import {stone} from './grove-stone.mjs';
-import {makeHero} from './grove-hero.mjs?v=42';
+import {makeHero} from './grove-hero.mjs?v=44';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
-import {makeWater} from './grove-water.mjs?v=15.1';
+import {makeWater} from './grove-water.mjs?v=44';
 import {makeSound} from './grove-sound.mjs';
 import {makeNavigation} from './grove-path.mjs?v=42';
 import {makeMaze,mazeWords,mazeCamera,heart,threshold,west} from './grove-maze.mjs?v=34';
+const approach=[entrance[0]+342,entrance[1]+38];
 const {sin,cos,atan2,min,max,exp,hypot,abs,floor,PI}=Math,TAU=PI*2;
 const clamp=(v,a=0,b=1)=>min(b,max(a,v)),lerp=(a,b,u)=>a+(b-a)*u;
 const ease=x=>(x=clamp(x),x*x*(3-2*x));
@@ -29,17 +32,19 @@ globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
 export {violetOffer} from './grove-cycle.mjs';
 export {keyChoice,makeReturnFilm} from './grove-return.mjs?v=36';
 import {keyIcon} from './key-model.mjs?v=34';
-export function* prepare(desktop=false,useViolet=false,previewCrown=false){
+export function* prepare(desktop=false,useViolet=false,previewCrown=false,options={}){
  const memory=beginVisit(useViolet,previewCrown);
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
  if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};
+ const western=memory.crowned&&['crossing','bridge','hunt'].includes(options.shortcut);
+ if(western)warmBridge();
  const hero=makeHero(),cabin=makeCabin();yield;
  const water=makeWater();yield;
  const woods=makeForest(water,memory.crowned),nav=makeNavigation(woods);yield;
- while(!woods.prepare())yield;
- cabin.warmOutside();yield;
- cabin.warmInside();yield;
+ const view={...options,spawn:western?approach:undefined};
+ while(!woods.prepare(view))yield;
+ if(!memory.crowned){cabin.warmOutside();yield;cabin.warmInside();yield}
  return {mount:options=>play(options,{hero,cabin,water,woods,nav,memory})}
 }
 function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,desktop},{hero,cabin,water,woods,nav,memory}){
@@ -75,7 +80,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   camera(0,width,height,true);display()
  }
  const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,onWake:wakeHere,onThemes:endVisit,onGuide:guideWalk}):null;
- if(court){ui.classList.add('crowned');labels[23]=court.enter}
+ if(court)ui.classList.add('crowned');
 
  const canFindGold=()=>!memory.crowned&&!memory.goldenKey;
  const crest=$('[data-grove-key]'),message=$('.grove-relic');
@@ -155,13 +160,12 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   })
  }
  retry.addEventListener('click',connect,opts);
- warmComputer();
+ if(!court||desktop)warmComputer();
  let width=screen.clientWidth,height=screen.clientHeight;
  const distance=(x,y)=>hypot(p.x-x,p.y-y);
  function nearby(){
   if(lost)return distance(...heart)<84?17:distance(...threshold)<71?16:0;
   if(!inside&&canFindGold()&&distance(...west)<214)return 15;
-  if(!inside&&court?.near())return 23;
   if(!inside)return abs(p.x-440)<103&&p.y< -1640?2:0;
   if(distance(125,-73)<137)return used?14:3;
   if(abs(p.x)<95&&p.y>135)return 4;
@@ -194,7 +198,6 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   if(atlas){changeMaze(false);return}
   const n=nearby();if(!n)return;
   reset();p.speed=0;
-  if(n===23){court.start('bridge');display();return}
   if(n===15||n===16){changeMaze(n===15);return}
   if(n===17&&canFindGold()){
    picking=.001;memory.goldenKey=true;p.angle=PI;
@@ -226,7 +229,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   if(lost){if(!picking)map(!atlas);return}
   if(follow){cancel();display();return}
   const n=nearby();
-  if(n&&![4,15].includes(n)&&!(n===23&&!court.west)&&!(n===2&&court?.west)){interact();return}
+  if(n&&![4,15].includes(n)&&!(n===2&&court?.west)){interact();return}
   reset();follow=true;
   if(inside)walking=nav.walk(p.x,p.y,125,-65,true);
   else{
@@ -270,8 +273,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(!walking.length)intent='';
    return
   }
-  if(!inside&&court&&!memory.safeOpened&&Math.abs(a-entrance[0])<195&&b>entrance[1]-455&&b<entrance[1]+66){
-   [a,b]=entrance;intent='bridge'
+  if(!inside&&court&&a<=entrance[0]+10&&abs(b-entrance[1])<145){
+   [a,b]=entrance
   }
   // A tap on the engraving approaches its readable side, even from behind.
   if(!inside&&!court&&stone.hit(a,b))[a,b]=stone.front;
@@ -362,6 +365,13 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }
   if(moved>.01){
    if(lost)maze.remember(p);
+   if(court&&!inside&&!busy&&!lost){
+    if(p.x<entrance[0]+1100&&p.y< -870)warmBridge();
+    if(p.x<=entrance[0]+6&&abs(p.y-entrance[1])<105){
+     court.start('bridge');return
+    }
+    if(p.y< -691&&p.x> -550&&!computerModule)warmComputer()
+   }
    if(!lost&&!inside&&!busy&&canFindGold()&&!follow&&distance(...west)<57){changeMaze(true);return}
    p.stride+=moved*.084;moveTime+=dt;
    if(p.stride-lastStep>PI){
@@ -386,7 +396,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    x=clamp(p.x*.75+(portrait?42:0),-max(0,440-w/(2*k)),max(0,440-w/(2*k)));
    y=-80+clamp((p.y+70)*.43,-max(0,328-h/(2*k)),max(0,328-h/(2*k)))
   }else if(!reduced){
-   k=lerp(min(w/228,h/165),k,start);x=lerp(-10,x,start);y=lerp(-19-wake*26,p.y-min(215,h/k*.218),start)
+   k=lerp(memory.crowned?min(w/418,h/288):min(w/228,h/165),k,start);x=lerp(-10,x,start);y=lerp(-19-wake*26,p.y-min(215,h/k*.218),start)
   }
   if(!inside&&!lost&&p.y< -1480)y=min(y,p.y-min(135,h/k*.21));
   const follow=snap||reduced?1:1-exp(-dt*7.6);
@@ -401,6 +411,23 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  // Keep the current journey even if the browser discards its drawing surface.
  // Switch at the next paint, so no unpainted overlay covers the previous frame.
  let recover=false;
+ // Reuse the previous view for a short dissolve at the trail / ravine cut.
+ let previous=null,shown=null,blend=0;
+ function switchView(c){
+  const room=court?.scene||'forest';
+  if(!reduced&&shown&&room!==shown&&room!=='ruin'&&!c.isContextLost?.()){
+   const sheet=document.createElement('canvas'),k=min(1,850/c.canvas.width,580/c.canvas.height);
+   sheet.width=Math.ceil(c.canvas.width*k);sheet.height=Math.ceil(c.canvas.height*k);
+   const copy=sheet.getContext('2d',{willReadFrequently:true});
+   if(copy){copy.drawImage(c.canvas,0,0,sheet.width,sheet.height);previous=sheet;blend=.36}
+  }
+  shown=room
+ }
+ function dissolve(c,w,h){
+  if(!previous)return;
+  c.save();c.globalAlpha=ease(blend/.36);
+  c.drawImage(previous,0,0,w,h);c.restore()
+ }
  screen.querySelector('.violet-canvas')?.addEventListener('contextlost',()=>{recover=true},opts);
  function softwareSurface(){
   const layer=document.createElement('canvas');
@@ -411,6 +438,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  }
  function step(dt,w,h){
   if(inventory.opened)return;
+  if(previous&&(blend-=dt)<=0)previous=null;
   syncBag();
   if(station){station.step(dt,w,h);syncBag();return}
   if(!computer&&dt>0){
@@ -426,7 +454,9 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    t+=dt;
    const x=pointer?.drag?pointer.dx:down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
    const y=pointer?.drag?pointer.dy:down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
-   court.step(dt,x,y);audio.update(t,true,0,0);display();return
+   court.step(dt,x,y);
+   if(court.falling)woods.primeHome(w,h);
+   audio.update(t,true,0,0);display();return
   }
   age+=dt;t+=dt;maze?.tick(dt);const was=wake;
   wake=reduced?1:ease((age-.76)/2.73);
@@ -541,12 +571,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    }
    c.restore()
   }
-  // Lift the shadows in the distance; keep the traveller in the eye of the vignette.
-  const vignette=c.createRadialGradient(w*.5,h*.54,min(w,h)*.26,w*.5,h*.55,hypot(w,h)*.59);
-  vignette.addColorStop(0,'#02021200');vignette.addColorStop(.7,'#04041630');vignette.addColorStop(1,'#020415ba');
-  c.fillStyle=vignette;c.fillRect(0,0,w,h);
-  const top=c.createLinearGradient(0,0,0,min(h*.26,190));
-  top.addColorStop(0,'#070719c5');top.addColorStop(1,'#0a0a2500');c.fillStyle=top;c.fillRect(0,0,w,h*.26)
+  shadeView(c,w,h)
  }
  function draw(c,w,h){
   if(computer)return;
@@ -554,7 +579,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   if(fastContext?.isContextLost?.()){
    fastCanvas.remove();fastCanvas=fastContext=null;recover=true
   }
-  if(!fastContext&&(recover||slow>=4||c.isContextLost?.()))softwareSurface();
+  if(!fastContext&&(recover||slow>=4||c.isContextLost?.()||
+     memory.crowned&&c.getContextAttributes?.().willReadFrequently===false))softwareSurface();
   if(fastContext){
    const scale=min(window.devicePixelRatio||1,Math.sqrt(pixelLimit/(w*h)));
    const cols=Math.ceil(w*scale),rows=Math.ceil(h*scale);
@@ -567,13 +593,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   // Clear the complete bitmap and derive both axes from its real dimensions.
   const cols=c.canvas.width,rows=c.canvas.height;
   if(!cols||!rows||w<=0||h<=0)return;
+  if(court)switchView(c);
   c.setTransform(1,0,0,1,0,0);
   c.globalCompositeOperation='source-over';c.globalAlpha=1;
   c.fillStyle='#080911';c.fillRect(0,0,cols,rows);
   c.setTransform(cols/w,0,0,rows/h,0,0);
   const clock=reduced?0:t;
   c.save();c.beginPath();c.direction='ltr';
-  if(court?.scene){court.draw(c,w,h);c.restore();return}
+  if(court?.scene){court.draw(c,w,h);c.restore();dissolve(c,w,h);return}
   c.save();c.translate(w/2,h/2);c.scale(cam.k,cam.k);c.translate(-cam.x,-cam.y);
   const X=w/(2*cam.k),Y=h/(2*cam.k);
   const view={left:cam.x-X,right:cam.x+X,top:cam.y-Y,bottom:cam.y+Y};
@@ -582,7 +609,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }else if(inside){
    light(c,0,-86,730,'#42284191',.76);cabin.inside(c,clock,used||computer);drawPlayer(c,clock)
   }else{
-   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,!canFindGold(),court?.actors);
+   woods.draw(c,clock,view,p,()=>drawPlayer(c,clock),cabin,door,!canFindGold());
    if(!reduced&&age<4.25){
     const diss=ease((age-1)/3.25);c.save();c.font='bold 8px monospace';c.fillStyle='#edc7ff';
     for(let i=0;i<89;i++){
@@ -600,11 +627,10 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    light(c,x,y,25,'#bc8bff9c',.52)
   }
   c.restore();weather(c,w,h,clock);
-  if(court&&!inside)court.overlay(c,w,h);
   if(lost&&atlas)maze.map(c,w,h,p);
-  const shade=busy?ease(min(busy.age,.95-busy.age)/.43):reduced?0:1-ease(age/.84);
+  const shade=busy?ease(min(busy.age,.95-busy.age)/.43):reduced?0:memory.crowned?.18*(1-ease(age/.42)):1-ease(age/.84);
   if(shade>0){c.globalAlpha=shade;c.fillStyle='#02020a';c.fillRect(0,0,w,h)}
-  c.restore()
+  c.restore();dissolve(c,w,h)
  }
  audio.enable(sound);
  const unlock=()=>{if(sound){context();if(!station)audio.enable(true)}};
@@ -613,8 +639,8 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
  if(court&&['crossing','bridge','hunt','ruin'].includes(shortcut)){
-  age=5;wake=1;played=true;[p.x,p.y]=entrance;p.y+=31;p.angle=PI;
-  if(shortcut!=='crossing')court.start(shortcut);
+  age=5;wake=1;played=true;[p.x,p.y]=approach;p.angle=-PI/2;
+  if(shortcut!=='crossing')court.start(shortcut==='hunt'?'bridge':shortcut);
   camera(0,width,height,true);display();shortcut=null
  }else if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()

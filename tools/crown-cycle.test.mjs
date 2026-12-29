@@ -132,17 +132,17 @@ for(const fps of [12,30,60,144]){
    bridge.step(1/fps,dx,correct)
   }
  }
- test('Cross both ways without a key, then open a separate locked vault at '+fps+'fps',()=>{
-  const trial=makeBridge({hasKey:false});
-  cross(trial,-1);
-  assert.equal(trial.progress,1);
-  trial.interact();trial.step(5);
-  assert.equal(trial.result,'');
-  cross(trial,1);
-  trial.interact();assert.equal(trial.result,'back');
-  const unlocked=makeBridge({hasKey:true});
-  cross(unlocked,-1);unlocked.interact();unlocked.step(4);
-  assert.equal(unlocked.result,'opened')
+ test('Cross both ways without the vault or a key interaction at '+fps+'fps',()=>{
+  for(const hasKey of [true,false]){
+   const trial=makeBridge({hasKey});
+   cross(trial,-1);
+   assert.equal(trial.progress,1);
+   assert.equal(trial.prompt,'');
+   trial.interact();trial.step(5);
+   assert.equal(trial.result,'');
+   cross(trial,1);
+   trial.interact();assert.equal(trial.result,'back')
+  }
  });
  test('Uncorrected wind defeats the traveller at '+fps+'fps',()=>{
   const trial=makeBridge({hasKey:true});
@@ -159,3 +159,29 @@ for(const fps of [12,30,60,144]){
   }
  })
 }
+
+import {descent,hitTime,revive} from '../dist/grove-drop.mjs';
+
+test('The traveller descends continuously and lands before dispersing',()=>{
+ assert.equal(descent(0),0);
+ let last=0;
+ for(let n=1;n<=10000;n++){
+  const y=descent(n*hitTime/10000);
+  assert.ok(y>=last && y<=1 && y-last<.001);
+  last=y
+ }
+ assert.equal(last,1);
+ const cues=[],trial=makeBridge({cue:name=>cues.push(name)});
+ for(let i=0;i<600 && !trial.falling;i++)trial.step(1/60,-1,0);
+ assert.ok(trial.falling);
+ trial.interact();
+ trial.step(hitTime-.01);
+ assert.equal(cues.at(-1),'drop');
+ trial.step(.02);
+ assert.equal(cues.at(-1),'iron');
+ trial.step(revive-hitTime-.02);
+ assert.equal(cues.at(-1),'burst');
+ assert.equal(trial.result,'');
+ trial.step(.02);
+ assert.equal(trial.result,'fall')
+});

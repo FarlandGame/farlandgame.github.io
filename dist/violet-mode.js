@@ -251,7 +251,8 @@ let visitedWorld=null;
 window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
- const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false});if(!c)return null;
+ const directMap=['crown','crossing','bridge','hunt'].includes(shortcut);
+ const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:directMap});if(!c)return null;
  const refParams=new URLSearchParams(location.search);
  const reference=refParams.get('violetAudio')==='local'||refParams.get('violetReference')==='local'?
   window.FarlandVioletV7?.createReference(screen,lang,()=>sound):null;
@@ -478,7 +479,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
 
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=43').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=44').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -494,7 +495,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   unloadWorld();setStage('hold');
   const retry=document.createElement('button');retry.type='button';retry.className='violet-continue grove-error';
   retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
-  retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro',shortcut==='keyfilm'?'keyfilm':'grove');location.replace(url.href)},opts);screen.append(retry)
+  retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro',directMap||shortcut==='keyfilm'?shortcut:'grove');location.replace(url.href)},opts);screen.append(retry)
  }
  const crownedPreview=['crown','crossing','bridge','hunt','castle','verdict','ruin'].includes(shortcut);
  let pcPreview=false;
@@ -508,7 +509,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
    // Both routes mount the same world. Only the shortcut borrows the crown.
    const previewCrown=shortcut==='keyfilm'&&!transmission;
    if(previewCrown)startKeyFilm(module);
-   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview)
+   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview,{w,h,shortcut})
   }).catch(unavailable)
  }
  function updateWorld(dt){
@@ -517,9 +518,9 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
    const start=performance.now();
    do{const job=worldJobs.next();if(job.done){worldReady=job.value;worldJobs=null;break}}while(performance.now()-start<(transmission||modest?3:6))
   }
-  if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||age>=finaleAPI.LOADING)){
+  if(phase==='loading'&&worldReady&&(transmission?transmission.done(age):pcPreview||directMap||age>=finaleAPI.LOADING)){
    clearTransmission();
-   setStage('grove');root.focus({preventScroll:true});
+   setStage('grove');document.documentElement.classList.remove('grove-landing');root.focus({preventScroll:true});
    grove=worldReady.mount({screen,lang,reduced,sound,context:audio.unlock,onExit,onThemes:onBack,shortcut:crownedPreview||pcPreview||shortcut==='maze'||shortcut==='pond'||shortcut==='stone'?shortcut:null});worldReady=false;
    last=0;return
   }
@@ -543,7 +544,8 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
  const modest=(window.navigator?.deviceMemory||8)<=4||(window.navigator?.hardwareConcurrency||8)<=4;
  let tier=modest?1:0,lag=0,lastTier=0;
  function sizeBuffers(){
-  const d=min(2,window.devicePixelRatio||1,Math.sqrt([1520000,1010000,680000][tier]/(w*h)));
+  const budget=directMap?[1250000,850000,680000]:[1520000,1010000,680000];
+  const d=min(2,window.devicePixelRatio||1,Math.sqrt(budget[tier]/(w*h)));
   const cw=Math.ceil(w*d),ch=Math.ceil(h*d);
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;clearBackdrop()}
   c.setTransform(cw/w,0,0,ch/h,0,0);
@@ -1054,6 +1056,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   else if(phase==='contact')finale?.contact(c,w,h,Math.min(age,finaleAPI.CONTACT));
   else if(phase==='dust')finale?.dust(c,w,h,age);
   else if(phase==='loading'&&transmission)transmission.draw(c,w,h,age,keyScore?.waiting);
+  else if(phase==='loading'&&directMap&&document.documentElement.classList.contains('grove-landing'))return;
   else if(phase==='loading')finale?.loading(c,w,h,age%finaleAPI.LOADING,reduced);
   else if(phase==='grove')grove?.draw(c,w,h);
   else if(phase==='hold')finale?.black(c,w,h);

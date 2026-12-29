@@ -122,7 +122,7 @@ export function makeHero(crowned=false) {
  const hood=[[10,9],[11,9],[11,10],[11,10],[11,10],[11,10],[11,10],[10,9],[9,8],[7,6],[4,4],[1.7,1.7]];
  const boot=[[4,3],[5,3.2,1],[4.8,3.6],[4,4],[4,3],[3,2.5,1]];
  const eyes=[];let gaze,blink,regalia;
- function pose(t,angle,stride,speed,wake,royal,swing){
+ function pose(t,angle,stride,speed,wake,royal,swing,fall){
   left=W;right=0;top=H;bottom=0;ca=cos(angle);sa=sin(angle);count=0;eyes.length=0;
   const sit=ease(.07,.53,wake),fold=ease(.36,.73,wake),rise=ease(.69,1,wake);
   const step=sin(stride)*speed;
@@ -142,18 +142,19 @@ export function makeHero(crowned=false) {
    const phase=sway*side,reach=side*step;
    const sweep=phase<0?.8*reach+.2*reach**3:reach;
    const toe=max(0,phase)*max(0,-reach);
-   const legLift=(8-4*reach)*max(0,phase),fz=34-34*fold+side*(5*fold-5*rise)+sweep*18;
+   const legLift=fall*(8+side*6)+(8-4*reach)*max(0,phase),fz=34-34*fold+side*(5*fold-5*rise)+sweep*18;
    const leg=[hip[0]+side*6.1,hip[1],hip[2]-reach*2];
-   const foot=[side*(6.6+4*(1-rise)),5+legLift,fz];
+   const foot=[side*(6.6+4*(1-rise)+9*fall),5+legLift,fz];
    const dy=leg[1]-foot[1],dz=leg[2]-foot[2],len=max(.001,hypot(dy,dz));
    const bone=23.8+.85*speed,k=sqrt(max(0,bone*bone-len*len/4));
    const knee=[side*(7+7*(1-rise)),(leg[1]+foot[1])/2-k*dz/len,(leg[2]+foot[2])/2+k*dy/len];
    tube(foot,knee,greave,2);tube(knee,leg,thigh,2);
    tube([foot[0],foot[1],fz-3],[foot[0]+side*1.7,foot[1]-1+(1-sit)*11-toe*9,fz+(10-toe*3)*sit+.01],boot,2);
    const arm=spine(31,-reach*3,side*15.5);
-   const upper=-.17-.61*reach-.18*speed,lower=.23-.52*reach+.54*speed;
+   const upper=-fall*(1.33+side*.3)-.17-.61*reach-.18*speed,lower=-fall*1.87+.23-.52*reach+.54*speed;
    const elbow=[side*(20+7*(1-rise)),mix(6,arm[1]-17*cos(upper),sit),mix(-23,arm[2]+17*sin(upper),sit)];
    const wrist=[side*(18+9*(1-rise)),mix(5,elbow[1]-19*cos(lower),rise),mix(-17+8*sit+12*fold,elbow[2]+19*sin(lower),rise)];
+   elbow[0]+=side*10*fall;wrist[0]+=side*19*fall;
    if(royal&&side===-1){
     const sword=regalia.sword=armPose(arm,elbow,wrist,rise,step,swing,proj,t);
     tube(sword.hinge,[arm[0],arm[1]+4,arm[2]],shoulder,2);tube(sword.wrist,sword.hinge,bracer,2);
@@ -189,7 +190,7 @@ export function makeHero(crowned=false) {
    for(let j=-m;j<=m;j++){
     const u=j/m,wave=cos(3*PI*u+i*.07+t*.8);
     const px=neck[0]+u*(14+6*v)+flow+5*v*v*sin(t*2)+sway*3*v;
-    const y=max(1,neck[1]-5-v*(60+5*cos(2*PI*u)-8*speed)+flow);
+    const y=max(1,neck[1]-5-v*(60+5*cos(2*PI*u)-8*speed)+flow+fall*v*(68+8*wave));
     const z=mix(neck[2],hip[2],min(1,v*2))-9-v*(7+17*speed)+wave*(1+v*1.6)+u*u*4
        -max(0,v-.6)*125*(1-fold);
     const crest=abs(abs(j)*1.5+abs(i-10)-5)<.8||(j===0&&i>=7&&i<=19);
@@ -203,13 +204,13 @@ export function makeHero(crowned=false) {
    for(let j=0;j<2;j++)put(p[0]-q*(18+b*8+V*5)+j*2,max(1,p[1]+6*V*q),p[2]-q*(14+speed*30),6,.7+.195*V,i+b+j);
   }
  }
- let renderedAt=-1,lastWake=-1,lastAngle=-1,lastStride=-1,lastSpeed=-1,lastCrown=false,lastSwing=0;
+ let renderedAt=-1,lastWake=-1,lastAngle=-1,lastStride=-1,lastSpeed=-1,lastCrown=false,lastSwing=0,lastFall=0;
  return function draw(ctx,t,angle=0,stride=0,speed=0,wake=1,gear){
-  const royal=gear?.crowned??crowned,swing=royal?gear?.swing||0:0;
+  const fall=gear?.fall||0,royal=gear?.crowned??crowned,swing=royal?gear?.swing||0:0;
   // Reuse poses across reflection passes, high refresh and still moments.
   if(wake!==lastWake||angle!==lastAngle||speed!==lastSpeed||
-     speed>0&&stride!==lastStride||abs(t-renderedAt)>.042||lastCrown!==royal||lastSwing!==swing){
-   pose(t,angle,stride,speed,wake,royal,swing);paint();
+     speed>0&&stride!==lastStride||abs(t-renderedAt)>.042||lastCrown!==royal||lastSwing!==swing||lastFall!==fall){
+   pose(t,angle,stride,speed,wake,royal,swing,fall);paint();lastFall=fall;
    lastCrown=royal;lastSwing=swing;
    renderedAt=t;lastWake=wake;lastAngle=angle;lastStride=stride;lastSpeed=speed;
   }
