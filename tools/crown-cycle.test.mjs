@@ -181,17 +181,30 @@ test('The traveller descends continuously and lands before dispersing',()=>{
  trial.step(.02);
  assert.equal(cues.at(-1),'anvil');
  trial.step(revive-hitTime-.02);
- assert.deepEqual(cues.slice(-3),['piston','crush','vent']);
+ assert.deepEqual(cues.slice(-4),['piston','strain','crush','vent']);
  assert.equal(trial.result,'');
  trial.step(.02);
  assert.equal(trial.result,'fall')
 });
 
+test('The load is visible before impact even if the first catch misses a frame',()=>{
+ assert.equal(opening(-.76),104);
+ assert.equal(opening(-.45),46);
+ assert.equal(opening(-.14),29);
+ for(let i=0;i<100;i++){
+  let frames=0;
+  for(let d=-.45+i/1200;d<0;d+=1/12){
+   if(opening(d)<46&&opening(d)>12)frames++
+  }
+  assert.ok(frames>=4)
+ }
+});
+
 test('The ram closes once on the strike, recoils, then retracts',()=>{
- assert.equal(opening(-.8),100);
+ assert.equal(opening(-1.16),100);
  assert.ok(slamTime>hitTime && revive>slamTime+1.36);
- let gap=opening(-.4);
- for(let n=-399;n<0;n++){
+ let gap=opening(-.34);
+ for(let n=-339;n<0;n++){
   const next=opening(n/1000);
   assert.ok(next>0 && next<gap);
   gap=next
@@ -217,8 +230,8 @@ for(const fps of [12,30,60,144])test('Forge cues follow the simulation once per 
   }
   assert.equal(trial.result,'fall');
   const cues=events.slice(events.findIndex(([name])=>name==='drop'));
-  assert.deepEqual(cues.map(([name])=>name),['drop','ratchet','anvil','piston','crush','vent']);
-  const times=[0,hitTime-.55,hitTime,hitTime+.4,slamTime,slamTime+.55];
+  assert.deepEqual(cues.map(([name])=>name),['drop','ratchet','anvil','piston','strain','crush','vent']);
+  const times=[0,hitTime-.55,hitTime,hitTime+.4,hitTime+.71,slamTime,slamTime+.55];
   cues.forEach(([,at],i)=>assert.ok(at>=times[i]-1e-8 && at<=times[i]+1/fps+1e-8))
  }
 });

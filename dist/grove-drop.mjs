@@ -1,11 +1,12 @@
 // A continuous descent from the rope deck to the stamping mill below it.
 import {haze} from './grove-ravine.mjs';
+import {ichor,warmIchor} from './grove-ichor.mjs';
 import {diadem,blade} from './grove-regalia.mjs';
 import {foundry,warmFoundry} from './grove-foundry.mjs';
 import {plate,strip,thread,box,facet,rand,ease,clamp,anvil,press,opening,warmPress} from './grove-press.mjs';
 const {PI,cos,sin,min,max,floor,abs,exp}=Math,TAU=2*PI;
-export const landing=876,hitTime=1.85,slamTime=hitTime+.8,revive=slamTime+2.14;
-export const fallCues=[[hitTime-.55,'ratchet'],[hitTime,'anvil'],[hitTime+.4,'piston'],[slamTime,'crush'],[slamTime+.55,'vent']];
+export const landing=876,hitTime=1.85,slamTime=hitTime+1.16,revive=slamTime+2.14;
+export const fallCues=[[hitTime-.55,'ratchet'],[hitTime,'anvil'],[hitTime+.4,'piston'],[hitTime+.71,'strain'],[slamTime,'crush'],[slamTime+.55,'vent']];
 export function descent(age){
  // Slow the last few metres, but retain a hard landing on the metal.
  const v=clamp((age-.13)/(hitTime-.13));
@@ -19,7 +20,7 @@ let warming=false;
 export function warmShaft(){
  if(warming||typeof document==='undefined')return;
  warming=true;
- const jobs=[stones,links,...warmPress,warmFoundry,chipSheet];
+ const jobs=[stones,links,...warmPress,...warmIchor,warmFoundry,chipSheet,steam];
  // Only prepare one strip in each quiet slot. Drawing may happen first.
  const queue=()=>globalThis.requestIdleCallback?requestIdleCallback(next,{timeout:250}):setTimeout(next,35);
  function next(){
@@ -164,20 +165,20 @@ function looseGear(c,a,side,t,gap){
  // along the rail. The crown springs free of the die at the last instant.
  const u=clamp(a/.49),v=clamp(a/.53);
  const crownX=side*min(42+33*u,max(0,gap-17));
- const crownY=-22+16*u-bounce(u,39)-bounce((a-.49)/.19,8)-94*ease((a-.704)/.096);
+ const crownY=-22+16*u-bounce(u,39)-bounce((a-.49)/.19,8)-43*ease((a-.57)/.24)-51*ease((a-1)/.16);
  c.save();c.translate(crownX,crownY);
  c.rotate(side*(1.51+u*4.51+.28*sin(12*a)));
  for(const front of [false,true])diadem(c,[0,0],[0,-1,.22],.22,t,front);
  c.restore();
  const x=-side*min(9+64*v,gap*.8),y=-28-13*side+(23+13*side)*v-bounce(v,40)-bounce((a-.53)/.17,9);
- const theta=side*(.75+v*(TAU+.77));
+ const theta=side*(.75+v*(TAU+.77)-1.46*ease((46-gap)/41));
  blade(c,[x,y],[x+sin(theta)*47,y-cos(theta)*47],t)
 }
 function sparkSpray(c,d,reduced,hard){
  if(d<0||d>1.15)return;
  c.save();
  const power=hard?1.39:.42;
- const count=(hard?154:35)*(reduced?.35:1);
+ const count=(hard?82:30)*(reduced?.35:1);
  for(let i=0;i<count;i++){
   const side=i%2?-1:1;
   const u=d-.085*rand(i*11);
@@ -279,14 +280,22 @@ function wakeTrail(c,d,reduced){
  }
  c.restore()
 }
+// Reuse the two soft-edged vapour sprites instead of building a gradient for
+// each wisp on every frame while the press is opening.
+function steam(){
+ return plate('vent',192,96,1,b=>{
+  haze(b,48,48,48,48,'#f5d7c291');
+  haze(b,144,48,48,48,'#e2c9f0a0')
+ })
+}
 function flare(c,d,reduced){
  const glow=exp(-d*6);
  c.save();
  if(d<.8){
   c.globalAlpha=glow*(reduced?.36:1);
-  haze(c,0,-54,270,144,'#ff7e36cc');
-  haze(c,0,-55,29,160,'#fffbd9ff');
-  haze(c,0,-99,180,17,'#ffeeb1ff');
+  haze(c,0,-54,270,144,'#e752ffa6');
+  haze(c,0,-55,29,160,'#ffe2ffff');
+  haze(c,0,-99,180,17,'#ffd6ffdf');
   thread(c,'#fffde4',1.7,0,-8,0,-113);
   if(!reduced){
    c.globalAlpha=1-ease(d/.25);
@@ -294,13 +303,13 @@ function flare(c,d,reduced){
     // Light escapes through the vertical seam, then through both ends.
     c.globalCompositeOperation='lighter';
     const R=16+d*320;
-    haze(c,0,-58,R,153,'#ffc179ed');
+    haze(c,0,-58,R,153,'#d280f8c2');
     haze(c,0,-99,199,4,'#fff3d6bb');
     haze(c,0,-10,134,11,'#ffd3a398');
-    for(let i=0;i<39;i++){
+    for(let i=0;i<22;i++){
      const a=TAU*rand(121+i),x=cos(a),y=sin(a),v=rand(i*13+65);
      const r=(12+275*d)*(1+1.9*v),l=r*(1.33+1.3*rand(i+76));
-     facet(c,i%2?'#ffd3698d':'#fffcebc7',x*r-y*2,y*r-55,x*l,y*l-55,x*r+y*2,y*r-55)
+     facet(c,i%2?'#ef7afa80':'#fffcebaa',x*r-y*2,y*r-55,x*l,y*l-55,x*r+y*2,y*r-55)
     }
     c.globalCompositeOperation='source-over'
    }
@@ -310,14 +319,15 @@ function flare(c,d,reduced){
  haze(c,0,-63,68,110,'#b853fc7f');
  if(d<.7)thread(c,'#fff4fb',.82,0,-2,0,-103);
  // Trapped air vents through the sides and then the reopened gap.
- for(let j=0;j<(reduced?8:32);j++){
+ const vapour=steam();
+ for(let j=0;j<(reduced?6:23);j++){
   const side=j%2?1:-1,early=j%4<2;
   const u=(d-(early?0:.53)-rand(j+10)*.28)/.95;
   if(u<=0||u>=1)continue;
   const x=side*((early?45:4)+(early?158:61)*u+rand(j)*16+sin(u*7+j)*10);
   const y=(early?-118:-16)-(55+rand(j+21)*117)*u,r=13+rand(j-6)*42*u;
-  c.globalAlpha=sin(PI*u)*.4;
-  haze(c,x,y,r*1.52,r,early?'#f5d7c291':'#e2c9f0a0')
+  c.globalAlpha=sin(PI*u)*.46;
+  c.drawImage(vapour,early?0:96,0,96,96,x-r*1.52,y-r,r*3.04,r*2)
  }
  c.restore()
 }
@@ -336,23 +346,36 @@ export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,re
    haze(c,0,0,76,9,'#090311cc');
    c.beginPath();c.rect(-gap,-1600,gap*2,1603);c.clip()
   }
-  c.save();c.translate(u,y);
-  // Outer armour crumples first as the dies converge on the traveller.
-  c.scale(min(1,gap/47),1);
+  // The back and knees fold upward, keeping one shoulder on the steel bed.
+  const brace=ease((46-gap)/21),lift=1+.23*brace;
+  c.save();c.translate(u,y-17*(lift-1)-4*brace);
+  c.scale(min(1,gap/(47-8*brace)),lift);
   haze(c,0,0,84,59,'#992fff7a');
   c.rotate(spin);c.translate(0,48);
-  const pose={crowned:true,bare:a>0,unarmed:a>0,swing:0,fall:drift*(1-ease(a/.18))};
-  const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall))*drift;
+  const pose={crowned:true,bare:a>0,unarmed:a>0,swing:0,fall:drift*(1-ease(a/.18)),brace};
+  const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall)-.48*brace)*drift;
   hero(c,reduced?0:t,facing,stride+sin(age*5)*drift,(.54+.33*sin(age*8))*drift*(1-ease(a/.24)),1,pose);
   c.restore();
+  if(d>-.232){
+   // A seam in the coded cuirass fails in time with the second steel snap.
+   const q=ease((d+.232)/.08)*(1-ease((d+.08)/.08));
+   c.save();c.translate(0,-23);c.scale(sway*gap/38,1);c.globalAlpha=q;
+   haze(c,0,0,21,13,'#bc17ffce');
+   thread(c,'#dd76ff',1.4,-14,-8,-7,-6,-5,-1,3,-3,1,2,7,6,9,13);
+   thread(c,'#ffe3ff',.66,-14,-8,-7,-6,-5,-1,3,-3,1,2,7,6,9,13);
+   thread(c,'#f6c6ff',.43,1,2,-2,3,-4,8,-10,11);
+   c.restore()
+  }
   if(a>0&&gap>.01)looseGear(c,a,sway,t,gap);
   c.restore()
  }
  if(visible){
   press(c,half,d,reduced);
   if(a>0&&d<0)sparkSpray(c,a,reduced,false);
+  if(d>=0)flare(c,d,reduced);
+  ichor(c,d,reduced);
   if(d>=0){
-   flare(c,d,reduced);sparkSpray(c,d,reduced,true);
+   sparkSpray(c,d,reduced,true);
    if(d<1.53)shards(c,d,reduced,sway);
    wakeTrail(c,d,reduced)
   }

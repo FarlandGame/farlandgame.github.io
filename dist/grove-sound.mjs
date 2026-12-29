@@ -176,20 +176,52 @@ export function makeSound(context) {
       clink(at + .079, 1563, .24, .42);
       clink(at + .202, 1814, .15, -.55);
     } else if (name === 'piston') {
-      // Both rails slide inwards. Cut the pressure just before the strike.
+      // The guides run free until contact at 310 ms.
       hit(at, 2470, 117, .25, .46, -.3, .005, .77);
-      hit(at + .021, 112, 610, .354, .69, -.32, .264, .89);
-      hit(at + .038, 380, 2360, .34, .47, .37, .249, 1.38);
-      hit(at + .044, 68, 153, .334, .24, 0, .259);
+      hit(at + .021, 112, 610, .307, .61, -.32, .264, .89);
+      hit(at + .038, 380, 2360, .291, .47, .37, .249, 1.38);
+      hit(at + .044, 68, 153, .293, .21, 0, .259);
       clink(at + .12, 412, .24, -.34);
       clink(at + .214, 484, .27, .22);
-      clink(at + .283, 591, .28, -.1);
+      clink(at + .267, 591, .25, -.1);
+    } else if (name === 'strain') {
+      // The pawl catches, then the loaded frame flexes in short slips.
+      impact(at, 105, .39, .21);
+      clink(at, 1523, .48, .23);
+      clink(at + .027, 708, .37, -.24);
+      hit(at + .018, 108, 184, .382, .19, 0, .325);
+      hit(at + .013, 335, 1780, .377, .46, -.14, .313, 1.53);
+      const frame = voice(412, .16);
+      frame.level.setValueAtTime(0, at);
+      frame.pitch.setValueAtTime(412, at);
+      for (const [dt, hz, volume] of [
+        [.051, 449, .034], [.082, 464, .012], [.143, 512, .083],
+        [.154, 479, .013], [.212, 549, .095], [.226, 438, .006],
+        [.255, 532, .034], [.302, 588, .075], [.313, 573, .045],
+        [.351, 634, .108], [.364, 588, 0]
+      ]) {
+        frame.pitch.linearRampToValueAtTime(hz, at + dt);
+        frame.level.linearRampToValueAtTime(volume, at + dt);
+      }
+      frame.src.start(at);
+      frame.src.stop(at + .37);
+      // Armour splits mid-stroke. Leave ~80 ms of air before the slam.
+      hit(at + .218, 4480, 614, .145, .64, -.2, .001, .71);
+      hit(at + .221, 310, 112, .135, .24, 0, .002);
+      hit(at + .238, 2160, 734, .083, .44, .35, .001, .84);
     } else if (name === 'crush') {
-      impact(at, 52, .92, .94);
-      hit(at, 3680, 235, .29, .8, 0, .002, .71);
-      hit(at + .009, 698, 87, .77, .82, -.15, .012, .63);
-      hit(at + .014, 181, 121, .66, .34, .09, .004);
+      impact(at, 56, 1.06, .98);
+      hit(at, 3680, 235, .29, .72, 0, .002, .71);
+      hit(at + .009, 698, 87, .77, .76, -.15, .012, .63);
+      hit(at + .014, 181, 121, .66, .31, .09, .004);
       hit(at + .032, 523, 473, 1.07, .13, .2, .005);
+      // Wet snap just behind the plate, then droplets flick out to the sides.
+      hit(at + .037, 720, 2860, .155, .56, .25, .024, .79);
+      hit(at + .057, 1980, 368, .245, .44, -.35, .028, .72);
+      for (const [dt, hz, pan] of [[.052, 379, -.19], [.071, 629, .27],
+                                    [.106, 512, -.54], [.138, 944, .64], [.232, 770, -.69]]) {
+        hit(at + dt, hz, hz * 3.8, .055, .11 - dt * .31, pan, .005);
+      }
       // First reflection across the well, then loose hardware bouncing out.
       hit(at + .115, 1010, 141, .67, .39, -.54, .008, .84);
       hit(at + .205, 441, 130, .64, .26, .53, .014, .91);

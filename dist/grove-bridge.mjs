@@ -168,7 +168,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
   // Push in as the ram cocks. A short kick opens the frame at the strike,
   // leaving room for the broken crown and the final plume of characters.
   const follow=smooth((depth-.28)/.72);
-  const zoom=.59*follow+.46*smooth((age-hitTime+.2)/1.0)-.29*smooth(strike/.12)+.14*smooth((strike-.27)/1.3);
+  const zoom=.59*follow+.64*smooth((age-hitTime+.2)/1.29)-.43*smooth(strike/.15)+.14*smooth((strike-.27)/1.3);
   const k=base*(1+min(1,w/(h*.96))*(reduced?.22*follow:zoom));
   const vw=w/k,vh=h/k,seek=x-min(vw*.095,104)*clamp((x+56)/225);
   const camX=seek+(release-seek)*smooth(age/1.57);
@@ -177,7 +177,8 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},hero,arriving=fal
   const camY=chasm-vh*.103+depth*(landing-chasm+vh*.103)
      -follow*min(49,vh*.167)-smooth((strike-.26)/1.76)*min(56,vh*.195);
   const shake=reduced?0:(impact>0?exp(-impact*15)*5:0)
-     +(strike>0?exp(-strike*9.7)*min(19,h*.026):0);
+     +(strike>=-.45&&strike<0?(1.2+2.6*exp(-(strike+.45)*28))*min(1,h/660):0)
+     +(strike>0?exp(-strike*10)*min(22,h*.03):0);
   const clock=reduced?0:t;
   c.save();c.globalAlpha=1;c.globalCompositeOperation='source-over';c.lineJoin='round';
   horizon(c,w,h,progress(),depth,clock,reduced);

@@ -222,15 +222,30 @@ export function anvil(c,half,impact,floorDepth){
  }
  c.restore()
 }
-// Short warning, take up the slack, then most of the travel in six frames.
+// Each half of the mill travels in world units, measured from the seam.
+// The catch is audible at -450 ms. The flywheel still has to drive the last
+// stroke, so we let the cylinders kick back against the jam for one beat.
 export function opening(d){
- if(d<-.4)return 100-6*ease((d+.8)/.1)+10*ease((d+.55)/.15);
- if(d<0){
-  const v=1+d/.4;
-  return 104*(1-v*(.22+.78*v*v))
+ if(d<-.76)return 100-6*ease((d+1.16)/.1)+10*ease((d+.91)/.15);
+ if(d<-.45){
+  const u=(d+.76)/.31;
+  return 104-58*u*u*(1.5-.5*u)
  }
- if(d<.55)return d<.09?8*sin(PI*d/.09)*exp(-d*11):0;
+ if(d<-.34){
+  const u=(d+.45)/.11;
+  return 46-4*ease(u)-3.1*sin(u*PI*2)*(1-u)
+ }
+ if(d<-.14)return 42-13*ease((d+.34)/.2);
+ if(d<0){
+  const u=(d+.14)/.14;
+  return 29*(1-u*u*(.55+.45*u))
+ }
+ if(d<.55)return d<.09?5*sin(PI*d/.09)*exp(-d*13):0;
  return 97*ease((d-.55)/.58)+3*ease((d-1.13)/.23)
+}
+export function recoil(d,reduced){
+ if(reduced||d<-.45)return 0;
+ return d<0?.65*sin((d+.45)*115)*ease(-d/.07):exp(-d*10)*2.35*sin(d*65)
 }
 export function press(c,half,d,reduced){
  const gap=opening(d),block=die(),frame=base();
@@ -238,15 +253,26 @@ export function press(c,half,d,reduced){
   c.save();c.scale(side,1);
   // Fixed pipework under the movable, glinting triple piston.
   if(half>285)for(let y of [-104,-74,-32,-13])conduit(c,290,y,half-280,7,steel);
-  const force=!reduced&&d>=0?exp(-d*10)*1.9*sin(d*65):0;
+  const force=recoil(d,reduced);
   c.translate(0,force);
   c.drawImage(block,gap-.2,-130,227,136);
   c.drawImage(frame,195,-146,140,150);
-  const charge=clamp((d+.8)*3.3)*(1-ease((d-.53)/.49));
+  const charge=clamp((d+1.16)*3.3)*(1-ease((d-.53)/.49));
   if(charge){
    c.globalAlpha=charge;haze(c,gap+43,-116,39,22,'#ff2916bf');
-   box(c,'#ff5227',gap+33,-119,19,6);
-   for(let j=0;j<4;j++)box(c,'#fff3bf',gap+34+j*4.7,-118,3.4,3.7);
+   const load=clamp((d+.45)/.36);
+   box(c,'#581519',gap+33,-119,19,6);
+   for(let j=0;j<4;j++){
+    if(d<[-1.16,-.76,-.45,-.14][j])break;
+    box(c,'#ff411e',gap+33.4+j*4.7,-119,4.5,6);
+    box(c,'#fff3bf',gap+34+j*4.7,-118,3.4,3.7)
+   }
+   if(load){
+    c.globalAlpha*=load;
+    haze(c,gap+1,-19,24,37,'#fa42ff98');
+    haze(c,gap+43,-116,52,17,'#ff452b8e');
+    c.globalAlpha=charge
+   }
    haze(c,gap+1,-48,16,81,'#ff56226e');
    thread(c,'#ffe59d',1,gap+1,-95,gap+1,-7)
   }
