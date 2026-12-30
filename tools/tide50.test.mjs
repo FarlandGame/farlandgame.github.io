@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tideRun,breaks,shore,gapWidth} from '../dist/grove-tide-rules.mjs';
-import {mouthPose} from '../dist/quest-reckoning.mjs';
+import {mouthPose,eyePlane,blinkAt} from '../dist/quest-reckoning.mjs';
 import {words} from '../dist/quest-lines.mjs';
 import {planter,gate} from '../dist/quest-meadow.mjs';
 import {rockTime,rockCues} from '../dist/grove-rockfall.mjs';
@@ -81,17 +81,37 @@ test('The flower is within reach before the central gate. The rebuke and action 
  assert.ok(gapWidth>0&&breaks.at(-1)+gapWidth<shore);
 });
 
-test('The confrontation articulates each phrase even if the camera is still',()=>{
+test('Farland speaks by scaling the exact same connected 4 × 2 mark and rests between phrases',()=>{
+ const reference=[[-2,-1],[2,-1],[2,-2],[1,-2],[1,-3],[-1,-3],[-1,-2],[-2,-2]];
  for(const reduced of [true,false]){
   const sample=t=>mouthPose(t,0,reduced);
-  for(const t of [0,1.04,2.34,4.85,5.55,6.37,7.24])assert.equal(sample(t).open,0);
-  for(const t of [.24,1.96,4.28,6.78])assert.ok(sample(t).open>.56);
-  assert.ok(sample(6.78).w-sample(5.94).w>.65);
-  for(let k=0;k<12*60;k++){
-   const {open,w,slant}=sample(k/60);
-   assert.ok(open>=0&&open<=1&&w>1&&w<2.3&&Math.abs(slant)<.13);
-   assert.equal(mouthPose(k/60,1,reduced).open,0)
+  for(const t of [0,1.04,2.34,4.85,5.55,6.37,7.24,8.6,45])assert.deepEqual(sample(t),reference);
+  for(const t of [.24,1.96,4.28,6.78])assert.ok(sample(t)[1][0]>2.28);
+  for(let k=0;k<9*60;k++){
+   const pose=sample(k/60),scale=pose[1][0]/2;
+   assert.ok(scale>=1&&scale<=1.26);
+   assert.deepEqual(pose,reference.map(([x,y])=>[x*scale,(y+2)*scale-2]));
+   assert.deepEqual(mouthPose(k/60,1,reduced),reference)
   }
-  assert.ok(sample(8.6).open<.25);
+ }
+});
+test('Both upper lids descend to fixed lower edges and reopen between words',()=>{
+ for(const side of [-1,1])for(const inner of [false,true]){
+  const pose=t=>eyePlane(side,.55,blinkAt(t),inner);
+  const wide=pose(0),closed=pose(.96);
+  assert.deepEqual(wide,pose(1.12));
+  assert.deepEqual(closed[0],closed[3]);assert.deepEqual(closed[1],closed[2]);
+  for(const i of [0,1]){
+   assert.ok(wide[i][1]>pose(.88)[i][1]&&pose(.88)[i][1]>closed[i][1]);
+   assert.ok(closed[i][1]<pose(1.06)[i][1]&&pose(1.06)[i][1]<wide[i][1])
+  }
+  for(let k=0;k<17*60;k++){
+   const eye=pose(k/60);
+   assert.deepEqual(eye.slice(2),wide.slice(2));
+   assert.ok(eye[0][1]>=eye[3][1]-1e-9&&eye[1][1]>=eye[2][1]-1e-9)
+  }
+ }
+ for(const t of [.96,4.84,7.73,12.02,14.79]){
+  assert.equal(blinkAt(t),1);assert.equal(blinkAt(t,1),0);assert.equal(blinkAt(t+16.84),1)
  }
 });

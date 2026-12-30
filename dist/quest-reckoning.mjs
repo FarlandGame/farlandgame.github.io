@@ -51,27 +51,19 @@ const hulls={
  gold:['#201414','#352018','#5d3925','#d5834e'],
  crown:['#b6c1bd','#816148','#eeb078'],shade:['#06060c','#09070a']
 };
-// The mask has no chin mark. Move its corners, teeth and opening together
-// on the front plane. Three phrases, with time to read the two pauses.
-// Each key holds time, aperture, half-width and the raised corner.
+// THE APEX / Ending One, 00:12.3. One white 4 × 2 mark on the 8 × 8 face.
+// Keep the shape intact. Only its size changes as the three phrases land.
+const mark=[[-2,1],[2,1],[2,0],[1,0],[1,-1],[-1,-1],[-1,0],[-2,0]];
 const words=[
- [0,0,1.64,.05],[.12,.13,1.79,.07],[.24,.93,1.98,.01],[.37,.1,1.6,-.04],
- [.49,.61,1.88,-.07],[.61,.07,1.72,-.04],[.72,.28,2.06,.07],[.87,0,1.78,.06],
- [1.04,0,1.72,.04],[1.17,.29,2.01,.05],[1.26,.08,1.81,.04],
- [1.39,.57,1.8,.03],[1.53,.06,1.45,.05],[1.67,.56,1.7,.06],
- [1.8,.33,1.72,.04],[1.96,.99,2.08,-.08],[2.12,.09,1.65,-.08],
- [2.24,.52,1.44,-.1],[2.34,0,1.56,-.09],[2.49,.33,1.87,-.03],
- [2.61,.07,1.83,-.02],[2.73,.4,1.48,.04],[2.83,.12,1.46,.01],
- [2.96,.65,1.76,.03],[3.08,.21,2,.05],[3.2,.06,1.92,.08],
- [3.35,.78,2.12,.09],[3.48,0,1.88,.05],[3.6,.21,1.97,.02],
- [3.73,.39,1.38,-.03],[3.89,.12,1.56,-.03],[4.04,.82,1.88,-.11],
- [4.16,.36,1.57,-.07],[4.28,1,2.01,-.1],[4.41,.08,1.81,-.09],
- [4.55,.32,2.12,-.07],[4.72,0,1.74,-.08],[5.04,0,1.58,-.05],
- [5.19,.64,1.47,-.04],[5.29,.09,1.87,.03],[5.43,.75,1.93,.06],
- [5.55,0,1.66,.05],[5.68,.47,1.51,.07],[5.8,.14,1.46,.04],
- [5.94,.51,1.22,0],[6.09,.13,1.42,.05],[6.21,.57,1.39,-.04],
- [6.37,0,1.61,-.05],[6.48,.7,1.8,-.08],[6.6,.19,1.71,-.06],
- [6.78,1,2.12,.06],[6.96,.89,2.06,.09],[7.1,.05,1.93,.06],[7.24,0,1.73,.04]
+ [0,0],[.12,.13],[.24,.93],[.37,.1],[.49,.61],[.61,.07],[.72,.28],[.87,0],
+ [1.04,0],[1.17,.29],[1.26,.08],[1.39,.57],[1.53,.06],[1.67,.56],
+ [1.8,.33],[1.96,.99],[2.12,.09],[2.24,.52],[2.34,0],[2.49,.33],
+ [2.61,.07],[2.73,.4],[2.83,.12],[2.96,.65],[3.08,.21],[3.2,.06],
+ [3.35,.78],[3.48,0],[3.6,.21],[3.73,.39],[3.89,.12],[4.04,.82],
+ [4.16,.36],[4.28,1],[4.41,.08],[4.55,.32],[4.72,0],[5.04,0],
+ [5.19,.64],[5.29,.09],[5.43,.75],[5.55,0],[5.68,.47],[5.8,.14],
+ [5.94,.51],[6.09,.13],[6.21,.57],[6.37,0],[6.48,.7],[6.6,.19],
+ [6.78,1],[6.96,.89],[7.1,.05],[7.24,0]
 ];
 export function mouthPose(time,reach=0,reduced=false){
  let lo=0,hi=words.length-1;
@@ -80,38 +72,34 @@ export function mouthPose(time,reach=0,reduced=false){
   if(time<words[mid][0])hi=mid;else lo=mid
  }
  const a=words[lo],b=words[hi],u=at(a[0],b[0],time);
- const sample=i=>a[i]+(b[i]-a[i])*u;
- // Let the actor take a short breath while the viewer reads. Do not replay the line.
- const rest=max(0,time-7.24),wind=reduced?0:at(0,.62,rest);
- const breath=wind*(.5-.5*cos(rest*2.47+.37*sin(rest*2.03)));
- const bite=at(.06,.72,reach);
- const open=(sample(1)*(reduced?.66:1)+.24*breath)*(1-bite);
- const w=sample(2)+.09*wind*sin(rest*1.81)-.13*breath+.24*bite;
- return {open,w,slant:sample(3)*(1-bite)+.035*wind*sin(rest*1.72)}
+ const emphasis=(a[1]+(b[1]-a[1])*u)*(1-at(0,.34,reach));
+ const size=1+(reduced?.17:.26)*emphasis;
+ return mark.map(([x,y])=>[x*size,-2+y*size])
 }
-function drawMouth(ink,time,reach,reduced,lean){
- const {open:o,w,slant}=mouthPose(time,reach,reduced);
- const top=-1.06-.16*lean+.1*o,drop=.31-.15*o,cut=.64-.16*o;
- const upper=.32-.115*o+.055*reach;
- const bottom=top-upper-1.31*o;
- const atX=(x,y)=>[w*x,y+x*slant];
- const crown=(u,y)=>[atX(-1,y-drop),atX(-u,y),atX(u,y),atX(1,y-drop)];
- const base=(u,y,d)=>[atX(.93,y-d),atX(u,y),atX(-u,y),atX(-.93,y-d)];
- // A continuous angular silhouette. The opening stays inside both corners.
- ink([...crown(cut,top),...base(cut,bottom,drop-.57*o)],'#fff1d7',2.52);
- if(o<.06)return;
- const rim=.05+.13*o,corner=bottom+rim-(drop-.57*o)*.71;
- ink([atX(-.918,top-upper-drop*.78),atX(-cut,top-upper),atX(cut,top-upper),
-      atX(.918,top-upper-drop*.78),atX(.815,corner),
-      atX(cut-.06,bottom+rim),atX(-cut+.06,bottom+rim),atX(-.815,corner)],'#250e14',2.89);
- if(o>.35){
-  const heat=at(.35,.85,o);
-  ink([atX(-.416,bottom+rim),atX(-.31,bottom+rim+.22*heat),
-       atX(.27,bottom+rim+.19*heat),atX(.406,bottom+rim)],'#984345',3.12)
+// The eyelid closes down onto the slanted lower edge. Pause in the dark,
+// then release slightly more slowly. The eyes keep blinking after the line.
+export function blinkAt(time,reach=0){
+ const t=time%16.84;
+ for(const start of [.84,4.72,7.61,11.9,14.67]){
+  const age=t-start;
+  if(age>=0&&age<.265){
+   return at(0,.092,age)*(1-at(.145,.265,age))*(1-at(0,.22,reach))
+  }
  }
+ return 0
+}
+export function eyePlane(side,glare,blink,inner=false){
+ const [a,b,outer,inside]=inner
+  ?[[1.13,1.085],[2.92,1.25+glare],[2.92,.82],[1.14,.73]]
+  :[[.97,1.1],[3.03,1.32+glare],[3.03,.71],[.97,.61]];
+ // Local Y grows up. Keep the bright inset inside the descending lid.
+ const shut=inner?min(1,blink*1.38):blink;
+ const slide=([x,y],[bx,by])=>[side*(x+(bx-x)*shut),y+(by-y)*shut];
+ return [slide(a,inside),slide(b,outer),[side*outer[0],outer[1]],[side*inside[0],inside[1]]]
 }
 export function rebuke(c,time,reach,reduced){
  const w=c.canvas.width,h=c.canvas.height,t=reduced?1.88:time;
+ const blink=blinkAt(time,reach);
  const beat=at(.46,.85,t)-at(1.07,1.54,t),turn=at(1.77,2.14,t)-at(2.56,3.19,t);
  const lean=at(2.83,3.27,t)-at(3.72,4.43,t),shake=sin(37*t)*.022*(beat+turn);
  const talking=at(.08,.34,t)-at(3.75,4.18,t),aim=at(0,.98,reach);
@@ -155,17 +143,12 @@ export function rebuke(c,time,reach,reduced){
    ink([[-2.9,4.4],[2.84,4.4],[2.84,2.62],[-.84,2.62],[-.84,.88],[2.74,.88],[2.74,-1.11],[-.84,-1.11],[-.84,-4.73],[-2.9,-4.73]],'#ebdfcb',.43)
   }
   if(kind==='head'){
-   // Match the angular white apertures in the original film. Ears, brows
-   // and jaw move with the mask, never in screen space.
    const glare=.4+.33*beat+.21*lean+.55*reach;
-   const blink=reduced?0:Math.pow(max(0,cos(t*1.89-2.22)),150)*.9;
-   for(const d of [-1,1]){
-    const hi=1.94+.12*turn;
-    const q=pts=>pts.map(([x,y])=>[x*d,hi+(y-hi)*(1-blink)]);
-    ink(q([[.97,1.1],[3.03,1.32+glare],[3.03,.71],[.97,.61]]),'#fff4dd',2.36);
-    ink(q([[1.13,1.085],[2.92,1.25+glare],[2.92,.82],[1.14,.73]]),'#ffffff',2.39)
+   if(blink<1)for(const side of [-1,1]){
+    ink(eyePlane(side,glare,blink),'#fff4dd',2.36);
+    ink(eyePlane(side,glare,blink,true),'#ffffff',2.39)
    }
-   drawMouth(ink,time,reach,reduced,lean);
+   ink(mouthPose(time,reach,reduced),'#fff4dd',2.52);
    ink([[l+.03,bt],[l+.12,bt+.22],[r,bt+.18],[r,bt]],'#00000075',2)
   }
  }
@@ -189,10 +172,12 @@ export function rebuke(c,time,reach,reduced){
   surface(c,p,Array.isArray(f.texture)?gradient(c,p[0],p[1],f.texture):f.texture,f.edge,max(.36,scale*.02))
  }
  c.save();c.globalCompositeOperation='lighter';
+ c.globalAlpha=1-blink;
  for(let j of [-1,1]){
   const [x,y]=project(transform(j*2,1,4,headPos,headYaw,headPitch,0));
   glow(c,x,y,scale*3.05,'#f5b55c29');glow(c,x,y,scale*1.42,'#fff9df39')
  }
+ c.globalAlpha=1;
  glow(c,center,eye+scale*2.54,scale*3.74,'#ea97392f');
  if(!reduced){
   const q=at(.1,.65,t)*.32;
