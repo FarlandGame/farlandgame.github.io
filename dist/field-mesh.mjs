@@ -117,6 +117,15 @@ export function geometry(small,sketch=false){
     const corners=[sub(add(f,top),right),add(add(f,top),right),add(sub(f,top),right),sub(sub(f,top),right)];
     const j=Math.min(3,i),u=j%2*.5,v=Math.floor(j/2)*.5;
     quad(...corners,[1,1,1],3,[u+.001,v+.001,u+.499,v+.499]);shadeFace(...corners);
+    // A metal back keeps the lettering on the painted side when walking past.
+    const inset=mul(unit(cross(right,top)),.012);
+    const rear=corners.map(p=>add(p,inset));
+    quad(...rear,[.39,.40,.37],4);
+    if(i>0)for(const h of [-.54,.54]){
+      const mid=add(add(f,mul(inset,2)),mul(top,h));
+      const span=mul(right,.73);
+      beam(sub(mid,span),add(mid,span),.034,metal,4);
+    }
     for(let k=0;k<4;k++)cable(corners[k],corners[(k+1)%4],.018,iron);
   }
   const span=sketch?62:small?80:111;

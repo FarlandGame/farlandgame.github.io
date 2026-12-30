@@ -1,6 +1,6 @@
 // A CPU view for devices without WebGL. It shares the field's mesh, roads,
 // lighting map and collision plan. Only the fine grass and wind are omitted.
-import {geometry} from './field-mesh.mjs?v=49';
+import {geometry} from './field-mesh.mjs?v=49.1';
 export function paint(canvas,images,prepared){
   const ctx=canvas.getContext('2d',{alpha:false});
   const {vertices:v,indices,signs,shadow}=prepared||geometry(true,true);

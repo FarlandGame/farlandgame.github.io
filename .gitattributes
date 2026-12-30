@@ -1,3 +1,4 @@
 media/black-cinematic/**/*.bin binary
 media/shorts/*.bin binary
 *.webp binary
+*.pdf binary

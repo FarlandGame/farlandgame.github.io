@@ -1,7 +1,7 @@
 import {ground,spawn,eye,move,region,portal,runs,curtains,boundary,arches} from './field-plan.mjs?v=49';
 import {walkTo,destinations} from './field-path.mjs?v=49';
-import {paint,contextFor} from './field-gl.mjs?v=49';
-import {paint as sketch} from './field-flat.mjs?v=49';
+import {paint,contextFor} from './field-gl.mjs?v=49.1';
+import {paint as sketch} from './field-flat.mjs?v=49.1';
 
 const texts={
   en:['Field 49','Field map','Move with WASD or the arrows. Drag to look around.','Move with the left pad. Drag to look around.','Step into the forest','Walk to a landmark','The forest door','Water tower','Empty frames','Behind the sky','Close map','Stop walking','Walk','You are here','Choose a spot on open ground.','Drag to look. Use the map to walk to a landmark.'],
@@ -53,7 +53,7 @@ function buildField(small,flat,signal){
       resolve(mesh);
     }
     try{
-      worker=new Worker(new URL('./field-worker.mjs?v=49',import.meta.url),{type:'module'});
+      worker=new Worker(new URL('./field-worker.mjs?v=49.1',import.meta.url),{type:'module'});
       worker.onmessage=e=>finish(e.data);
       worker.onerror=e=>{e.preventDefault();cancel()};
       worker.onmessageerror=cancel;
@@ -64,14 +64,15 @@ function buildField(small,flat,signal){
   });
 }
 
-export async function explore({stage,scene,lang,reduced,sound,listen,enter,signal,images}){
+export async function explore({stage,scene,lang,reduced,sound,listen,enter,signal,textures}){
   const small=Math.min(innerWidth,innerHeight)<650;
   let canvas=document.createElement('canvas'),artist=null;
   let webgl=false;
   try{webgl=!!contextFor(canvas)}catch{}
-  const prepared=await buildField(small,!webgl,signal);
+  const [prepared,images]=await Promise.all([buildField(small,!webgl,signal),textures]);
   const closeMaps=()=>{prepared?.shadow.close();prepared?.signs.close()};
   if(signal.aborted){closeMaps();return}
+  if(!images){closeMaps();throw Error('The sky or the meadow could not be decoded.')}
   const t=texts[lang]||texts.en,rtl=lang==='fa',touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
   const hint=scene.querySelector('#season-hint'),heading=scene.querySelector('#season-title');
   heading.textContent=t[0];hint.textContent=touch?t[3]:t[2];

@@ -56,8 +56,8 @@ export function renderShort(item,lang,byID){
   <noscript><style>.edition-actions button{display:none}</style></noscript>
   <div class="edition-notes">
     <article><h2>${words[5]}</h2><p>${summary}</p>
-      <div class="poster-links"><a href="${art}-wide.webp">${words[film.notice?4:2]} ↗</a>
-        ${film.notice?'':`<a href="${art}-tall.webp">${words[3]} ↗</a>`}</div>
+      <div class="poster-links"><a href="${art}-wide.webp">${words[film.id==='minab'?4:2]} ↗</a>
+        ${film.id==='minab' ? `<a href="${art}-poster.pdf" type="application/pdf">${words[3]} · PDF ↗</a>` : `<a href="${art}-tall.webp">${words[3]} ↗</a>`}</div>
     </article>
     <article><h2>${words[0]}</h2><p class="edition-author">${artist}</p><p>${esc(item.role[lang]||item.role.en)}</p>
       <h2>${words[1]}</h2><p class="crew">${collaborators}</p>

@@ -2,11 +2,11 @@
 
 سایت بردیا علیزاده، ملقب به کبیر، با نام هنری فارلند گیم. [سایت فارسی](https://farlandgame.github.io/?lang=fa) · [رزومهٔ یک‌دقیقه‌ای](https://farlandgame.github.io/resume/fa/) · [بایگانی آثار](https://farlandgame.github.io/archive/fa/)
 
-[نمونه‌کارهای انگلیسی](https://farlandgame.github.io/portfolio/) · [ویدیوی ۳۰ ثانیه‌ای برنامه‌ها](https://farlandgame.github.io/portfolio/software/) · [گل‌برین](https://farlandgame.github.io/work/goldbrain/en/) · [دشت ۴۹](https://farlandgame.github.io/?lang=fa&intro=field)
+[نمونه‌کارهای انگلیسی](https://farlandgame.github.io/portfolio/) · [ویدیوی ۳۰ ثانیه‌ای برنامه‌ها](https://farlandgame.github.io/portfolio/software/) · [گلدبرین](https://farlandgame.github.io/work/goldbrain/en/) · [دشت ۴۹](https://farlandgame.github.io/?lang=fa&intro=field)
 
 ## نسخهٔ ۴۹
 
-برای دیدن فیلم‌ها و پروژه‌ها بدون مقدمه، از صفحهٔ انگلیسی وارد شو. ویدیوها با انتخاب بیننده پخش می‌شوند و زیرنویس انگلیسی و فارسی دارند. فیلم‌های کوتاه کوادرانت با تیتراژ اصلی نمایش داده می‌شوند. پوستر میناب از یک قاب فیلم است. تدوین ویدیوی برنامه‌ها با کدکس و After Effects انجام شد. موسیقی این ویدیو با OpenAI Sound ساخته شده است.
+برای دیدن فیلم‌ها و پروژه‌ها بدون مقدمه، از صفحهٔ انگلیسی وارد شو. ویدیوها با انتخاب بیننده پخش می‌شوند و زیرنویس انگلیسی و فارسی دارند. فیلم‌های کوتاه کوادرانت با تیتراژ اصلی نمایش داده می‌شوند. پوستر دوزبانهٔ میناب با قاب اصلی فیلم و نام هر سه سازنده [برای چاپ آماده است](https://farlandgame.github.io/assets/films/minab-poster.pdf). تدوین ویدیوی برنامه‌ها با کدکس و After Effects انجام شد. موسیقی این ویدیو با OpenAI Sound ساخته شده است.
 
 در [انتخاب رنگ](https://farlandgame.github.io/?lang=fa&intro=themes) هر هشت مکعب مسیر خودشان را دارند. در دشت سبز با کلیدهای جهت یا WASD حرکت کن، با کشیدن تصویر اطراف را ببین و با M نقشه را باز کن. در موبایل، دستهٔ چپ برای حرکت و دکمهٔ نقشه برای انتخاب مقصد است. کنار درِ جنگل، کلید E یا دکمهٔ روی صفحه تو را پیش شب‌تاب‌ها می‌برد. دشت از هندسهٔ محاسبه‌شده و بافت‌های چمن و آسمان ساخته شده است. اگر WebGL 2 فعال نباشد همان نقشه با پردازنده رسم می‌شود. در طراحی فضای دشت از [این ریل](https://www.instagram.com/reel/DhiGvTWMCGe/) الهام گرفتیم. تصویر و صدای ریل در سایت به کار نرفته است.
 

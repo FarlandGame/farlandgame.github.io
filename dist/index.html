@@ -24,6 +24,11 @@ html.farland-opening-v4:not(.cyan-breach) #studio {display:none!important}
 html.farland-opening-v4 #farland-opening-v4 {display:block;position:fixed;inset:0;background:#000;z-index:2147483647}
 html.opening-unavailable #opening-recovery {display:flex;position:fixed;bottom:16px;inset-inline-start:16px;z-index:2147483647;gap:12px;padding:12px 18px;background:#151526;border:1px solid #fff3;border-radius:12px;font:14px system-ui,sans-serif}
 #opening-recovery a {color:white}
+/* A direct field link should open on a lit door while the maps arrive. */
+html.farland-opening-v4.field-landing #farland-opening-v4:is(:not([data-ready=true]),:has(.opening-theme-title[aria-busy=true])):after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:91;
+ background:linear-gradient(#fffceb,#fffceb) center/41px 53px no-repeat,radial-gradient(ellipse 75px 90px at center,#fff9bd94,transparent),linear-gradient(#647995,#c7c9bd 46%,#a1a954 52%,#384d25)
+}
 /* Direct paths enter the forest without exposing the white cube stage. */
 html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=true]),:has(.opening-theme-title[aria-busy=true]),:has(.violet-screen[data-stage=loading]))::after{
  content:"0 1 0";position:absolute;inset:0;z-index:90;display:grid;place-items:center;direction:ltr;
@@ -39,6 +44,7 @@ html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=tr
   var intro=new URLSearchParams(location.search).get('intro');
   if(intro==='off'||(location.hash && location.hash!=='#top' && intro!=='1' && intro!=='themes'))return;
   document.documentElement.classList.add('farland-opening-v4');
+  if(intro==='field')document.documentElement.classList.add('field-landing');
   if(['crown','crossing','bridge','chest','chest-locked','hunt'].includes(intro))document.documentElement.classList.add('grove-landing');
 })();
 </script>
@@ -46,8 +52,23 @@ html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=tr
 <!-- opening:styles -->
 <link rel="stylesheet" href="opening-v4.css?v=49">
 <link rel="preload" as="script" href="opening-language.js?v=36-stage">
-<link rel="preload" as="script" href="opening-v4.js?v=49">
+<link rel="preload" as="script" href="opening-v4.js?v=49.1">
 <!-- /opening:styles -->
+<!-- The fragment moves into the head exactly once, only on entry to green. -->
+<template id="field-resources">
+<link rel="modulepreload" href="field.mjs?v=49.1" fetchpriority="high">
+<link rel="modulepreload" href="field-plan.mjs?v=49">
+<link rel="modulepreload" href="field-mesh.mjs?v=49.1">
+<link rel="modulepreload" href="field-gl.mjs?v=49.1">
+<link rel="modulepreload" href="field-path.mjs?v=49">
+<link rel="modulepreload" href="field-flat.mjs?v=49.1">
+<link rel="preload" as="image" href="assets/seasons/print.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/seasons/meadow.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/seasons/green.webp" fetchpriority="high">
+</template>
+<script>
+if(document.documentElement.classList.contains('field-landing'))document.head.append(document.getElementById('field-resources').content);
+</script>
 <template id="theme-pack-seasons">
 <link rel="stylesheet" href="seasons.css?v=49">
 <link rel="stylesheet" href="seasons-light.css?v=49">
@@ -55,7 +76,7 @@ html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=tr
 <link rel="stylesheet" href="seasons-paper.css?v=49">
 <script defer src="seasons-light.js?v=49"></script>
 <script defer src="seasons-paper.js?v=49"></script>
-<script defer src="seasons.js?v=49"></script>
+<script defer src="seasons.js?v=49.1"></script>
 </template>
 <template id="theme-pack-red">
 <link rel="stylesheet" href="red-mode.css?v=49">
@@ -187,7 +208,7 @@ html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=tr
 </nav>
 <!-- opening:runtime -->
 <script src="opening-language.js?v=36-stage"></script>
-<script src="opening-v4.js?v=49"></script>
+<script src="opening-v4.js?v=49.1"></script>
 <!-- /opening:runtime -->
 <script>
 // This check runs after the two startup scripts, even on a slow connection.

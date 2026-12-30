@@ -134,6 +134,24 @@ for (const [id, [credits, role, teamSize]] of Object.entries(cuts)) {
   });
 }
 
+test('every screening pairs its wide image with a real, printable portrait', async () => {
+  for (const id of Object.keys(cuts)) {
+    const poster = id + (id === 'minab' ? '-poster.pdf' : '-tall.webp');
+    const data = await readFile(new URL(poster, assets));
+    assert(data.length > 10_000);
+    assert.equal(data.toString('ascii', 0, 4), id === 'minab' ? '%PDF' : 'RIFF');
+    for (const lang of languages) {
+      const html = renderShort(byID.get(id), lang, byID);
+      assert(html.includes('href="/assets/films/' + id + '-wide.webp"'));
+      assert(html.includes('href="/assets/films/' + poster + '"'));
+      if (id === 'minab') {
+        assert.match(html, /type="application\/pdf">[^<]*PDF/);
+        assert.doesNotMatch(html, /minab-tall\.webp/);
+      }
+    }
+  }
+});
+
 test('the studio and portfolio load thumbnails only and respect withdrawn films', () => {
   for (const lang of ['fa', 'en', 'ja', 'ru', 'es', 'ko', 'zh']) {
     for (const portfolio of [true, false]) {

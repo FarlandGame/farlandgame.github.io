@@ -1,5 +1,5 @@
 // Generate the terrain off the input thread. The two maps are transferred once.
-import {geometry,heights} from './field-mesh.mjs?v=49';
+import {geometry,heights} from './field-mesh.mjs?v=49.1';
 self.onmessage=({data:{small,flat}})=>{
   try{
     const mesh=geometry(small||flat,flat);

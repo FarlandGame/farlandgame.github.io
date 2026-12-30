@@ -59,6 +59,7 @@ function beginTheme(){if(themeStarted)return;rising=false;finished=true;phase='d
 let rising=false;
 function returnToThemes(reason){
   if(closed)return;
+  html.classList.remove('field-landing');
   resetTheme();hover=-1;keyFocus=-1;hoverScale.fill(1);hoverLift.fill(0);
   delete html.dataset.farlandTheme;try{localStorage.removeItem('farland-theme-v1');}catch{}
   if(reason==='flash'&&!reduced){
@@ -104,6 +105,7 @@ function loadTheme(id){
    const el=document.createElement(js?'script':'link');
    el.onload=()=>{if(!js)styles.add(url);resolve()};
    el.onerror=()=>{el.remove();reject(new Error('Could not load '+url))};
+   if(id==='seasons'&&themeIds[chosenTheme]==='green')el.fetchPriority='high';
    if(js){el.async=false;el.src=url}
    else{el.rel='stylesheet';el.href=url}
    document.head.append(el)
@@ -153,6 +155,10 @@ function chooseTheme(i,shortcut){
   redFlow?.destroy();redFlow=null;chosenTheme=i;stopThemeTimer();themeColor(i);themeText();themeStatus.textContent=themeTitle.textContent;
   for(let j=0;j<targets.length;j++)targets[j].setAttribute('aria-pressed',String(j===i));
   const id=themeIds[i];
+  if(id==='green'){
+    const seeds=document.getElementById('field-resources')?.content;
+    if(seeds?.childElementCount)document.head.append(seeds);
+  }
   const waiting=loadTheme(id);
   if(waiting){
     const ticket=selection;
@@ -162,6 +168,7 @@ function chooseTheme(i,shortcut){
     },()=>{if(!closed&&ticket===selection)showThemeLoadError()});
     return;
   }
+  html.classList.remove('field-landing');
   const factory={red:window.createFarlandRedMode,cyan:window.createFarlandCyanMode,violet:window.createFarlandVioletMode,black:window.createFarlandBlackMode};
   if(seasons.has(id))factory[id]=window.createFarlandSeasonMode;
   const common={id,root,lang,reduced,shortcut,sound:wanted,onExit:exit,onBack:returnToThemes};

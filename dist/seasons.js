@@ -208,11 +208,14 @@
         scene.querySelector('#season-title').textContent=loading[lang]||loading.en;
         hint.textContent='';stage.setAttribute('aria-busy','true');
         const enter=()=>{if(!signal.aborted&&!closed)start(true);};
-        const getImage=name=>{const el=new Image();el.src='assets/seasons/'+name+'.webp';return el.decode().then(()=>el);};
+        const getImage=name=>{const el=new Image();el.fetchPriority='high';el.src='assets/seasons/'+name+'.webp';return el.decode().then(()=>el);};
         const green=scene.querySelector('.season-art');
-        Promise.all([import('./field.mjs?v=49'),getImage('print'),getImage('meadow'),green.decode()]).then(async ([module,print,meadow])=>{
+        // Start decoding while the module builds geometry on its worker.
+        const textures=Promise.all([getImage('print'),getImage('meadow'),green.decode()])
+          .then(([print,meadow])=>({green,print,meadow})).catch(()=>null);
+        import('./field.mjs?v=49.1').then(async module=>{
           if(signal.aborted||closed)return;
-          const mode=await module.explore({...keys,enter,signal,images:{green,print,meadow}});
+          const mode=await module.explore({...keys,enter,signal,textures});
           if(signal.aborted||closed){mode?.destroy();return}
           fieldMode=mode;
           stop=fieldMode.destroy;stage.removeAttribute('aria-busy');
