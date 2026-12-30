@@ -9,12 +9,12 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: github-pages
-  cancel-in-progress: false
-
 jobs:
   build:
+    # Supersede an outdated build on a push. Never interrupt a live deployment.
+    concurrency:
+      group: github-pages
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     if: github.repository == 'FarlandGame/farlandgame.github.io' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -53,8 +53,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/portfolio-images"
           "$RUNNER_TEMP/portfolio-images/bin/pip" install --disable-pip-version-check 'Pillow==12.3.0'
           "$RUNNER_TEMP/portfolio-images/bin/python" tools/build-archive-images.py
-      - name: Exercise catalogue ingestion and media playback
-        run: node --test tools/sync-works.test.mjs tools/red-finale.test.mjs tools/crown-cycle.test.mjs tools/film-room.test.mjs tools/field.test.mjs
+      - name: Test the catalogue, film players and interactive scenes
+        run: node --test tools/*.test.mjs
       - name: Build accessible project pages
         run: |
           node tools/build-project-pages.mjs
@@ -77,6 +77,9 @@ jobs:
 
   deploy:
     needs: build
+    concurrency:
+      group: github-pages-deploy
+      cancel-in-progress: false
     if: needs.build.outputs.ready == 'true'
     runs-on: ubuntu-latest
     permissions:
