@@ -1,6 +1,7 @@
 // Farland_game's own 64×64 "farland_game update.png". These are the six
 // unwrapped base blocks. The outer layers are entirely transparent. The
 // three palette entries are transparent, #111111 and #ffffff.
+import {blinkAt,eyePlane} from './quest-reckoning.mjs'
 const head=[0,0,8,8,8],body=[16,16,8,12,4]
 const arms=[[40,16,4,12,4],[32,48,4,12,4]]
 const legs=[[0,16,4,12,4],[16,48,4,12,4]]
@@ -14,15 +15,9 @@ function skin(angry){
   rect(x+d+w,y,w,d,h===12&&w===4?2:1)
   rect(x,y+d,(w+d)*2,h,1)
  }
- if(angry){
-  // Lower the inner corners of the eyes, turn down both ends of the mouth.
-  for(const x of [9,14])rect(x,10,1,1,2)
-  for(const x of [10,13]){rect(x,11,1,1,2);rect(x,14,1,1,2)}
-  rect(11,13,2,1,2)
- }else{
-  rect(9,10,2,1,2);rect(13,10,2,1,2)
-  rect(10,13,4,1,2);rect(11,14,2,1,2)
- }
+ // The same white mark leads into the close-up. Only the eyes differ here.
+ if(!angry){rect(9,10,2,1,2);rect(13,10,2,1,2)}
+ rect(10,13,4,1,2);rect(11,14,2,1,2)
  rect(21,22,2,9,2);rect(23,22,4,2,2);rect(23,25,4,2,2)
  const back=[0x7e,0xff,0xc3,0x98,0x9e,0xc7,0xff,0x7e]
  for(let j=0;j<back.length;j++)for(let i=0;i<8;i++){
@@ -36,6 +31,16 @@ const tilt=.082,flat=Math.sqrt(1-tilt*tilt)
 
 export function makeAvatar(angry=false){
  const atlas=skin(angry)
+ let lid,closed
+ // On the approach, sample the same upper and lower edges in face coordinates.
+ function eyeInk(u,v){
+  if(closed===1)return 0
+  const x=abs(u-4),y=4-v
+  const [a,b,c,d]=lid
+  const f=(x-a[0])/(b[0]-a[0])
+  const upper=a[1]+(b[1]-a[1])*f,lower=d[1]+(c[1]-d[1])*f
+  return max(0,min(1,.5+S*min(x-a[0],b[0]-x,upper-y,y-lower),S*(upper-lower)))
+ }
  const sprite=document.createElement('canvas');sprite.width=W;sprite.height=H
  const layer=sprite.getContext('2d'),image=layer.createImageData(W,H)
  const pixels=new Uint32Array(image.data.buffer),zbuf=new Float32Array(W*H)
@@ -48,6 +53,7 @@ export function makeAvatar(angry=false){
   const left=max(0,floor(x+min(ux,0)+min(vx,0))),right=min(W,ceil(x+max(ux,0)+max(vx,0)))
   const low=max(0,floor(y+min(uy,0)+min(vy,0))),high=min(H,ceil(y+max(uy,0)+max(vy,0)))
   const du=vy/det,dv=-uy/det,idx=ty*64+tx
+  const eyes=angry&&tx===8&&ty===8
   for(let j=low;j<high;j++){
    const dy=j+.5-y
    let u=(left+.5-x)*du-dy*vx/det,v=(left+.5-x)*dv+dy*ux/det,k=j*W+left
@@ -63,7 +69,8 @@ export function makeAvatar(angry=false){
     // touching a white mark is integrated across its subpixel footprint,
     // so a slight tilt no longer punches notches in the eyes and mouth.
     let white=ink-1
-    if(light>.45&&tx===8&&ty===8){
+    if(eyes&&v0<4)white=eyeInk(u0,v0)
+    else if(light>.45&&tx===8&&ty===8){
      const x0=u0-ix,y0=v0-iy
      if(x0<.08||x0>.92||y0<.08||y0>.92){
       const U=x0<.5?-1:1,V=y0<.5?-64:64
@@ -141,11 +148,14 @@ export function makeAvatar(angry=false){
   layer.putImageData(image,0,0)
  }
  let last=NaN,heading=0,amber,glow,lastReach
- return function draw(c,x,y,h,t=0,angle=0,goldenKey=false,reach=0){
+ return function draw(c,x,y,h,t=0,angle=0,goldenKey=false,reach=0,clock=t){
   if(h<1)return
   const brightness=min(1,max(0,(h/c.canvas.height-.075)*5.3))
   const instant=floor(t*24)/24,headingNow=Math.round((angle%tau)*256)/256
-  if(last!==instant||heading!==headingNow||amber!==goldenKey||glow!==brightness||reach!==lastReach){
+  const blink=angry?blinkAt(clock):0
+  if(last!==instant||heading!==headingNow||amber!==goldenKey||glow!==brightness||reach!==lastReach||blink!==closed){
+   if(angry&&blink!==closed)lid=eyePlane(1,.4,blink)
+   closed=blink
    bake(headingNow,instant,brightness,goldenKey,reach);lastReach=reach
    last=instant;heading=headingNow;amber=goldenKey;glow=brightness
   }

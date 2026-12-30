@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tideRun,breaks,shore,gapWidth} from '../dist/grove-tide-rules.mjs';
 import {mouthPose,eyePlane,blinkAt} from '../dist/quest-reckoning.mjs';
+import {makeAvatar} from '../dist/quest-avatar.mjs';
 import {words} from '../dist/quest-lines.mjs';
 import {planter,gate} from '../dist/quest-meadow.mjs';
 import {rockTime,rockCues} from '../dist/grove-rockfall.mjs';
@@ -114,4 +115,39 @@ test('Both upper lids descend to fixed lower edges and reopen between words',()=
  for(const t of [.96,4.84,7.73,12.02,14.79]){
   assert.equal(blinkAt(t),1);assert.equal(blinkAt(t,1),0);assert.equal(blinkAt(t+16.84),1)
  }
+});
+
+test('A still camera in the meadow keeps the same mouth through a full blink',()=>{
+ let frame;
+ const layer={
+  createImageData:(width,height)=>({width,data:new Uint8ClampedArray(width*height*4)}),
+  putImageData:image=>{frame=image}
+ };
+ const ctx={canvas:{height:400},save(){},restore(){},translate(){},scale(){},beginPath(){},ellipse(){},fill(){},drawImage(){}};
+ const previous=globalThis.document;
+ let actor;
+ try{
+  globalThis.document={createElement:()=>({getContext:()=>layer})};
+  actor=makeAvatar(true)
+ }finally{
+  if(previous===undefined)delete globalThis.document;
+  else globalThis.document=previous
+ }
+ // Sample the projected face at a fixed head angle. Only the lid clock advances.
+ function at(t){
+  actor(ctx,200,333,360,0,0,false,0,t);
+  const widths=new Map();
+  for(let y=30;y<86;y++)for(let x=60;x<132;x++){
+   if(frame.data[(y*frame.width+x)*4]>159)widths.set(y,(widths.get(y)||0)+1)
+  }
+  return {eye:[...widths.keys()].filter(y=>y<56),mouth:[...widths].filter(([y])=>y>=56)}
+ }
+ const open=at(0),half=at(.88),shut=at(.96);
+ assert.ok(open.eye.length>half.eye.length&&half.eye.length>0);
+ assert.equal(open.eye.at(-1),half.eye.at(-1));
+ assert.ok(open.eye[0]<half.eye[0]);assert.deepEqual(shut.eye,[]);
+ const rows=open.mouth.map(([,width])=>width);
+ assert.equal(rows.length,16);assert.equal(rows[3],32);assert.equal(rows[11],16);
+ assert.deepEqual(half.mouth,open.mouth);assert.deepEqual(shut.mouth,open.mouth);
+ assert.deepEqual(at(1.12),open)
 });

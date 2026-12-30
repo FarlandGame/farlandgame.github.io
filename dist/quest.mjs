@@ -71,6 +71,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
  function resetInput(){keys.clear();drag=look=null;stick.hidden=true}
  function label(){
    const value=auto?L.stop:scene==='meadow'?(castles?(near?L.plant:L.castles):near?L.speak:L.seek):L[scene];
+   if(angry&&scene==='meadow')sight.hidden=near;
    if(castles&&scene==='meadow'){
      tip.hidden=near;action.hidden=false;stage.dataset.planter=near?'near':'far';
      action.setAttribute('aria-keyshortcuts','E')
@@ -305,7 +306,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
    }
    position=frame(time,x,z,reduced,(c,u,v,r)=>{
      if(reach){c.translate(u,v-r*.62);c.scale(1+reach*.64,1+reach*.64);c.translate(-u,-v+r*.62)}
-     avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),!royal&&memory.goldenKey,reach)
+     avatar(c,u,v,r,t,wrap(bearing()-avatarTurn),!royal&&memory.goldenKey,reach,time)
    },yaw,pitch);
    const a=position;
    if(scene==='meadow'){

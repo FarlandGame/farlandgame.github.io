@@ -16,7 +16,7 @@ jobs:
       group: github-pages
       cancel-in-progress: ${{ github.event_name == 'push' }}
     if: github.repository == 'FarlandGame/farlandgame.github.io' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     outputs:
@@ -81,7 +81,7 @@ jobs:
       group: github-pages-deploy
       cancel-in-progress: false
     if: needs.build.outputs.ready == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
