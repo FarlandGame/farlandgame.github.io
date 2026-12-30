@@ -62,13 +62,20 @@
     const text=reelWords[lang]||reelWords.en;
     return '<a class="reel-link" data-film="software" href="'+link(reel,lang)+'">'+glyph+text[0]+' <bdi dir="ltr">'+reel.time+'</bdi></a>';
   }
+  // The browser can choose the 400px print without downloading a poster.
+  // Keep the original src available for older clients and high density screens.
+  function thumbnail(film,small=false){
+    const src=base+film.id+'-thumb.webp';
+    const sizes=small?'128px':'(max-width:980px) 46vw, min(23vw, 376px)';
+    return `<img src="${src}" srcset="/assets/mini/${film.id}-thumb.webp 400w, ${src} 800w" sizes="${sizes}" width="${small?160:800}" height="${small?90:450}" alt="" ${small?'fetchpriority="low"':'loading="lazy"'} decoding="async">`;
+  }
   function shelf(lang,portfolio=false,visible=globalThis.STUDIO_SHORTS){
     const t=labels(lang), items=list(visible);
     if(!items.length)return '';
     return `<section class="film-shelf${portfolio?'':' area'}" id="films" aria-labelledby="film-shelf-title">
       <div class="film-head"><h2 id="film-shelf-title">${t[0]}</h2><a href="${portfolio?'/archive/en/':'/portfolio/films/'}">${portfolio?t[12]:action(lang)[1]} <span aria-hidden="true">↗</span></a></div>
       <div class="film-grid">${items.map(f=>`<div class="film-item"><a href="${link(f,lang)}" data-film="${f.id}" class="film-entry">
-        <span class="film-print"><img src="${base+f.id}-thumb.webp" width="800" height="450" alt="" loading="lazy" decoding="async"><span class="film-play">${glyph}</span></span>
+        <span class="film-print">${thumbnail(f)}<span class="film-play">${glyph}</span></span>
         <span class="film-info"><strong dir="auto">${title(f,lang)}</strong><span dir="ltr">${f.time}</span></span><span class="film-role">${t[f.role+1]}</span>
       </a>${cutLink(f,lang)}</div>`).join('')}</div>
     </section>`;
@@ -81,7 +88,7 @@
       <a href="${src}.mp4">${t[9]}</a>
     </video>`;
   }
-  const api={films,reel,cuts,cues,highlights,cutLink,action,reelLink,labels,base,link,list,title,shelf,player,glyph};
+  const api={films,reel,cuts,cues,highlights,cutLink,action,reelLink,labels,base,link,list,title,shelf,player,glyph,thumbnail};
   if(typeof module!=='undefined' && module.exports){module.exports=api;return;}
   window.FarlandFilms=api;
   if(window.STUDIO_PRERENDER)return;

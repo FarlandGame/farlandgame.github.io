@@ -68,7 +68,7 @@ export function softwarePage(room,visible) {
     return {id,name,details,seconds,time,href:visible.has(id) ? href : null};
   });
   const links = chapters.map(({id,name,seconds,time}) => `<a class="chapter" data-chapter="${id}" data-film-seek="${seconds}" href="/portfolio/software/#${id}" aria-label="Play ${name} from ${seconds} seconds">
-        <img src="${room.base}software-${id}.webp" width="160" height="90" decoding="async" alt="">
+        <img src="${room.base}software-${id}.webp" srcset="/assets/mini/software-${id}.webp 400w, ${room.base}software-${id}.webp 1440w" sizes="114px" fetchpriority="low" width="160" height="90" decoding="async" alt="">
         <strong>${name}</strong><span>${room.glyph} ${time}</span>
       </a>`).join('\n      ');
   const notes = chapters.map(({id,name,details,href,seconds,time}) => `<article class="project-note">

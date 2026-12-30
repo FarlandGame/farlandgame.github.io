@@ -278,3 +278,38 @@ test('five software chapters have one source of truth and work as deep links', (
   assert.match(html,/archived the project before release/);
   for (const credit of ['Blender','After Effects','Codex','AI-generated score']) assert(html.includes(credit));
 });
+
+test('admissions and résumé thumbnails declare the actual dimensions of both WebP candidates', async()=>{
+  const projects=['goldbrain','rokhdesk','book','nova'].map(id=>({id}));
+  const home=portfolioPage([...works,...projects]),screen=filmPage(works),software=softwarePage(room,new Set(Object.keys(room.cues)));
+  const compact=new Set();
+  async function measure(url){
+    const bytes=await readFile(new URL('../dist'+url,import.meta.url));
+    assert.equal(bytes.toString('ascii',8,16),'WEBPVP8 ',url);
+    return {width:bytes.readUInt16LE(26)&0x3fff,height:bytes.readUInt16LE(28)&0x3fff,size:bytes.length};
+  }
+  const pages=[[home,8],[screen,4],[software,5]];
+  for(const lang of ['fa','en','ru','ja']){
+    const html=await readFile(new URL('../dist/resume/'+lang+'/index.html',import.meta.url),'utf8');
+    assert(html.includes('href="/assets/fonts/'+(lang==='fa'?'vazirmatn':'inter-latin')+'.woff2" as="font"'));
+    pages.push([html,9]);
+  }
+  for(const [html,count] of pages){
+    const images=Array.from(html.matchAll(/<img\b[^>]*\bsrcset="([^"]+)"[^>]*>/g));
+    assert.equal(images.length,count);
+    for(const [tag,candidates] of images){
+      assert.match(tag,/ sizes="[^"]+"/);
+      const [small,large]=candidates.split(', ').map(part=>part.split(' '));
+      assert(tag.includes('src="'+large[0]+'"'));
+      assert(small[0].startsWith('/assets/mini/'));
+      compact.add(small[0]);
+      const [preview,original]=await Promise.all([measure(small[0]),measure(large[0])]);
+      assert.equal(small[1],preview.width+'w');
+      assert.equal(large[1],original.width+'w');
+      assert.equal(preview.width,400);
+      assert.equal(preview.width*original.height,original.width*preview.height);
+      assert(preview.size<original.size,'Thumbnail exceeds source size for '+small[0]);
+    }
+  }
+  assert.equal(compact.size,15);
+});

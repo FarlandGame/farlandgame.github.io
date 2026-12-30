@@ -13,6 +13,7 @@
 <meta property="og:title" content="Бардия Ализаде, известный как Кабир · Резюме">
 <meta property="og:url" content="https://farlandgame.github.io/resume/ru/">
 <link rel="icon" href="/assets/mark.svg">
+<link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{
   const themes=['red','cyan','violet','green','yellow','orange','black','pink'];
   const selection=new URLSearchParams(location.search).get('theme');
@@ -69,12 +70,12 @@
        <a class="edition-link cv-download" href="/resume/ru/Bardiya-Alizadeh-ru.pdf" download>Скачать резюме <bdi dir="ltr">PDF ↓</bdi></a>
       </div>
     </div>
-    <img class="cv-portrait" src="/assets/portrait-editorial.webp" width="1254" height="1254" alt="Портрет 137 • фотография, Blender, Photoshop и ИИ" fetchpriority="high">
+    <img class="cv-portrait" src="/assets/portrait-editorial.webp" srcset="/assets/mini/portrait-editorial.webp 400w, /assets/portrait-editorial.webp 1254w" sizes="print 300px, (max-width:760px) 30vw, min(36vw, 500px)" width="1254" height="1254" alt="Портрет 137 • фотография, Blender, Photoshop и ИИ" fetchpriority="high">
   </header>
   <section class="cv-projects" aria-labelledby="cv-projects-title">
     <h2 id="cv-projects-title">Избранные проекты</h2>
     <article>
-      <a class="cv-thumbnail" href="/work/goldbrain/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/goldbrain.webp" width="400" height="225" alt=""></a>
+      <a class="cv-thumbnail" href="/work/goldbrain/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/goldbrain.webp" srcset="/assets/mini/goldbrain.webp 400w, /assets/goldbrain.webp 1200w" sizes="(max-width:880px) 30vw, min(22vw, 300px)" decoding="async" width="400" height="225" alt=""></a>
       <div class="cv-copy">
         <h3><a href="/work/goldbrain/ru/">GoldBrain<svg class="edition-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a></h3>
         <p>Мы с Армией девять месяцев разрабатывали прототип финансового приложения. Я учился программировать по онлайн-урокам и с помощью ИИ. Сейчас проект в архиве.</p>
@@ -84,7 +85,7 @@
       <div class="cv-watch"><a class="edition-link watch-gold" data-film="software" href="/portfolio/software/#goldbrain"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg><span>Смотреть GoldBrain</span></a></div>
     </article>
     <article>
-      <a class="cv-thumbnail" href="/work/rokhdesk/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/rokhdesk.webp" width="400" height="225" alt=""></a>
+      <a class="cv-thumbnail" href="/work/rokhdesk/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/rokhdesk.webp" srcset="/assets/mini/rokhdesk.webp 400w, /assets/rokhdesk.webp 1200w" sizes="(max-width:880px) 30vw, min(22vw, 300px)" decoding="async" width="400" height="225" alt=""></a>
       <div class="cv-copy">
         <h3><a href="/work/rokhdesk/ru/">RokhDesk<svg class="edition-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a></h3>
         <p>Я спроектировал и разработал приложение для Android. В нём владелец парикмахерской Rokh Be Rokh ведёт запись клиентов и учитывает платежи.</p>
@@ -94,7 +95,7 @@
       <div class="cv-watch"><a class="edition-link" data-film="software" href="/portfolio/software/#rokhdesk"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg>Смотреть RokhDesk</a></div>
     </article>
     <article>
-      <a class="cv-thumbnail" href="/work/apex/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/apex.webp" width="400" height="225" alt=""></a>
+      <a class="cv-thumbnail" href="/work/apex/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/apex.webp" srcset="/assets/mini/apex.webp 400w, /assets/apex.webp 1440w" sizes="(max-width:880px) 30vw, min(22vw, 300px)" decoding="async" width="400" height="225" alt=""></a>
       <div class="cv-copy">
         <h3><a href="/work/apex/ru/">Мир THE APEX<svg class="edition-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a></h3>
         <p>Я создал 3D-сцены для серии роликов о персонажах нашего сюжетного сервера Minecraft. В восьмом ролике мы знакомим зрителей с Али, Армией и мной.</p>
@@ -104,7 +105,7 @@
       <div class="cv-watch"><a class="edition-link" href="/work/apex/ru/#screening"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg><bdi>Смотреть THE APEX</bdi></a></div>
     </article>
     <article>
-      <a class="cv-thumbnail" href="/work/book/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/book.webp" width="400" height="225" alt=""></a>
+      <a class="cv-thumbnail" href="/work/book/ru/" tabindex="-1" aria-hidden="true"><img src="/assets/book.webp" srcset="/assets/mini/book.webp 400w, /assets/book.webp 1200w" sizes="(max-width:880px) 30vw, min(22vw, 300px)" decoding="async" width="400" height="225" alt=""></a>
       <div class="cv-copy">
         <h3><a href="/work/book/ru/">Иллюстрированное руководство по анимации<svg class="edition-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h15m-6-6 6 6-6 6"/></svg></a></h3>
         <p>Я написал иллюстрированное руководство по анимации на телефоне на персидском языке. Армия помогал с подготовкой книги и её английского издания.</p>
@@ -117,16 +118,16 @@
   <section class="film-shelf area" id="films" aria-labelledby="film-shelf-title">
       <div class="film-head"><h2 id="film-shelf-title">Анимация</h2><a href="/portfolio/films/">Все мультфильмы <span aria-hidden="true">↗</span></a></div>
       <div class="film-grid"><div class="film-item"><a href="/item/redline/ru/" data-film="redline" class="film-entry">
-        <span class="film-print"><img src="/assets/films/redline-thumb.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
+        <span class="film-print"><img src="/assets/films/redline-thumb.webp" srcset="/assets/mini/redline-thumb.webp 400w, /assets/films/redline-thumb.webp 800w" sizes="(max-width:980px) 46vw, min(23vw, 376px)" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
         <span class="film-info"><strong dir="auto">REDLINE</strong><span dir="ltr">01:54</span></span><span class="film-role">Анимация и риггинг</span>
       </a><a class="film-cut" href="/portfolio/films/#redline-cut" data-film="redline-cut" aria-label="Трейлер · REDLINE"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> Трейлер <bdi dir="ltr">00:20</bdi></a></div><div class="film-item"><a href="/item/alpine-bloom/ru/" data-film="alpine-bloom" class="film-entry">
-        <span class="film-print"><img src="/assets/films/alpine-bloom-thumb.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
+        <span class="film-print"><img src="/assets/films/alpine-bloom-thumb.webp" srcset="/assets/mini/alpine-bloom-thumb.webp 400w, /assets/films/alpine-bloom-thumb.webp 800w" sizes="(max-width:980px) 46vw, min(23vw, 376px)" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
         <span class="film-info"><strong dir="auto">Alpine Bloom</strong><span dir="ltr">00:48</span></span><span class="film-role">Режиссура и анимация</span>
       </a><a class="film-cut" href="/portfolio/films/#alpine-bloom-cut" data-film="alpine-bloom-cut" aria-label="Трейлер · Alpine Bloom"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> Трейлер <bdi dir="ltr">00:18</bdi></a></div><div class="film-item"><a href="/item/ending-one/ru/" data-film="ending-one" class="film-entry">
-        <span class="film-print"><img src="/assets/films/ending-one-thumb.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
+        <span class="film-print"><img src="/assets/films/ending-one-thumb.webp" srcset="/assets/mini/ending-one-thumb.webp 400w, /assets/films/ending-one-thumb.webp 800w" sizes="(max-width:980px) 46vw, min(23vw, 376px)" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
         <span class="film-info"><strong dir="auto">THE APEX · Ending One</strong><span dir="ltr">00:45</span></span><span class="film-role">Режиссура и анимация</span>
       </a><a class="film-cut" href="/portfolio/films/#ending-one-cut" data-film="ending-one-cut" aria-label="Трейлер · THE APEX · Ending One"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> Трейлер <bdi dir="ltr">00:17</bdi></a></div><div class="film-item"><a href="/item/minab/ru/" data-film="minab" class="film-entry">
-        <span class="film-print"><img src="/assets/films/minab-thumb.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
+        <span class="film-print"><img src="/assets/films/minab-thumb.webp" srcset="/assets/mini/minab-thumb.webp 400w, /assets/films/minab-thumb.webp 800w" sizes="(max-width:980px) 46vw, min(23vw, 376px)" width="800" height="450" alt="" loading="eager" decoding="async"><span class="film-play"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg></span></span>
         <span class="film-info"><strong dir="auto">Minab</strong><span dir="ltr">01:40</span></span><span class="film-role">Соавтор</span>
       </a><a class="film-cut" href="/portfolio/films/#minab-cut" data-film="minab-cut" aria-label="Трейлер · Minab"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> Трейлер <bdi dir="ltr">00:21</bdi></a></div></div>
     </section>

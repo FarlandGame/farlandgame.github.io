@@ -109,7 +109,7 @@ for (const [lang, text] of Object.entries(copy)) {
       book:`<a class="edition-link" href="${href}">${text.book}${arrow}</a>`
     };
     return `<article>
-      <a class="cv-thumbnail" href="${href}" tabindex="-1" aria-hidden="true"><img src="/assets/${p.image}" width="400" height="225" alt=""></a>
+      <a class="cv-thumbnail" href="${href}" tabindex="-1" aria-hidden="true"><img src="/assets/${p.image}" srcset="/assets/mini/${p.image} 400w, /assets/${p.image} ${p.id==='apex'?1440:1200}w" sizes="(max-width:880px) 30vw, min(22vw, 300px)" decoding="async" width="400" height="225" alt=""></a>
       <div class="cv-copy">
         <h3><a href="${href}">${title}${arrow}</a></h3>
         <p>${escape(text.projects[p.id])}</p>
@@ -131,6 +131,7 @@ ${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${origin}resume/
 <meta property="og:title" content="${escape(ui.identity)} · ${byline.resume}">
 <meta property="og:url" content="${canonical}">
 <link rel="icon" href="/assets/mark.svg">
+<link rel="preload" href="/assets/fonts/${lang==='fa'?'vazirmatn':'inter-latin'}.woff2" as="font" type="font/woff2" crossorigin>
 <script>${applyTheme}</script>
 <link rel="stylesheet" href="/sound.css?v=50">
 <link rel="stylesheet" href="/film-room.css?v=50">
@@ -160,7 +161,7 @@ ${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${origin}resume/
        <a class="edition-link cv-download" href="/resume/${lang}/Bardiya-Alizadeh-${lang}.pdf" download>${text.pdf} <bdi dir="ltr">PDF ↓</bdi></a>
       </div>
     </div>
-    <img class="cv-portrait" src="/assets/portrait-editorial.webp" width="1254" height="1254" alt="${escape(ui.aboutCaption)}" fetchpriority="high">
+    <img class="cv-portrait" src="/assets/portrait-editorial.webp" srcset="/assets/mini/portrait-editorial.webp 400w, /assets/portrait-editorial.webp 1254w" sizes="print 300px, (max-width:760px) 30vw, min(36vw, 500px)" width="1254" height="1254" alt="${escape(ui.aboutCaption)}" fetchpriority="high">
   </header>
   <section class="cv-projects" aria-labelledby="cv-projects-title">
     <h2 id="cv-projects-title">${text.work}</h2>

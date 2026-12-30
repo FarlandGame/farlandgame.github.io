@@ -57,7 +57,7 @@ function filmChooser(film) {
   const trailer=trailerFor(film);
   const option=(item,text)=>`<a href="${filmURL(item.id)}" data-pick="${item.id}" aria-label="${text} · ${esc(film.title)} · ${item.time}">${room.glyph} ${text} <span>${item.time}</span></a>`;
   return `<div class="film-choice">
-    <img src="${room.base+film.id}-thumb.webp" alt="" width="160" height="90" decoding="async">
+    ${room.thumbnail(film,true)}
     <div><h3>${esc(film.title)}</h3>
       <div class="editions">${option(trailer,'Trailer')}${option(film,'Full film')}</div>
     </div>
@@ -109,7 +109,7 @@ function shelf(shorts) {
       const cut=trailerFor(film);
       return `<article class="film-item">
         <a href="${filmURL(film.id)}" data-film="${film.id}" class="film-entry" aria-label="Watch ${esc(film.title)} · Full film · ${film.time}">
-          <span class="film-print"><img src="${room.base+film.id}-thumb.webp" width="800" height="450" alt="" loading="lazy" decoding="async"><span class="film-play">${room.glyph}</span></span>
+          <span class="film-print">${room.thumbnail(film)}<span class="film-play">${room.glyph}</span></span>
           <span class="film-info"><strong>${esc(film.title)}</strong><span>${film.time}</span></span>
           <span class="film-role">${esc(room.labels('en')[film.role+1])}</span>
         </a>
@@ -122,7 +122,7 @@ function shelf(shorts) {
 function studyRow([id,title,tech,copy]) {
   const chapter=Object.hasOwn(room.cues,id);
   return `<article class="work-row">
-    <img src="/assets/${id}.webp" width="1200" height="750" loading="lazy" decoding="async" alt="">
+    <img src="/assets/${id}.webp" srcset="/assets/mini/${id}.webp 400w, /assets/${id}.webp 1200w" sizes="(max-width:600px) 28vw, (max-width:800px) 33vw, min(22vw, 320px)" width="1200" height="750" loading="lazy" decoding="async" alt="">
     <div><h3><a href="/work/${id}/en/">${esc(title)}</a></h3><span>${esc(tech)}</span>
       ${chapter?`<a class="project-watch" data-film="software" href="/portfolio/software/#${id}">${room.glyph} Watch ${esc(title)} video</a>`:''}
     </div>
