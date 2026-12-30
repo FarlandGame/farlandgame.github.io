@@ -409,7 +409,7 @@ export function makeQuest({root,sky,cabin,lang,sound,mute,music,fx,reduced,initi
      case 'spider':if(age>=SPIDER_END)enter('white');break;
      case 'white':if(age>=2.55)return onThemes('flash');break
    }
-   const interval=1/(scene==='talk'?20:30);
+   const interval=1/(scene==='talk'&&(!angry||angerClock>7.24||reduced)?20:30);
    if(!dirty&&dt&&skip<interval-.001)return;
    skip=skip>=interval?skip%interval:0;render(w,h);dirty=false
  }

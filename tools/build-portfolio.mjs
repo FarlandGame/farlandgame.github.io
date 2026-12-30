@@ -208,6 +208,7 @@ export function portfolioPage(works) {
           ${visible.has('phone')?`<a href="/work/phone/en/">First animations ${next}</a>`:''}
           <a href="/archive/en/">Full archive ${next}</a>
           <a href="https://github.com/FarlandGame">GitHub ${next}</a><a href="/resume/en/">Résumé ${next}</a>
+          <a href="/portfolio/Bardiya-Alizadeh-Selected-Work.pdf" type="application/pdf">Selected work (PDF) ${next}</a>
         </div>
       </div>
     </section>

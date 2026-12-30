@@ -114,6 +114,12 @@ assert(Array.isArray(repos) && repos.length, 'No public repositories in offline 
 const recordings=JSON.parse(await readFile(new URL('../media/shorts/score/manifest.json',import.meta.url),'utf8'));
 const directory=await read('v50/index.html');
 assert.equal(Object.keys(recordings).length,8,'One recording per palette');
+const sampler='portfolio/Bardiya-Alizadeh-Selected-Work.pdf';
+checkFile(sampler);
+const handout=await readFile(new URL(sampler,root));
+assert(handout.subarray(0,5).equals(Buffer.from('%PDF-')) && handout.length<1_000_000,'Invalid portfolio handout');
+assert(!handout.includes(Buffer.from('127.0.0.1')) && !handout.includes(Buffer.from('file:///')),'Private link in handout');
+assert(directory.includes('/'+sampler) && (await read('portfolio/index.html')).includes('/'+sampler),'Missing link to selected work');
 const songs=new Set();
 for (const [theme,recording] of Object.entries(recordings)) {
   const name='assets/score/'+theme+'.mp3';

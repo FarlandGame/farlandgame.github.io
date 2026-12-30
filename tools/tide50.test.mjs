@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tideRun,breaks,shore,gapWidth} from '../dist/grove-tide-rules.mjs';
+import {mouthPose} from '../dist/quest-reckoning.mjs';
 import {words} from '../dist/quest-lines.mjs';
 import {planter,gate} from '../dist/quest-meadow.mjs';
 import {rockTime,rockCues} from '../dist/grove-rockfall.mjs';
@@ -78,4 +79,19 @@ test('The flower is within reach before the central gate. The rebuke and action 
  assert.ok(words('fa').rebuke.includes('کلید سبز'));
  assert.ok(rockCues.every(([at],i)=>at>0&&at<rockTime&&(!i||at>rockCues[i-1][0])));
  assert.ok(gapWidth>0&&breaks.at(-1)+gapWidth<shore);
+});
+
+test('The confrontation articulates each phrase even if the camera is still',()=>{
+ for(const reduced of [true,false]){
+  const sample=t=>mouthPose(t,0,reduced);
+  for(const t of [0,1.04,2.34,4.85,5.55,6.37,7.24])assert.equal(sample(t).open,0);
+  for(const t of [.24,1.96,4.28,6.78])assert.ok(sample(t).open>.56);
+  assert.ok(sample(6.78).w-sample(5.94).w>.65);
+  for(let k=0;k<12*60;k++){
+   const {open,w,slant}=sample(k/60);
+   assert.ok(open>=0&&open<=1&&w>1&&w<2.3&&Math.abs(slant)<.13);
+   assert.equal(mouthPose(k/60,1,reduced).open,0)
+  }
+  assert.ok(sample(8.6).open<.25);
+ }
 });

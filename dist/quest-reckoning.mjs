@@ -1,6 +1,6 @@
 // Kabir / THE APEX · two temperatures, a hard cut, a single accusation.
 // Original perspective rig, expressed in the units of the creator's voxel skin.
-const {sin,cos,PI,abs,min,max,hypot}=Math;
+const {sin,cos,PI,min,max,hypot}=Math;
 const clip=x=>min(1,max(0,x));
 const at=(a,b,x)=>{x=clip((x-a)/(b-a));return x*x*(3-2*x)};
 function glow(c,x,y,r,tint){
@@ -51,12 +51,70 @@ const hulls={
  gold:['#201414','#352018','#5d3925','#d5834e'],
  crown:['#b6c1bd','#816148','#eeb078'],shade:['#06060c','#09070a']
 };
+// The mask has no chin mark. Move its corners, teeth and opening together
+// on the front plane. Three phrases, with time to read the two pauses.
+// Each key holds time, aperture, half-width and the raised corner.
+const words=[
+ [0,0,1.64,.05],[.12,.13,1.79,.07],[.24,.93,1.98,.01],[.37,.1,1.6,-.04],
+ [.49,.61,1.88,-.07],[.61,.07,1.72,-.04],[.72,.28,2.06,.07],[.87,0,1.78,.06],
+ [1.04,0,1.72,.04],[1.17,.29,2.01,.05],[1.26,.08,1.81,.04],
+ [1.39,.57,1.8,.03],[1.53,.06,1.45,.05],[1.67,.56,1.7,.06],
+ [1.8,.33,1.72,.04],[1.96,.99,2.08,-.08],[2.12,.09,1.65,-.08],
+ [2.24,.52,1.44,-.1],[2.34,0,1.56,-.09],[2.49,.33,1.87,-.03],
+ [2.61,.07,1.83,-.02],[2.73,.4,1.48,.04],[2.83,.12,1.46,.01],
+ [2.96,.65,1.76,.03],[3.08,.21,2,.05],[3.2,.06,1.92,.08],
+ [3.35,.78,2.12,.09],[3.48,0,1.88,.05],[3.6,.21,1.97,.02],
+ [3.73,.39,1.38,-.03],[3.89,.12,1.56,-.03],[4.04,.82,1.88,-.11],
+ [4.16,.36,1.57,-.07],[4.28,1,2.01,-.1],[4.41,.08,1.81,-.09],
+ [4.55,.32,2.12,-.07],[4.72,0,1.74,-.08],[5.04,0,1.58,-.05],
+ [5.19,.64,1.47,-.04],[5.29,.09,1.87,.03],[5.43,.75,1.93,.06],
+ [5.55,0,1.66,.05],[5.68,.47,1.51,.07],[5.8,.14,1.46,.04],
+ [5.94,.51,1.22,0],[6.09,.13,1.42,.05],[6.21,.57,1.39,-.04],
+ [6.37,0,1.61,-.05],[6.48,.7,1.8,-.08],[6.6,.19,1.71,-.06],
+ [6.78,1,2.12,.06],[6.96,.89,2.06,.09],[7.1,.05,1.93,.06],[7.24,0,1.73,.04]
+];
+export function mouthPose(time,reach=0,reduced=false){
+ let lo=0,hi=words.length-1;
+ while(hi-lo>1){
+  const mid=(lo+hi)>>1;
+  if(time<words[mid][0])hi=mid;else lo=mid
+ }
+ const a=words[lo],b=words[hi],u=at(a[0],b[0],time);
+ const sample=i=>a[i]+(b[i]-a[i])*u;
+ // Let the actor take a short breath while the viewer reads. Do not replay the line.
+ const rest=max(0,time-7.24),wind=reduced?0:at(0,.62,rest);
+ const breath=wind*(.5-.5*cos(rest*2.47+.37*sin(rest*2.03)));
+ const bite=at(.06,.72,reach);
+ const open=(sample(1)*(reduced?.66:1)+.24*breath)*(1-bite);
+ const w=sample(2)+.09*wind*sin(rest*1.81)-.13*breath+.24*bite;
+ return {open,w,slant:sample(3)*(1-bite)+.035*wind*sin(rest*1.72)}
+}
+function drawMouth(ink,time,reach,reduced,lean){
+ const {open:o,w,slant}=mouthPose(time,reach,reduced);
+ const top=-1.06-.16*lean+.1*o,drop=.31-.15*o,cut=.64-.16*o;
+ const upper=.32-.115*o+.055*reach;
+ const bottom=top-upper-1.31*o;
+ const atX=(x,y)=>[w*x,y+x*slant];
+ const crown=(u,y)=>[atX(-1,y-drop),atX(-u,y),atX(u,y),atX(1,y-drop)];
+ const base=(u,y,d)=>[atX(.93,y-d),atX(u,y),atX(-u,y),atX(-.93,y-d)];
+ // A continuous angular silhouette. The opening stays inside both corners.
+ ink([...crown(cut,top),...base(cut,bottom,drop-.57*o)],'#fff1d7',2.52);
+ if(o<.06)return;
+ const rim=.05+.13*o,corner=bottom+rim-(drop-.57*o)*.71;
+ ink([atX(-.918,top-upper-drop*.78),atX(-cut,top-upper),atX(cut,top-upper),
+      atX(.918,top-upper-drop*.78),atX(.815,corner),
+      atX(cut-.06,bottom+rim),atX(-cut+.06,bottom+rim),atX(-.815,corner)],'#250e14',2.89);
+ if(o>.35){
+  const heat=at(.35,.85,o);
+  ink([atX(-.416,bottom+rim),atX(-.31,bottom+rim+.22*heat),
+       atX(.27,bottom+rim+.19*heat),atX(.406,bottom+rim)],'#984345',3.12)
+ }
+}
 export function rebuke(c,time,reach,reduced){
  const w=c.canvas.width,h=c.canvas.height,t=reduced?1.88:time;
  const beat=at(.46,.85,t)-at(1.07,1.54,t),turn=at(1.77,2.14,t)-at(2.56,3.19,t);
  const lean=at(2.83,3.27,t)-at(3.72,4.43,t),shake=sin(37*t)*.022*(beat+turn);
  const talking=at(.08,.34,t)-at(3.75,4.18,t),aim=at(0,.98,reach);
- const jaw=.098+.86*talking*abs(cos(6.8*t)*cos(9.91*t));
  const close=at(.03,1.31,t)*.22+lean*.11+aim*.38;
  const scale=min(w/15.2,h/28.5)*(1+close),eye=h*(w<h?.344:.302);
  const center=w*.5+(reduced?0:h*(-.09+.09*at(.1,1.31,t)+.038*sin(t*.72)))*(1-aim);
@@ -107,9 +165,7 @@ export function rebuke(c,time,reach,reduced){
     ink(q([[.97,1.1],[3.03,1.32+glare],[3.03,.71],[.97,.61]]),'#fff4dd',2.36);
     ink(q([[1.13,1.085],[2.92,1.25+glare],[2.92,.82],[1.14,.73]]),'#ffffff',2.39)
    }
-   const y=-1.25-.24*lean,w=1.8+.15*sin(t*10)*talking;
-   ink([[-w,y],[w,y],[w,y-.76],[.77,y-.76],[.77,y-1.03-jaw],[-.77,y-1.03-jaw],[-.77,y-.76],[-w,y-.76]],'#fff3db',2.35);
-   if(jaw>.22)ink([[-w+.17,y-.38],[w-.17,y-.38],[w-.24,y-.3-jaw*.49],[-w+.24,y-.3-jaw*.49]],'#301d18',2.49);
+   drawMouth(ink,time,reach,reduced,lean);
    ink([[l+.03,bt],[l+.12,bt+.22],[r,bt+.18],[r,bt]],'#00000075',2)
   }
  }
