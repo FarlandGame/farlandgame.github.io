@@ -11,40 +11,34 @@ const labels={
  source:words('منبع عکس','Image source','写真の出典','Источник фотографии')
 };
 const photos=[
- {id:'profile',file:'identity-github.jpg',link:'https://github.com/FarlandGame',tint:'#be9aff',
+ {id:'editorial',file:'portrait-editorial.webp',path:'personal-137',
+  title:words('از ژست تا تصویر','From pose to portrait','ポーズから作品へ','От позы до портрета'),
+  tab:words('پرتره','Portrait','ポートレート','Портрет'),
+  alt:words('بردیا در پرترهٔ نشسته با کت مشکی و نور گرم','Bardiya seated in a black jacket in a warm, low-lit scene','暖かい照明の中で黒い上着を着て座るバルディヤ','Бардия в чёрном пиджаке в тёплом свете'),
+  note:words('اول خودم در همین حالت نشستم و عکس گرفتم. بعد در بلندر و فتوشاپ رویش کار کردم و با هوش مصنوعی لباس و محیط را تغییر دادم.','I posed for the photograph first. Then I worked on it in Blender and Photoshop, using AI to change the clothes and setting.','まず自分でポーズを取り、撮影しました。BlenderとPhotoshopで加工し、服装と背景にはAIを使っています。','Сначала я сфотографировался в этой позе. Потом работал над снимком в Blender и Photoshop, а одежду и обстановку изменил с помощью ИИ.')},
+ {id:'profile',file:'identity-github.jpg',link:'https://github.com/FarlandGame',
   title:words('پروفایل گیت‌هابم','My GitHub portrait','GitHubのプロフィール写真','Мой портрет в GitHub'),
   tab:words('گیت‌هاب','GitHub','GitHub','GitHub'),
   alt:words('پرترهٔ بردیا با پیراهن بنفش در عکس فعلی گیت‌هاب','Bardiya in a plum shirt in his current GitHub avatar','現在のGitHubアイコン。紫のシャツを着たバルディヤ','Бардия в сливовой рубашке на действующей аватарке GitHub'),
   note:words('این همان پرتره‌ای است که برای پروفایل گیت‌هابم انتخاب کردم.','This is the portrait I chose for my GitHub profile.','自分のGitHubプロフィールに選んだ一枚です。','Именно этот портрет я выбрал для своего профиля в GitHub.')},
- {id:'suit',file:'portrait-suit.webp',path:'personal-132',tint:'#ff82bb',
+ {id:'suit',file:'portrait-suit.webp',path:'personal-132',
   title:words('کت‌وشلوار و کراوات قرمز','The red tie','スーツと赤いネクタイ','Костюм и красный галстук'),
   tab:words('کت‌وشلوار','Red tie','スーツ','Костюм'),
   alt:words('نسخهٔ کت‌وشلواری پرترهٔ بردیا با کراوات قرمز','Bardiya’s suit variation of his portrait with a red tie','赤いネクタイとスーツを着たバルディヤのポートレート','Вариант портрета Бардии в костюме с красным галстуком'),
-  note:words('بین نسخه‌های عکس پروفایلم، این یکی را از همه بیشتر دوست دارم.','Of the versions of my profile portrait, this one is my favourite.','プロフィール写真のバリエーションの中で、これがいちばんのお気に入りです。','Из всех вариантов моего портрета для профиля этот мне нравится больше всего.')},
- {id:'editorial',file:'portrait-editorial.webp',path:'personal-137',tint:'#f88283',
-  title:words('از ژست تا تصویر','From pose to portrait','ポーズから作品へ','От позы до портрета'),
-  tab:words('پرتره','Portrait','ポートレート','Портрет'),
-  alt:words('بردیا در پرترهٔ نشسته با کت مشکی و نور گرم','Bardiya seated in a black jacket in a warm, low-lit scene','暖かい照明の中で黒い上着を着て座るバルディヤ','Бардия в чёрном пиджаке в тёплом свете'),
-  note:words('اول خودم در همین حالت نشستم و عکس گرفتم. بعد در بلندر و فتوشاپ رویش کار کردم و با هوش مصنوعی لباس و محیط را تغییر دادم.','I posed for the photograph first. Then I worked on it in Blender and Photoshop, using AI to change the clothes and setting.','まず自分でポーズを取り、撮影しました。BlenderとPhotoshopで加工し、服装と背景にはAIを使っています。','Сначала я сфотографировался в этой позе. Потом работал над снимком в Blender и Photoshop, а одежду и обстановку изменил с помощью ИИ.')}
+  note:words('بین نسخه‌های عکس پروفایلم، این یکی را از همه بیشتر دوست دارم.','Of the versions of my profile portrait, this one is my favourite.','プロフィール写真のバリエーションの中で、これがいちばんのお気に入りです。','Из всех вариантов моего портрета для профиля этот мне нравится больше всего.')}
 ];
 const expand='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const close='<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 const chevron=d=>`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${d==='right'?'m9 5 7 7-7 7':'m15 5-7 7 7 7'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const orbit=`<svg class="ident-orbits" viewBox="0 0 600 460" preserveAspectRatio="none" fill="none" aria-hidden="true">
- <ellipse class="ident-orbit-soft" cx="300" cy="228" rx="262" ry="108" transform="rotate(-32 300 228)"/>
- <ellipse class="ident-orbit-hair" cx="301" cy="225" rx="251" ry="108" transform="rotate(29 301 225)"/>
- <path class="ident-orbit-dash" d="M55 298C60 197 195 85 364 62c90-12 153-4 181 19"/>
- <path class="ident-spark" d="M484 50q-2 11-12 13 10 2 12 13 2-11 12-13-10-2-12-13Z"/>
- <path class="ident-spark tiny" d="M93 343q-1 7-8 8 7 2 8 9 1-7 8-9-7-1-8-8Z"/></svg>`;
 window.identityMarkup=function identityMarkup(lang,src=p=>'assets/'+p.file){
  if(!Object.hasOwn(labels.album,lang))lang='en';
  const l=k=>labels[k][lang],rtl=lang==='fa';
- return `<section class="ident-atlas" data-photo="profile" aria-label="${l('album')}">
-   <div class="ident-scene">${orbit}<div class="ident-core"><div class="ident-sweep" aria-hidden="true"></div>
-   <button type="button" class="ident-portrait" aria-label="${l('enlarge')}"><img class="ident-live" src="${src(photos[0])}" alt="${photos[0].alt[lang]}" fetchpriority="high" decoding="async" width="460" height="460"><span class="ident-zoom">${expand}</span></button></div>
-   <button type="button" class="ident-memory"><img loading="lazy" decoding="async" src="${src(photos[2])}" alt="" width="90" height="115"><span>${photos[2].tab[lang]}</span></button></div>
-   <div class="ident-legend"><span class="ident-caption" aria-live="polite">${photos[0].title[lang]}</span><span class="ident-track" aria-hidden="true"><i></i></span><span class="ident-index" dir="ltr">01 / ${String(photos.length).padStart(2,'0')}</span></div>
-   <div class="ident-choices" role="group" aria-label="${l('album')}">${photos.map((p,i)=>`<button type="button" data-ident="${i}" aria-pressed="${i===0}" tabindex="${i===0?0:-1}" aria-label="${p.title[lang]}" title="${p.title[lang]}"><img src="${src(p)}" loading="lazy" width="58" height="44" alt="" decoding="async"><span>${p.tab[lang]}</span></button>`).join('')}</div>
+ return `<section class="ident-atlas" data-photo="editorial" aria-label="${l('album')}">
+   <div class="ident-scene">
+   <button type="button" class="ident-portrait" aria-label="${l('enlarge')}"><img class="ident-live" src="${src(photos[0])}" alt="${photos[0].alt[lang]}" fetchpriority="high" decoding="async" width="1254" height="1254"><span class="ident-zoom">${expand}</span></button></div>
+   <div class="ident-legend"><span class="ident-caption" aria-live="polite">${photos[0].title[lang]}</span>
+   <div class="ident-choices" role="group" aria-label="${l('album')}">${photos.map((p,i)=>`<button type="button" data-ident="${i}" aria-pressed="${i===0}" tabindex="${i===0?0:-1}" aria-label="${p.title[lang]}" title="${p.title[lang]}"><img src="${src(p)}" loading="lazy" width="112" height="63" alt="" decoding="async"><span>${p.tab[lang]}</span></button>`).join('')}</div>
+   <span class="ident-index" dir="ltr">01 / ${String(photos.length).padStart(2,'0')}</span></div>
    <dialog class="ident-dialog" aria-label="${l('album')}"><div class="ident-view-head"><span class="ident-view-title" aria-live="polite"></span><button type="button" class="ident-close" aria-label="${l('close')}" autofocus>${close}</button></div>
    <div class="ident-full"><img alt=""></div><div class="ident-view-foot"><div><p></p><a></a></div><div class="ident-controls"><button type="button" class="ident-prev" aria-label="${l('prev')}">${chevron(rtl?'right':'left')}</button><button type="button" class="ident-next" aria-label="${l('next')}">${chevron(rtl?'left':'right')}</button></div></div></dialog></section>`;
 };
@@ -59,6 +53,24 @@ const portraits={
 };
 for(const p of photos){
  [p.title.zh,p.tab.zh,p.alt.zh,p.note.zh]=portraits[p.id]||[p.title.en,p.tab.en,p.alt.en,p.note.en];
+}
+const extra={
+ es:{
+   labels:['Retratos de Bardiya','Ver foto completa','Cerrar foto','Foto anterior','Foto siguiente','Origen de la foto'],
+   profile:['Mi foto de GitHub','GitHub','Bardiya con camisa color ciruela en su perfil de GitHub.','Elegí esta foto para mi perfil de GitHub.'],
+   suit:['La corbata roja','Corbata roja','Versión del retrato de Bardiya con traje y corbata roja.','Es mi versión favorita de mi foto de perfil.'],
+   editorial:['De la pose al retrato','Retrato','Bardiya sentado con una chaqueta negra bajo una luz cálida.','Primero me fotografié en esta pose. Después trabajé en Blender y Photoshop y usé IA para cambiar la ropa y el entorno.']
+ },
+ ko:{
+   labels:['바르디야의 인물 사진','전체 사진 보기','사진 닫기','이전 사진','다음 사진','사진 출처'],
+   profile:['GitHub 프로필 사진','GitHub','자주색 셔츠를 입은 바르디야의 GitHub 프로필 사진.','GitHub 프로필에 쓰려고 고른 사진입니다.'],
+   suit:['빨간 넥타이','넥타이','정장을 입고 빨간 넥타이를 맨 바르디야.','프로필 사진 중에서 제가 가장 좋아하는 버전입니다.'],
+   editorial:['포즈에서 인물 사진까지','인물 사진','따뜻한 조명 아래 검은 재킷을 입고 앉은 바르디야.','먼저 이 자세로 사진을 찍었습니다. Blender와 Photoshop으로 작업한 뒤 AI를 사용해 옷과 배경을 바꿨습니다.']
+ }
+};
+for(const [lang,data] of Object.entries(extra)){
+ Object.keys(labels).forEach((key,i)=>{labels[key][lang]=data.labels[i]});
+ for(const p of photos)[p.title[lang],p.tab[lang],p.alt[lang],p.note[lang]]=data[p.id];
 }
 let chosen=0,dispose=()=>{};
 window.mountIdentity=function mountIdentity(host,locale='fa'){
@@ -87,16 +99,11 @@ window.mountIdentity=function mountIdentity(host,locale='fa'){
   dlg.querySelector('.ident-view-title').textContent=p.title[lang];dlg.querySelector('.ident-view-foot p').textContent=p.note[lang];
   const link=dlg.querySelector('.ident-view-foot a');link.textContent=l('source');link.href=p.link||`https://github.com/FarlandGame/Personal-Portfolio/blob/main/stories/${p.path}.${window.FarlandWall.pageLocale(lang)}.md`;
  };
- const memory=atlas.querySelector('.ident-memory'),memoryImg=memory.querySelector('img'),memoryTitle=memory.querySelector('span');
- memory.addEventListener('click',()=>select(chosen===2?0:2),events);
  let running=null;
  function select(next,animated=true){
-  const prev=chosen;chosen=(next+photos.length)%photos.length;const p=photos[chosen];atlas.dataset.photo=p.id;atlas.style.setProperty('--ident-tint',p.tint);
+  const prev=chosen;chosen=(next+photos.length)%photos.length;const p=photos[chosen];atlas.dataset.photo=p.id;
   if(live.src!==src(p))live.src=src(p);live.alt=p.alt[lang];b.setAttribute('aria-label',l('enlarge')+' · '+p.title[lang]);caption.textContent=p.title[lang];
   index.textContent=String(chosen+1).padStart(2,'0')+' / '+String(photos.length).padStart(2,'0');
-  const companion=photos[chosen===2?0:2];
-  if(memoryImg.src!==src(companion))memoryImg.src=src(companion);memoryTitle.textContent=chosen===2?photos[0].tab[lang]:photos[2].tab[lang];
-  memory.setAttribute('aria-label',companion.title[lang]);memory.dataset.companion=companion.id;
   buttons.forEach((btn,i)=>{btn.setAttribute('aria-pressed',String(i===chosen));btn.tabIndex=i===chosen?0:-1});
   if(running)running.cancel();
   if(animated&&prev!==chosen&&canMove()&&live.animate)running=live.animate([{opacity:.25,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],{duration:330,easing:'cubic-bezier(.16,.76,.25,1)'});
@@ -125,8 +132,6 @@ window.mountIdentity=function mountIdentity(host,locale='fa'){
  swipe(b);swipe(dlg.querySelector('.ident-full'));
  b.addEventListener('click',()=>{if(performance.now()-swipedAt<350)return;updateFull();dlg.showModal();document.documentElement.classList.add('ident-modal-open')},events);
  select(chosen,false);
- const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{atlas.classList.toggle('ident-visible',entries[0].isIntersecting)}):null;
- if(observer)observer.observe(atlas);else atlas.classList.add('ident-visible');
- dispose=()=>{observer?.disconnect();running?.cancel();if(dlg.open)dlg.close();signaler.abort();document.documentElement.classList.remove('ident-modal-open')};
+ dispose=()=>{running?.cancel();if(dlg.open)dlg.close();signaler.abort();document.documentElement.classList.remove('ident-modal-open')};
 };
 })();

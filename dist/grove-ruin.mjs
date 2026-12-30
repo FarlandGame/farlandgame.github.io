@@ -1,5 +1,5 @@
 import {diadem} from './grove-regalia.mjs';
-import {light} from './grove-forest.mjs';
+import {light} from './grove-forest.mjs?v=50';
 const {cos,sin,min,max,PI,hypot}=Math;
 const q=x=>min(1,max(0,x)),ease=x=>(x=q(x),x*x*(3-2*x));
 const seed=i=>{let f=sin(18+i*13.17)*43758.635;return f-Math.floor(f)};

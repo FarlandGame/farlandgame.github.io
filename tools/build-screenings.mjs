@@ -7,8 +7,8 @@ export const shortIDs=room.films.map(f=>f.id);
 const site='https://farlandgame.github.io';
 const names={en:'English',fa:'فارسی',ja:'日本語',ru:'Русский'};
 const copy={
-  en:['My role','With','Landscape poster','Portrait poster','Film still','Film notes','Other short films','Captions in English and Persian','Studio'],
-  fa:['نقش من','با همکاری','پوستر افقی','پوستر عمودی','قاب فیلم','دربارهٔ فیلم','فیلم‌های کوتاه دیگر','زیرنویس توصیفی فارسی و انگلیسی','استودیو'],
+  en:['My role','With','Landscape poster','Portrait poster','Film still','Film notes','More animation','Captions in English and Persian','Studio'],
+  fa:['ساخت اثر','با همکاری','پوستر افقی','پوستر عمودی','قاب فیلم','دربارهٔ فیلم','انیمیشن‌های دیگر','زیرنویس توصیفی فارسی و انگلیسی','استودیو'],
   ja:['担当','共同制作者','横型ポスター','縦型ポスター','映画の一場面','作品について','ほかの短編','英語・ペルシア語の字幕付き','スタジオ'],
   ru:['Моя роль','Вместе со мной','Горизонтальный постер','Вертикальный постер','Кадр из фильма','О фильме','Другие короткометражки','Субтитры на английском и персидском','Студия']
 };
@@ -37,9 +37,9 @@ export function renderShort(item,lang,byID){
   <meta property="og:image:alt" content="${esc(item.alt[lang])}">
   <meta name="theme-color" content="#050908">
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/film-room.css?v=49">
-  <link rel="stylesheet" href="/portfolio/index.css?v=49">
-  <script defer src="/film-room.js?v=49"></script>
+  <link rel="stylesheet" href="/film-room.css?v=50">
+  <link rel="stylesheet" href="/portfolio/index.css?v=50">
+  <script defer src="/film-room.js?v=50"></script>
 </head>
 <body class="edition">
 <header class="wrap top-line">
@@ -51,7 +51,7 @@ export function renderShort(item,lang,byID){
   ${film.notice?`<p class="caution" role="note">${t[7]}</p>`:''}
   ${room.player(film,lang)}
   <div class="edition-actions"><span>${words[7]}</span>
-    <div><button data-film-seek="0">${t[11]}</button><button data-film-seek="${film.credits}">${t[10]}</button><a href="${art}.mp4">${t[9]} ↗</a></div>
+    <div><a href="/portfolio/films/#${film.id}-cut" hreflang="en">${room.action(lang)[0]} ↗</a><button data-film-seek="0">${t[11]}</button><button data-film-seek="${film.credits}">${t[10]}</button><a href="${art}.mp4">${t[9]} ↗</a></div>
   </div>
   <noscript><style>.edition-actions button{display:none}</style></noscript>
   <div class="edition-notes">

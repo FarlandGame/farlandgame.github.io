@@ -102,6 +102,9 @@
  #farland-opening-v4 .kq-piece :is(svg,canvas),#farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,35vh,155px)}
  #farland-opening-v4 #kq-total{font-size:21px}
 }
+@media(pointer:coarse){
+ #farland-opening-v4 .kq-open kbd {display:none}
+}
 @media(max-height:300px){
  #farland-opening-v4 .kq-piece :is(svg,canvas),#farland-opening-v4 .kq-piece:only-child :is(svg,canvas) {width:min(100%,28vh)}
 }

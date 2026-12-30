@@ -15,59 +15,93 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/assets/mark.svg">
   <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/film-room.css?v=49">
-  <link rel="stylesheet" href="/portfolio/index.css?v=49">
-  <script defer src="/film-room.js?v=49"></script>
-  <script defer src="/portfolio/index.js?v=49"></script>
-  <noscript><style>.chapter button{display:none}.chapter{grid-template-columns:1fr!important}</style></noscript>
+  <link rel="stylesheet" href="/film-room.css?v=50">
+  <link rel="stylesheet" href="/portfolio/index.css?v=50">
+  <script defer src="/film-room.js?v=50"></script>
+  <script defer src="/portfolio/index.js?v=50"></script>
 </head>
-<body class="edition">
+<body class="edition programme-page" data-edition="software">
+<a class="skip" href="#main">Skip to player</a>
 <header class="wrap top-line">
   <a class="wordmark" href="/portfolio/" aria-label="Farland_game portfolio"><img src="/assets/mark.svg" width="42" height="42" alt="">FARLAND_GAME</a>
-  <nav aria-label="Portfolio"><a href="/portfolio/">Portfolio</a><a href="#chapters">Chapters</a><a class="resume" href="/resume/en/">Résumé <span aria-hidden="true">↗</span></a></nav>
+  <nav aria-label="Portfolio"><a href="/portfolio/">Portfolio</a><a href="#chapters">Chapters</a><a href="/portfolio/films/">Animation</a><a class="resume" href="/resume/en/">Résumé <span aria-hidden="true">↗</span></a></nav>
 </header>
-<main class="wrap">
-  <div class="edition-heading"><h1>Software</h1><p>00:30</p></div>
-  <div class="reel-preview">
-    <video class="film-screen" poster="/assets/films/software-wide.webp" controls playsinline preload="none" aria-label="Software · Bardiya Alizadeh (Kabir)" width="1280" height="720" src="/assets/films/software.mp4">
+<main class="wrap" id="main">
+  <div class="edition-heading"><h1>Software</h1><p>Bardiya Alizadeh (Kabir)</p></div>
+  <div class="programme" data-software>
+    <section class="stage" aria-label="Software video">
+      <div class="reel-preview">
+    <video class="film-screen" poster="/assets/films/software-wide.webp" controls playsinline preload="none" aria-label="Software reel · Kabir" width="1280" height="720" src="/assets/films/software.mp4">
       <track kind="captions" label="English" srclang="en" src="/assets/films/software.en.vtt">
       <track kind="captions" label="فارسی" srclang="fa" src="/assets/films/software.fa.vtt">
       <a href="/assets/films/software.mp4">Open video file</a>
     </video>
-    <button class="reel-cover" type="button" hidden><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg><strong>Play reel</strong></span></button>
+    <button class="reel-cover" type="button" aria-label="Play reel · Software reel · Kabir" hidden><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg><strong>Play reel</strong></span></button>
   </div>
-  <div class="edition-actions"><span>Bardiya Alizadeh (Kabir)</span><div><a href="/assets/films/software.mp4">Open video file <span aria-hidden="true">↗</span></a></div></div>
-  <section id="chapters" aria-labelledby="chapters-heading">
-    <h2 id="chapters-heading">In this reel</h2>
-    <article class="chapter">
-        <button data-chapter="goldbrain" data-film-seek="3.07" aria-label="Play GoldBrain at 3 seconds"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:03</button>
-        <div><h3><a href="/work/goldbrain/en/">GoldBrain <span aria-hidden="true">↗</span></a></h3>
-        <p>Nine months with my twin brother, Armiya. We built a Flutter interface with 11 colour themes and eight languages for a financial research prototype. It was archived before release.</p></div>
+      <div class="now-showing"><h2 data-now aria-live="polite">Software reel</h2><span>00:30</span></div>
+      <div class="player-links">
+        <a href="/portfolio/software/" data-restart><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> Play from start</a>
+        <a href="/assets/films/software.mp4">Open video file <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="player-caption">English and Persian captions</p>
+    </section>
+    <nav class="playlist" id="chapters" aria-labelledby="chapters-heading">
+      <h2 id="chapters-heading">Chapters</h2>
+      <a class="chapter" data-chapter="goldbrain" data-film-seek="2" href="/portfolio/software/#goldbrain" aria-label="Play GoldBrain from 2 seconds">
+        <img src="/assets/films/software-goldbrain.webp" width="160" height="90" decoding="async" alt="">
+        <strong>GoldBrain</strong><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:02</span>
+      </a>
+      <a class="chapter" data-chapter="rokhdesk" data-film-seek="12" href="/portfolio/software/#rokhdesk" aria-label="Play RokhDesk from 12 seconds">
+        <img src="/assets/films/software-rokhdesk.webp" width="160" height="90" decoding="async" alt="">
+        <strong>RokhDesk</strong><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:12</span>
+      </a>
+      <a class="chapter" data-chapter="autoclicker" data-film-seek="17" href="/portfolio/software/#autoclicker" aria-label="Play Farland Auto Clicker from 17 seconds">
+        <img src="/assets/films/software-autoclicker.webp" width="160" height="90" decoding="async" alt="">
+        <strong>Farland Auto Clicker</strong><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:17</span>
+      </a>
+      <a class="chapter" data-chapter="frame-grade" data-film-seek="20" href="/portfolio/software/#frame-grade" aria-label="Play Frame Grade from 20 seconds">
+        <img src="/assets/films/software-frame-grade.webp" width="160" height="90" decoding="async" alt="">
+        <strong>Frame Grade</strong><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:20</span>
+      </a>
+      <a class="chapter" data-chapter="motion-timing-desk" data-film-seek="23.5" href="/portfolio/software/#motion-timing-desk" aria-label="Play Motion Timing Desk from 23.5 seconds">
+        <img src="/assets/films/software-motion-timing-desk.webp" width="160" height="90" decoding="async" alt="">
+        <strong>Motion Timing Desk</strong><span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:23.5</span>
+      </a>
+    </nav>
+  </div>
+  <section class="study-notes" aria-labelledby="projects-heading">
+    <h2 id="projects-heading">In this reel</h2>
+    <div><article class="project-note">
+        <h3><a href="/work/goldbrain/en/">GoldBrain <span aria-hidden="true">↗</span></a></h3>
+        <p>My twin brother Armiya and I spent nine months building GoldBrain, a financial app prototype. We designed eleven colour themes in Flutter and added eight language options. We archived the project before release.</p>
+        <noscript><a id="goldbrain" href="/assets/films/software.mp4#t=2">Play from 00:02 <span aria-hidden="true">↗</span></a></noscript>
       </article>
-    <article class="chapter">
-        <button data-chapter="rokhdesk" data-film-seek="12.07" aria-label="Play RokhDesk at 12 seconds"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:12</button>
-        <div><h3><a href="/work/rokhdesk/en/">RokhDesk <span aria-hidden="true">↗</span></a></h3>
-        <p>An Android booking app for a barbershop in Maragheh. It uses the Jalali calendar and keeps a record of what each client paid.</p></div>
+      <article class="project-note">
+        <h3><a href="/work/rokhdesk/en/">RokhDesk <span aria-hidden="true">↗</span></a></h3>
+        <p>I built this Android app for a barbershop in Maragheh. It records appointments in the Jalali calendar and keeps the original price of a booking when service rates change.</p>
+        <noscript><a id="rokhdesk" href="/assets/films/software.mp4#t=12">Play from 00:12 <span aria-hidden="true">↗</span></a></noscript>
       </article>
-    <article class="chapter">
-        <button data-chapter="autoclicker" data-film-seek="17.07" aria-label="Play Farland Auto Clicker at 17 seconds"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:17</button>
-        <div><h3><a href="/work/autoclicker/en/">Farland Auto Clicker <span aria-hidden="true">↗</span></a></h3>
-        <p>A Windows utility with separate click rates for the left and right mouse buttons.</p></div>
+      <article class="project-note">
+        <h3><a href="/work/autoclicker/en/">Farland Auto Clicker <span aria-hidden="true">↗</span></a></h3>
+        <p>I built a Windows utility with separate click rates for the left and right mouse buttons. The interface is in Persian.</p>
+        <noscript><a id="autoclicker" href="/assets/films/software.mp4#t=17">Play from 00:17 <span aria-hidden="true">↗</span></a></noscript>
       </article>
-    <article class="chapter">
-        <button data-chapter="frame-grade" data-film-seek="20.07" aria-label="Play Frame Grade at 20 seconds"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:20</button>
-        <div><h3><a href="/lab/frame-grade/?lang=en">Frame Grade <span aria-hidden="true">↗</span></a></h3>
-        <p>Adjust the exposure and colour of an image, then drag the divider to compare it with the original.</p></div>
+      <article class="project-note">
+        <h3><a href="/lab/frame-grade/?lang=en">Frame Grade <span aria-hidden="true">↗</span></a></h3>
+        <p>A browser tool for comparing an image with a colour grade. Adjust the exposure and colour, then slide the divider across the original.</p>
+        <noscript><a id="frame-grade" href="/assets/films/software.mp4#t=20">Play from 00:20 <span aria-hidden="true">↗</span></a></noscript>
       </article>
-    <article class="chapter">
-        <button data-chapter="motion-timing-desk" data-film-seek="23.57" aria-label="Play Motion Timing Desk at 23 seconds"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1.6v12.8L14 8z"/></svg> 00:23</button>
-        <div><h3><a href="/lab/motion-timing-desk/?lang=en">Motion Timing Desk <span aria-hidden="true">↗</span></a></h3>
-        <p>Move a point along the same path with three different timing curves. The spacing between frames shows the change in speed.</p></div>
-      </article>
+      <article class="project-note">
+        <h3><a href="/lab/motion-timing-desk/?lang=en">Motion Timing Desk <span aria-hidden="true">↗</span></a></h3>
+        <p>The same point follows one path with three different timing curves. The spacing between frames shows how the speed changes.</p>
+        <noscript><a id="motion-timing-desk" href="/assets/films/software.mp4#t=23.5">Play from 00:23.5 <span aria-hidden="true">↗</span></a></noscript>
+      </article></div>
   </section>
   <section class="reel-notes"><h2>Production notes</h2>
-    <p>The GoldBrain sequence uses the original logo and the colour values from the project. RokhDesk and Farland Auto Clicker appear in screenshots. The last two clips show the browser tools running on this site.</p>
-    <p>Frame Grade and Motion Timing Desk were built with Codex. The reel was assembled with Codex in Adobe After Effects, with an original soundtrack generated using OpenAI Sound.</p>
+    <div>
+      <p>The reel pairs 3D phone models with app screenshots. GoldBrain’s original logo and colour palette appear alongside the interface studies. The last two clips are screen recordings of the tools on this site.</p>
+      <p>The phones were animated and rendered in Blender, then composited in Adobe After Effects. Codex assisted with the edit and the two browser tools. The reel uses an AI-generated score.</p>
+    </div>
   </section>
 </main>
 <footer class="wrap"><span>© Bardiya Alizadeh (Kabir)</span><a href="/portfolio/#projects">All selected projects <span aria-hidden="true">↗</span></a></footer>

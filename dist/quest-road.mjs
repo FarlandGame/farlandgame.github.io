@@ -8,7 +8,7 @@ function ease(a,b,x){const t=sat((x-a)/(b-a));return t*t*(3-2*t)}
 function seed(x){return ()=>((x=Math.imul(x,1664525)+1013904223>>>0)/4294967296)}
 function surface(w,h){
   const a=document.createElement('canvas');a.width=w;a.height=h;
-  return a.getContext('2d',{willReadFrequently:true})
+  return a.getContext('2d')
 }
 function rect(c,col,x,y,w,h){c.fillStyle=col;c.fillRect(x,y,w,h)}
 function poly(c,col,...v){
@@ -36,6 +36,7 @@ function star(c,x,y,s,col){
 function* fir(n,slim){
   const c=surface(302,610),r=seed(n);
   c.translate(151,608);
+  c.lineJoin='round';c.lineCap='round';
   const shade=['#0e0b20','#121027','#191536','#28214c','#392d63','#655496','#af92d8'];
   poly(c,'#0a0717',-23,0,-9,-113,-1,-590,4,-542,10,-94,25,0);
   c.font='9px monospace';
@@ -52,12 +53,23 @@ function* fir(n,slim){
       const sag=26+r()*54;
       const x0=4*sin(j*.21);
       const ink=shade[floor(r()*2)];
-      poly(c,ink,x0,y-14,x0+span,y+sag,x0+span*.68,y+sag+15,x0,y+35);
+      c.beginPath();c.moveTo(x0,y-6);
+      c.bezierCurveTo(x0+span*.39,y-6,x0+span*.62,y+sag,x0+span,y+sag-5);
+      for(let i=11;i>=0;i--){
+        const u=i/12,h=y+u*sag-8*sin(u*PI);
+        c.lineTo(x0+span*u+side*(4+r()*9),h+15+13*r());
+        c.lineTo(x0+span*u,h+7)
+      }
+      c.fillStyle=ink;c.fill();
       for(let i=0;i<10;i++){
         const p=r(),x=x0+span*p,ny=y+p*sag-10*sin(p*PI);
-        const dy=9+r()*29,dx=(5+r()*20)*side;
+        const dy=8+r()*18,dx=(3+r()*14)*side;
         const index=floor(sat(.34*r()+.51*(1-p)+.11*(s>0)-.09*ratio)*5);
-        line(c,shade[index],2.7,x,ny,x+dx,ny+dy);
+        line(c,shade[index],2.1,x,ny,x+dx,ny+dy);
+        for(let j=1;j<5;j++){
+          const f=j/5,h=ny+dy*f;
+          line(c,shade[index],1.2,x+dx*f,h,x+dx*f+side*(2+r()*7),h+2+r()*6)
+        }
         c.fillStyle=shade[index+1];
         c.fillText('/01\\i!:V'[floor(r()*8)],x+dx*.76-3,ny+dy*.83);
         if(i%4===1)c.fillText(s>0?'\\':'/',x+dx-4,ny+dy-8)
@@ -88,34 +100,74 @@ function sky(){
   }
   return c.canvas
 }
-function* ridges(layer){
-  const c=surface(1460,410),r=seed(4968+layer*73);
-  const bg=['#2c2157','#21183e','#15132d'][layer];
-  const top=['#513879','#382668','#282049'][layer];
-  let drift=0;
-  const heights=[];
-  for(let i=0;i<365;i++){
-    const a=i*cycle/365;
-    drift=drift*.84+14*(r()-.5);
-    heights[i]=floor(135+44*sin(a*2+layer*2)+24*sin(a*3-layer)+19*sin(a*7)+8*cos(a*19)+drift);
-  }
-  c.font='8px monospace';
-  for(let i=0;i<365;i++){
-    if(i%125===0)yield;
-    const y=heights[i],x=i*4;
-    rect(c,bg,x,y,4,410-y);
-    const bright=y>heights[(i+361)%365];
-    if(bright)rect(c,top,x,y,4,5+r()*40);
-    for(let j=0;j<(layer===0?6:2);j++){
-      c.fillStyle=bright?bg:top;
-      c.fillText('./1:0'[floor(r()*5)],x,y+5+r()*61)
-    }
-    if(layer>0){
-      const s=7+r()*(layer===2?88:29);
-      for(let j=0;j<5;j++){
-        const w=s*(.03+j*.024),y0=y-s+j*.18*s;
-        poly(c,bg,x,y0,x+w,y0+s*.35,x-w,y0+s*.35)
+// Paint small wind-shaped cedars once per depth plane. Each bough has
+// a drooping fan underneath and a line of moonlit needles on its crown.
+function cedar(r,ink,rim){
+  const c=surface(84,168),lean=(r()-.5)*12;
+  c.lineCap=c.lineJoin='round';
+  line(c,ink,3.8,42,167,42+lean*.67,41);
+  line(c,ink,1.8,42+lean*.67,41,42+lean,4);
+  for(let i=0;i<31;i++){
+    const u=i/31,y=7+u*137,x=42+lean*(1-y/168)+sin(i*.33);
+    for(const dir of [-1,1]){
+      if(r()<.11)continue;
+      const n=(5+31*u**.69)*(.54+r()*.49),drop=(.35+.24*r())*n;
+      const b=y+4*r(),curl=(.13+.16*r())*n;
+      const h=t=>b+drop*t+curl*sin(t*PI);
+      c.beginPath();c.moveTo(x,y);
+      for(let j=0;j<=8;j++){
+        const s=j/8,v=h(s);
+        c.lineTo(x+n*s*dir,v);
+        c.lineTo(x+(n*s+1)*dir,v-1-2*r())
       }
+      for(let j=8;j>=0;j--){
+        const s=j/8,v=h(s),a=x+n*s*dir;
+        c.lineTo(a+dir*3,v+4+r()*(3+n*.19));c.lineTo(a,v+1)
+      }
+      c.lineTo(x,b+6);c.fillStyle=ink;c.fill();
+      if(dir>0||r()>.63){
+        c.globalAlpha=.37+.5*r();
+        const s=.68+.25*r();
+        line(c,rim,1.3,x+dir*n*s,h(s),x+dir*(n+1),h(1)-1);
+        c.globalAlpha=1
+      }
+    }
+  }
+  return c.canvas
+}
+function* ridges(layer){
+  const W=1460,c=surface(W,410),r=seed(4968+layer*73);
+  const bg=['#4b3777','#2a2152','#161530'][layer];
+  const rim=['#9f74c6','#67529a','#453573'][layer];
+  const pines=layer?[cedar(r,bg,rim),cedar(r,bg,rim)]:[];
+  // A periodic profile keeps the parallax strip continuous at both ends.
+  const contour=x=>{
+    const a=cycle*x/W;
+    return 125+37*sin(a*2+layer*2)+28*sin(a*3-layer)+16*sin(a*7)
+     +5*cos(a*14)+3*cos(a*31)+2*sin(a*53)
+  };
+  c.beginPath();c.moveTo(0,410);
+  for(let x=0;x<=W;x+=2)c.lineTo(x,contour(x));
+  c.lineTo(W,410);c.fillStyle=gradient(c,40,245,bg,bg,['#73589c','#4f387d','#302654'][layer]);c.fill();
+  c.font='7px monospace';
+  for(let x=0;x<W;x+=4){
+    if(x%500===0)yield;
+    const y=contour(x);
+    if(!layer){
+      const slope=(contour(x+11)-contour(x-11))/22,v=r()*21+6;
+      if(slope<.08){
+        poly(c,'#b88ecc32',x,y,x+4,contour(x+4),x-7,y+v*.85,x-22,y+v);
+        line(c,'#d7a5e95e',1,x,y,x+4,contour(x+4))
+      }
+      c.fillStyle=slope<0?'#8c66a64a':'#36275b6d';
+      c.fillText('01.:'[x%7%4],x,y+3+r()*39);
+      continue
+    }
+    const size=(layer===1?22:47)*(.43+r())*(1+.33*sin(x*.023));
+    const tree=pines[+(r()>.5)],width=size*(.35+.21*r());
+    for(const u of [x,x-W,x+W]){
+      if(u<-width||u>W+width)continue;
+      c.drawImage(tree,u-width*.5,y-size+4,width,size)
     }
   }
   return c.canvas
@@ -144,17 +196,32 @@ function chain(c,color,width,x0,y0,x1,y1,sag,n){
   c.lineWidth=width;c.strokeStyle=color;c.stroke()
 }
 function sconces(c,x,y){
-  light(c,'#f769224f',x,y,75);
-  rect(c,'#0c0b12',x-11,y-16,22,33);
-  rect(c,'#9b723f',x-9,y-15,18,30);
-  rect(c,'#ffab50',x-8,y-12,16,24);
-  rect(c,'#fff5c3',x-5,y-11,10,21);
-  poly(c,'#0d0d1e',x-16,y-14,x,y-30,x+16,y-14);
-  poly(c,'#0d0d1e',x-14,y+14,x,y+24,x+14,y+14);
-  line(c,'#deb47a',1.5,x,y-30,x+15,y-14);
-  line(c,'#542814',1,x,y-14,x,y+13);
-  light(c,'#ffb66582',x,y,33);
-  light(c,'#ffdc9639',x,y,53,9)
+  c.save();c.translate(x,y);
+  light(c,'#f689444e',0,0,66);
+  c.lineCap='round';
+  const brass=gradient(c,-25,45,'#fabe75','#604433','#271a2b','#987044','#24162a');
+  c.beginPath();c.arc(0,-24,5,0,cycle);c.strokeStyle='#100c1e';c.lineWidth=2.9;c.stroke();
+  c.beginPath();c.arc(0,-24,5,PI,cycle);c.strokeStyle='#dfb577';c.lineWidth=1;c.stroke();
+  poly(c,'#100d1c',-15,-13,15,-13,10,14,0,22,-10,14);
+  poly(c,brass,-13,-13,13,-13,8,13,0,19,-8,13);
+  poly(c,gradient(c,-13,26,'#d77828','#ffefa0','#ffb04e'),-11,-12,11,-12,7,10,-7,10);
+  poly(c,'#fff6ca',-5,10,0,-12,5,10);
+  for(const d of [-1,1]){
+    line(c,'#37202a',1.8,d*6,-12,d*4,11);
+    line(c,'#e89451',.7,d*7,-12,d*5,10);
+    line(c,'#cb8437',1.6,d*11,-11,d*7,10)
+  }
+  poly(c,'#120d1b',-16,-12,-12,-15,-4,-23,4,-23,12,-15,16,-12);
+  poly(c,brass,-11,-15,-4,-22,4,-22,10,-15);
+  poly(c,'#392431',-9,-15,-2,-22,1,-22,-3,-15);
+  for(const j of [-14,11,14]){
+    const v=j<0?14:10;
+    line(c,'#211421',3,-v,j,v,j);line(c,'#ecc480',.85,-v,j-1,v,j-1)
+  }
+  star(c,0,19,1.4,'#ffc075');
+  light(c,'#ffb66568',0,0,34);
+  light(c,'#ffdc9639',0,1,44,6);
+  c.restore()
 }
 function stonePost(c,r,x,y,width,height){
   const l=x-width*.5;
@@ -201,11 +268,28 @@ function* crossing(){
   };
   for(const side of [1,-1]){
     a.save();if(side<0){a.translate(span,0);a.scale(-1,1)}
-    for(let j=0;j<26;j++){
-      const x=r()*92-35,y=r()*210+26,s=r()*53+15;
-      poly(a,j%2?'#0b081a':'#1b142e',x-s,y,x,y-9,x+5,y+3,x-s*.46,y+95,x-s,y+56);
-      line(a,'#554276',1.7,x,y-9,x-s*.46,y+95)
+    // Tapered abutments with hanging ivy. Each course projects a little
+    // farther towards the span, catching the light from the post above.
+    const stone=seed(side>0?649:889);
+    for(let j=0;j<15;j++){
+      const y=17+19*j,right=25+40*Math.exp(-j*.23)+stone()*4;
+      for(let x=right;x>-75;){
+        const w=22+18*stone(),ink=['#211c35','#19162b','#121027'][floor(3*stone())];
+        poly(a,ink,x-w+2,y,x-4,y,x,y+3,x-1,y+16,x-w+1,y+18);
+        line(a,'#4f4262',1,x-w+3,y+1,x-5,y+1);
+        line(a,'#6b5981',1,x,y+4,x-1,y+14);
+        x-=w
+      }
     }
+    for(let j=0;j<9;j++){
+      const x=18+stone()*51,len=29+stone()*85;
+      for(let v=0;v<len;v+=4){
+        const u=x+sin(v*.095+j)*3-4*v/len;
+        line(a,'#261c38',2,u,42+v,u+1,48+v);
+        oval(a,v%8?'#353451':'#484065',u+(v%8?1.6:-1.6),46+v,2.5,3.1)
+      }
+    }
+    rect(a,gradient(a,47,245,'#09062330','#0e0d25b5','#070615'),-78,47,112,246);
     stonePost(a,r,-7,-18,34,202);
     for(const x of [-9,12]){
       line(a,iron,8,x,-158,-48,-12);
@@ -270,41 +354,98 @@ function* crossing(){
   rails(b,-77,92,4);
   return {deck:a.canvas,rail:b.canvas}
 }
-// Chasms carved in layers. Pale falling streams make the scale readable.
+// The two cataracts feed a common pool. Keep their source positions in
+// bridge coordinates so the moving glints and the painted water line up.
+const springs=[[275,-128,36],[600,-151,30],[394,-53,18],[489,-76,25]];
+function cataract(c,r,x,y,w){
+  const k=x<span*.5?1:-1;
+  c.save();c.translate(x,y);
+  light(c,'#9099f450',0,114,w*2,198);
+  poly(c,gradient(c,0,290,'#a0b7ff7c','#6d83d578','#c8bcff22','#adbfff00'),
+    -w*.5,0,w*.5,0,w*.76+k*18,313,-w*.76+k*18,313);
+  for(let i=0;i<38;i++){
+    const u=(r()-.5)*w,v=r()*188+93;
+    const g=gradient(c,0,v,'#e1e6ffb1','#c4c6ff4b','#b0c1ff00');
+    line(c,g,.4+r()*2,u,r()*4,u*1.35+k*(8+9*r()),v);
+    line(c,'#ecf0ff89',.75,u,-.8,u+k*r()*4,-.8)
+  }
+  // Let water spill over a shallow lip, not out of empty sky.
+  poly(c,'#483e71',-w*k,-2,-w*.36*k,-5,w*.54*k,-1,w*.35*k,2,-w*k,4);
+  line(c,'#b6b5fd',1.3,-w*k,-2,-w*.36*k,-3);
+  line(c,'#ede6ff',1.4,-w*.43*k,-3,w*.44*k,-1);
+  light(c,'#deeaff8b',0,0,w,5);
+  light(c,'#d4d7ff70',k*10,107,w*1.8,161);
+  c.restore()
+}
 function* gorge(){
   const c=surface(1200,860),r=seed(2273);
-  c.translate(170,555);c.font='9px monospace';
-  rect(c,gradient(c,-385,694,'#352b6000','#936aad33','#7854a8','#322659','#100f25','#070615'),0,-385,span,694);
-  for(let layer=0;layer<3;layer++)for(const dir of [-1,1]){
-    yield;
-    c.save();if(dir===1){c.translate(span,0);c.scale(-1,1)}
-    const w=[395,285,142][layer],shade=['#554683','#322752','#1a1534'][layer];
-    for(let ix=w;ix>-158;){
-      const y=-185-100*layer+.52*ix+sin(.031*ix)*22+33*r(),s=25+85*r();
-      poly(c,shade,ix-s,y-25,ix,y,ix+6,y+63,ix+51,300,ix-s-16,300);
-      poly(c,'#0d0b233f',ix-s,y,ix-32,y,ix-19,y+64,ix+16,300,ix-s,300);
-      line(c,'#b993dd55',2,ix,y,ix+7,y+68);
-      for(let i=0;i<42;i++){
-        c.fillStyle=i%3?'#1510275e':'#ad85d748';
-        c.fillText('/01!|'[i%5],ix-s*r(),y+310*r())
-      }
-      if(ix>=w-55&&layer<2){
-        for(let j=0;j<26;j++){
-          const x=ix+22*r()-19;
-          line(c,'#d7d7ff42',.3+r()*2,x,y+4,x+25*r(),211)
+  c.translate(170,555);c.font='7px monospace';
+  rect(c,gradient(c,-210,483,'#44286300','#8c60b3aa','#503a80','#181533','#080617'),-170,-210,1200,515);
+  light(c,'#f3aadc55',423,-156,335,106);
+  // Alternating shelves of slate. Their ledges rise into the trees, while
+  // the exposed seams are picked out in colder reflected light.
+  for(let layer=0;layer<3;layer++){
+    const stone=['#51427b','#292752','#161630'][layer];
+    const rim=['#9389ca','#6a67a5','#514483'][layer];
+    const pine=['#483b73','#28244e','#14152e'][layer];
+    const trees=[cedar(r,pine,rim),cedar(r,pine,rim),cedar(r,pine,rim)];
+    for(const dir of [-1,1]){
+      yield;
+      const right=dir===1;
+      c.save();if(right){c.translate(span,0);c.scale(-1,1)}
+      const [source,y0]=springs[layer===0?(right?3:2):right?1:0];
+      const edge=layer===2?(right?133:125):right?span-source:source;
+      const start=layer===2?(right?-166:-224):y0;
+      const ledge=x=>start-(edge-x)*(.22+layer*.075)+
+        14*sin((x-edge)*.022)+11*sin((x-edge)*.043)+4*sin((x-edge)*.12);
+      c.beginPath();c.moveTo(-168,310);
+      for(let x=-168;x<edge;x+=4)c.lineTo(x,ledge(x));
+      c.lineTo(edge,start);c.lineTo(edge+19,312);c.closePath();
+      c.fillStyle=gradient(c,start-148,452,stone,stone,'#141224');c.fill();
+      c.save();c.clip();
+      for(let x=edge+19;x>-170;){
+        const y=ledge(x)-14,w=12+r()*51,h=32+r()*42;
+        const tilt=9+r()*12;
+        poly(c,'#0c0a253f',x-w,y,x-5,y-8,x-13,y+h,x-3+tilt,y+201,x+8,y+361,x-w+tilt,y+300);
+        poly(c,rim+'58',x-w,y,x-w*.62,y,x-w*.64,y+h,x-w+tilt*.46,y+h*1.5);
+        for(let i=0;i<18;i++){
+          const u=x-w*r(),v=y+r()*281;
+          c.fillStyle=i%3?'#1e193367':'#b0a7e250';
+          c.fillText('01.:'[i%4],u,v)
         }
-        light(c,'#c7cfff73',ix,51,48,156)
+        line(c,rim+'95',1,x-w+1,y,x-w+2+tilt*.5,y+h*2);
+        x-=w
       }
-      for(let j=0;j<15;j++){
-        const x=ix-s*r(),v=y+(x-ix)*.28,h=36+94*r();
-        for(let i=0;i<4;i++)poly(c,shade,x,v-h+i*h*.18,x-h*(.04+i*.033),v-h*.57+i*h*.18,x+h*(.04+i*.033),v-h*.57+i*h*.18)
+      c.restore();
+      for(let x=-140;x<edge-8;){
+        const y=ledge(x),w=9+r()*22;
+        line(c,rim,1,x,y,x+w,ledge(x+w));
+        line(c,rim+'74',2,x,y+4,x+w*.82,ledge(x+w*.82)+5);
+        x+=w
       }
-      ix-=s
+      // The grove grows in groups, leaving gaps where the moon reaches
+      // the rock. Scale and lean vary independently on the two banks.
+      for(let i=0;i<2;i++){
+        c.globalAlpha=i?.98:.64;
+        for(let x=-119;x<edge-22;){
+          const y=ledge(x),mass=.72+.23*cos(x*.047+layer)+.12*sin(x*.172);
+          const h=(33+layer*31)*(i?.51+r()*.86:.7+r()*.65)*mass;
+          const width=h*(.35+.19*r());
+          const tree=trees[floor(r()*trees.length)];
+          c.drawImage(tree,x-.5*width,y-h+5,width,h);
+          x+=4+layer*3+r()*8
+        }
+      }
+      c.globalAlpha=1;
+      light(c,'#a495f944',edge*.44,start-38,edge*.76+28,28);
+      c.restore();
+      if(layer<2)cataract(c,r,...springs[layer===0?(right?3:2):right?1:0])
     }
-    c.restore()
+    const mistY=[-48,-86,34][layer];
+    for(let i=0;i<20;i++)light(c,'#ad9ffc21',r()*span,mistY-23+46*r(),80+133*r(),7+16*r())
   }
-  light(c,'#8c78d69e',span*.5,75,550,112);
-  rect(c,gradient(c,45,260,'#0c0a1800','#130e29dd','#090615'),0,45,span,260);
+  light(c,'#8c78d69e',span*.5,95,550,112);
+  rect(c,gradient(c,65,240,'#0c0a1800','#130e29cb','#090615'),-170,65,1200,240);
   c.globalCompositeOperation='destination-in';
   const fade=c.createLinearGradient(-170,0,1030,0);
   for(const [pos,col] of [[0,'#0000'],[.16,'#000'],[.84,'#000'],[1,'#0000']])fade.addColorStop(pos,col);
@@ -480,8 +621,11 @@ function terrain(c,t,w,h,base,offset,path,lamp){
     if(a>b)return;
     rect(c,'#060413',offset+a,base+119,b-a,h);
     for(let x=a;x<b;){
-      const sx=(x%1024+1024)%1024,n=min(64,b-x,1024-sx);
-      const y=slope(x);
+      const sx=(x%1024+1024)%1024,y=slope(x);
+      // Longer stretches need just one terrain draw. Subdivide curves
+      // if a hoof would visibly separate from the road at the midpoint.
+      let n=min(128,b-x,1024-sx);
+      if(n>64&&abs(slope(x+n*.5)-(y+slope(x+n))*.5)>.95)n=64;
       c.save();c.transform(1,(slope(x+n)-y)/n,0,1,offset+x,base+y);
       c.drawImage(path,sx,0,n,390,0,-83,n+.65,390);
       c.restore();x+=n
@@ -582,7 +726,8 @@ function* crust(){
     const w=8+r()*51,x=i,top=78+16*r();
     const col=['#151330','#15112b','#201a3f','#211737'][floor(r()*4)];
     const depth=42+r()*161;
-    poly(c,col,x,top,x+w,top+7,x+w-14,top+depth*.62,x-4,top+depth,x-10,top+38);
+    poly(c,col,x,top,x+w,top+7,x+w-7,top+depth*.62,x+w*.65,top+depth*.69,
+      x+w*.57,top+depth*.87,x+2,top+depth*.86,x-6,top+depth*.67,x-10,top+38);
     line(c,'#363052',2,x,top,x-8,top+depth*.68);
     for(let j=0;j<52;j++){
       const q=r(),v=x+r()*w-12*q;
@@ -600,15 +745,22 @@ function* crust(){
     c.fillText(':-=;10'[i%6],x,y+6)
   }
   yield;
-  for(let i=0;i<570;i++){
-    const x=r()*1024,y=i%4?67+r()*9:108+r()*11,dy=6+r()*19;
-    const s=sin(x*.037),dx=s*dy*.52+(r()-.5)*11;
-    line(c,i%3?'#171234':'#32234a',2,x,y,x+dx,y-dy);
-    c.fillStyle=['#6a5189','#3b4a73','#4e4e76'][i%3];
-    c.fillText(s>0?'/':'\\',x+dx-3,y-dy+6);
-    if(i%9===0){
-      light(c,'#6b7eff6b',x+dx,y-dy,8);
-      c.fillStyle=i%5?'#bbc9ff':'#ffbc85';c.fillText('01'[i%2],x+dx-3,y-dy+1)
+  // Clusters of moss grow between the paving stones. Leave stretches
+  // of bare ground along the walking line for the glowing hoof prints.
+  for(let i=0;i<185;i++){
+    const x=r()*1024,y=i%4?67+r()*9:106+r()*8;
+    const h=4+(1+cos(x*.04))*4*r()+r()*2;
+    oval(c,'#1e1f39',x,y,5+r()*7,h*.43);
+    for(let j=0;j<5;j++){
+      const k=j/2-1,dy=h*(.58+.41*r()),dx=k*h*.71;
+      c.beginPath();c.moveTo(x,y);
+      c.quadraticCurveTo(x+dx*.14,y-dy,x+dx,y-dy);
+      c.quadraticCurveTo(x+dx,y-.16*dy,x,y);
+      c.fillStyle=['#282945','#373659','#4a4d6a','#232746'][j%4];c.fill()
+    }
+    if(i%7===0){
+      light(c,'#8c8cff5e',x,y-h,9);
+      c.fillStyle=i%5?'#bbc9ff':'#ffd496';c.fillText('01'[i%2],x-3,y-h+3)
     }
   }
   return c.canvas
@@ -743,7 +895,7 @@ export function makeRoad(canvas,cabin){
       rect(c,gradient(c,h*.84,h*.16,'#02031400','#020413b0'),0,.84*h,w,.16*h);
       back.canvas.width=sw;back.canvas.height=sh;lastPosition=null
     }
-    const moonX=w*.727-travel*.081,moonY=.215*h;
+    const moonX=w*.727-travel*.081-min(110,w*.12)*ease(0,-.6,p),moonY=.215*h;
     const stationary=lastPosition===p&&lastMotion===reduced;
     if(!stationary){
       const c=back;
@@ -790,6 +942,26 @@ export function makeRoad(canvas,cabin){
       if(!actor){c.restore();return}
       c.drawImage(parked.canvas,0,0,w,h)
     }
+    if(seeBridge&&!reduced){
+      // A paused traveller can still watch the water and the lamps.
+      for(const [sx,sy,sw] of springs){
+        for(let i=0;i<18;i++){
+          const k=(i*.6337+t*(.43+i%7*.062))%1,f=k*k;
+          const y=sy+f*330;
+          if(y>-29&&y<93)continue;
+          const xx=bridgeX+sx+sin(i*7.36)*sw*(.47+.13*f)+(sx<span*.5?1:-1)*15*f;
+          c.globalAlpha=.43*sin(k*PI);
+          line(c,'#ced2ff',1.25,xx,base+y,xx,base+y+4+14*k)
+        }
+      }
+      c.globalAlpha=1;
+      for(const u of [bridgeX-3,bridgeX+span+3])
+        light(c,'#ffd48765',u,base-245,39+sin(7*t+u-bridgeX)*3);
+      for(let i=2;i<24;i+=5){
+        const u=i/24,p=.75+sin(6*t+i)*.15+.09*sin(t*16+i*7);
+        light(c,'#ffc46072',bridgeX+span*u,base-169+624*u*(1-u),34*p,30*p)
+      }
+    }
     if(seePit&&!reduced)fallingDust(c,t,lip,base,diameter,ry);
     if(fireX>-500){
       house(c,t,fireX,fireY,age,reduced);
@@ -816,7 +988,8 @@ export function makeRoad(canvas,cabin){
           if(u>(-walk-460)*d&&u<(-walk+125)*d)continue;
           if(u>spanA*d-123&&u<spanB*d+74)continue;
           const k=depth?.66+.57*(sin(i*72.7)+1)*.5:.21+.41*(sin(i*32.8)+1)*.5;
-          const v=base+(depth?.056:-.01)*h+27*sin(i);
+          if(u-shift+152*k<0||u-shift-152*k>w)continue;
+          const v=base+(depth?.062:.039)*h+15+8*sin(i);
           c.globalAlpha=depth?.97:.72;
           c.drawImage(trees[abs(i)%2],u-shift-152*k,v-610*k,304*k,610*k)
         }
@@ -827,20 +1000,10 @@ export function makeRoad(canvas,cabin){
       if(seeBridge){
         rect(c,'#080616',bridgeX,base+263,span,h);
         c.drawImage(abyss,bridgeX-170,base-555);
-        if(!reduced){
-          for(let i=0;i<73;i++){
-            const k=(i*.6337+t*(.25+i%7*.051))%1;
-            const xx=bridgeX+span*(i%2?.537:.462)+sin(i*7.36)*9+sin(i+2.7*k)*14;
-            c.globalAlpha=.47*sin(k*PI);line(c,'#ced2ff',1.25,xx,base-60+282*k,xx,base-49+285*k)
-          }
-          c.globalAlpha=1
-        }
       }
       terrain(c,t,w,h,base,offset,path,lamp);
       if(seeBridge){
         c.drawImage(bridge.deck,bridgeX-120,base-330);
-        for(const u of [bridgeX-4,bridgeX+span+4])
-          light(c,'#ffd48773',u,base-245,48+sin(7*t)*2)
       }
       if(seePit){
         const cx=lip+diameter*.5;

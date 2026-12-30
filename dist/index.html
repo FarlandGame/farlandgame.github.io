@@ -45,14 +45,27 @@ html.farland-opening-v4.grove-landing #farland-opening-v4:is(:not([data-ready=tr
   if(intro==='off'||(location.hash && location.hash!=='#top' && intro!=='1' && intro!=='themes'))return;
   document.documentElement.classList.add('farland-opening-v4');
   if(intro==='field')document.documentElement.classList.add('field-landing');
-  if(['crown','crossing','bridge','chest','chest-locked','hunt'].includes(intro))document.documentElement.classList.add('grove-landing');
+  if(['crown','crossing','bridge','chest','chest-locked','hunt','red-water','last-light','rockfall','green-bloom','citadel','homecoming','reckoning','key-warning','bridge-return','abyss','afterfall'].includes(intro))document.documentElement.classList.add('grove-landing');
 })();
 </script>
-<script>try{const theme=localStorage.getItem('farland-theme-v1');if(['red','cyan','violet','green','yellow','orange','black','pink'].includes(theme))document.documentElement.dataset.farlandTheme=theme;}catch{}</script>
+<script>
+(()=>{
+ const root=document.documentElement;
+ const colors=['red','cyan','violet','green','yellow','orange','black','pink'];
+ const requested=new URLSearchParams(location.search).get('theme');
+ if(colors.includes(requested)){
+   root.dataset.farlandTheme=requested;
+   try{localStorage.setItem('farland-theme-v1',requested)}catch{}
+ }else try{
+   const stored=localStorage.getItem('farland-theme-v1');
+   if(colors.includes(stored))root.dataset.farlandTheme=stored;
+ }catch{}
+})();
+</script>
 <!-- opening:styles -->
-<link rel="stylesheet" href="opening-v4.css?v=49">
-<link rel="preload" as="script" href="opening-language.js?v=36-stage">
-<link rel="preload" as="script" href="opening-v4.js?v=49.1">
+<link rel="stylesheet" href="opening-v4.css?v=50">
+<link rel="preload" as="script" href="opening-language.js?v=50-stage">
+<link rel="preload" as="script" href="opening-v4.js?v=50">
 <!-- /opening:styles -->
 <!-- The fragment moves into the head exactly once, only on entry to green. -->
 <template id="field-resources">
@@ -79,46 +92,46 @@ if(document.documentElement.classList.contains('field-landing'))document.head.ap
 <script defer src="seasons.js?v=49.1"></script>
 </template>
 <template id="theme-pack-red">
-<link rel="stylesheet" href="red-mode.css?v=49">
-<script defer src="red-audio.js?v=18.0-i18n1"></script>
-<script defer src="red-visuals.js?v=49"></script>
-<script defer src="red-hand-tracker.js?v=10.0"></script>
-<script defer src="red-gestures.js?v=12.0-i18n1"></script>
-<script defer src="red-seal.js?v=11.0"></script>
-<script defer src="red-finale.js?v=49"></script>
-<script defer src="red-mode.js?v=49"></script>
+<link rel="stylesheet" href="red-mode.css?v=50">
+<script defer src="red-audio.js?v=50-i18n1"></script>
+<script defer src="red-visuals.js?v=50"></script>
+<script defer src="red-hand-tracker.js?v=50"></script>
+<script defer src="red-gestures.js?v=50-i18n1"></script>
+<script defer src="red-seal.js?v=50"></script>
+<script defer src="red-finale.js?v=50"></script>
+<script defer src="red-mode.js?v=50"></script>
 </template>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="black-mode.css?v=49">
 <script defer src="black-mode.js?v=49"></script>
 <template id="theme-pack-cyan">
-<link rel="stylesheet" href="cyan-mode.css?v=49">
-<script defer src="cyan-water.js?v=5"></script>
-<script defer src="cyan-audio.js?v=5"></script>
-<script defer src="cyan-shatter.js?v=49"></script>
-<script defer src="cyan-ocean.js?v=49"></script>
-<script defer src="cyan-school.js?v=5"></script>
-<script defer src="cyan-failure.js?v=49"></script>
-<script defer src="cyan-victory.js?v=49"></script>
-<script defer src="cyan-game.js?v=49"></script>
-<script defer src="cyan-effects.js?v=49"></script>
-<script defer src="cyan-mode.js?v=49"></script>
+<link rel="stylesheet" href="cyan-mode.css?v=50">
+<script defer src="cyan-water.js?v=50"></script>
+<script defer src="cyan-audio.js?v=50"></script>
+<script defer src="cyan-shatter.js?v=50"></script>
+<script defer src="cyan-ocean.js?v=50"></script>
+<script defer src="cyan-school.js?v=50"></script>
+<script defer src="cyan-failure.js?v=50"></script>
+<script defer src="cyan-victory.js?v=50"></script>
+<script defer src="cyan-game.js?v=50"></script>
+<script defer src="cyan-effects.js?v=50"></script>
+<script defer src="cyan-mode.js?v=50"></script>
 </template>
 <template id="theme-pack-violet">
 <link rel="stylesheet" href="desktop.css?v=34-return">
 <link rel="stylesheet" href="quest.css?v=42">
-<link rel="stylesheet" href="quest-inventory.css?v=49">
+<link rel="stylesheet" href="quest-inventory.css?v=50">
 <link rel="stylesheet" href="grove-maze.css?v=34-return">
-<link rel="stylesheet" href="violet-mode.css?v=49">
+<link rel="stylesheet" href="violet-mode.css?v=50">
 <script defer src="violet-cinema-v6.js?v=14.0-reach"></script>
 <script defer src="violet-fx-v6.js?v=6.0"></script>
 <script defer src="violet-experience-v7.js?v=8.1-dust"></script>
 <script defer src="violet-finale-v10.js?v=14.0-wave"></script>
-<script defer src="violet-mode.js?v=49"></script>
+<script defer src="violet-mode.js?v=50"></script>
 </template>
 
 <meta name="theme-color" content="#190e28">
 <title>بردیا علیزاده، ملقب به کبیر | Farland_game</title>
-<meta name="description" content="سایت بردیا علیزاده، ملقب به کبیر با نام هنری فارلند گیم. برنامه‌ها، فیلم‌های کوتاه، کتاب، پرتره‌ها و موسیقی.">
+<meta name="description" content="رزومهٔ بردیا علیزاده، ملقب به کبیر. انیمیشن‌های کوادرانت، برنامه‌های فارلند گیم، کتاب، پرتره‌ها و موسیقی.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bardiya Alizadeh (Kabir) · Farland_game">
 <meta property="og:description" content="Explore my apps, watch four short films and browse the illustrated book I made with my brother.">
@@ -126,7 +139,7 @@ if(document.documentElement.classList.contains('field-landing'))document.head.ap
 <meta property="og:image" content="https://farlandgame.github.io/assets/social-studio.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://farlandgame.github.io/assets/social-studio.jpg">
-<link rel="preload" fetchpriority="high" as="image" href="assets/identity-github.jpg">
+<link rel="preload" fetchpriority="high" as="image" href="assets/portrait-editorial.webp">
 <link rel="canonical" href="https://farlandgame.github.io/">
 <link rel="alternate" hreflang="fa" href="https://farlandgame.github.io/?lang=fa">
 <link rel="alternate" hreflang="en" href="https://farlandgame.github.io/?lang=en">
@@ -137,49 +150,50 @@ if(document.documentElement.classList.contains('field-landing'))document.head.ap
 <link rel="alternate" hreflang="zh" href="https://farlandgame.github.io/?lang=zh">
 <link rel="icon" href="assets/mark.svg?v=2" type="image/svg+xml">
 <link rel="preload" as="font" href="assets/fonts/vazirmatn-opening.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" media="print" onload="this.media='all'" href="studio.css?v=49">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="studio.css?v=50">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="cut-room.css?v=studio-4">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="journal.css?v=video-1">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="motion.css?v=49">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="sound.css?v=49">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="identity.css?v=49">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="showcase.css?v=49">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="motion.css?v=50">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="sound.css?v=50">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="identity.css?v=50">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="showcase.css?v=50">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="listening.css?v=studio-4">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="discovery.css?v=49">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="discovery.css?v=50">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="archive-wall.css?v=49">
-<link rel="stylesheet" media="print" onload="this.media='all'" href="film-room.css?v=49">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="film-room.css?v=50">
 <noscript>
-<link rel="stylesheet" href="red-mode.css?v=49">
+<link rel="stylesheet" href="red-mode.css?v=50">
 <link rel="stylesheet" href="black-mode.css?v=49">
-<link rel="stylesheet" href="cyan-mode.css?v=49">
-<link rel="stylesheet" href="violet-mode.css?v=49">
-<link rel="stylesheet" href="studio.css?v=49">
-<link rel="stylesheet" href="motion.css?v=49">
-<link rel="stylesheet" href="identity.css?v=49">
-<link rel="stylesheet" href="discovery.css?v=49">
+<link rel="stylesheet" href="cyan-mode.css?v=50">
+<link rel="stylesheet" href="violet-mode.css?v=50">
+<link rel="stylesheet" href="studio.css?v=50">
+<link rel="stylesheet" href="motion.css?v=50">
+<link rel="stylesheet" href="identity.css?v=50">
+<link rel="stylesheet" href="discovery.css?v=50">
 <link rel="stylesheet" href="archive-wall.css?v=49">
-<link rel="stylesheet" href="film-room.css?v=49">
-<link rel="stylesheet" href="red-site.css?v=49">
+<link rel="stylesheet" href="film-room.css?v=50">
+<link rel="stylesheet" href="red-site.css?v=50">
 <link rel="stylesheet" href="black-site.css?v=1">
-<link rel="stylesheet" href="cyan-site.css?v=49">
+<link rel="stylesheet" href="cyan-site.css?v=50">
 </noscript>
+<link rel="stylesheet" href="edition.css?v=50">
 <script defer src="curated-visibility.js?v=49"></script>
-<script defer src="catalog.js?v=video-2"></script>
+<script defer src="catalog.js?v=50"></script>
 <script defer src="repositories.js?v=studio-4"></script>
-<script defer src="language.js?v=studio-4"></script>
+<script defer src="language.js?v=50"></script>
 <script defer src="cut-room.js?v=studio-4-i18n1"></script>
 <script defer src="journal.js?v=video-2"></script>
-<script defer src="motion.js?v=49"></script>
-<script defer src="sound.js?v=49"></script>
-<script defer src="identity.js?v=49"></script>
-<script defer src="showcase.js?v=49"></script>
+<script defer src="motion.js?v=50"></script>
+<script defer src="sound.js?v=50"></script>
+<script defer src="identity.js?v=50"></script>
+<script defer src="showcase.js?v=50"></script>
 <script defer src="listening.js?v=studio-4-i18n1"></script>
 <script defer src="archive-wall.js?v=49"></script>
-<script defer src="extra-locales.js?v=5.0-i18n1"></script>
-<script defer src="discovery.js?v=49"></script>
-<script defer src="film-room.js?v=49"></script>
-<script defer src="studio.js?v=49"></script>
-<script defer src="load-index.js?v=49"></script>
+<script defer src="extra-locales.js?v=50-i18n1"></script>
+<script defer src="discovery.js?v=50"></script>
+<script defer src="film-room.js?v=50"></script>
+<script defer src="studio.js?v=50"></script>
+<script defer src="load-index.js?v=50"></script>
 </head>
 <body>
 <section id="farland-opening-v4" role="dialog" aria-modal="true" aria-label="انیمیشن آغازین فارلند" data-phase="black" data-controls="false" data-finished="false"><canvas aria-hidden="true"></canvas><div class="opening-controls"><button type="button" data-sound aria-pressed="true">قطع صدا</button><button type="button" data-replay hidden>پخش دوباره</button><button type="button" data-exit>رد کردن</button></div></section>
@@ -207,8 +221,8 @@ if(document.documentElement.classList.contains('field-landing'))document.head.ap
   <a href="?intro=themes">انتخاب مکعب</a>
 </nav>
 <!-- opening:runtime -->
-<script src="opening-language.js?v=36-stage"></script>
-<script src="opening-v4.js?v=49.1"></script>
+<script src="opening-language.js?v=50-stage"></script>
+<script src="opening-v4.js?v=50"></script>
 <!-- /opening:runtime -->
 <script>
 // This check runs after the two startup scripts, even on a slow connection.
@@ -220,6 +234,6 @@ if(document.documentElement.classList.contains('field-landing'))document.head.ap
   document.getElementById('studio').inert=false;
 })();
 </script>
-<noscript><section class="static-project" dir="rtl"><h2>صفحه‌های مستقل نمونه‌کارها</h2><p><a href="portfolio/" lang="en">Film &amp; software portfolio</a> · <a href="resume/fa/index.html">رزومهٔ یک‌دقیقه‌ای</a> · <a href="resume/en/index.html" lang="en">One-minute résumé</a> · <a href="archive/fa/index.html">همهٔ آثار</a></p><ul><li><a href="work/rokhdesk/fa/index.html">رخ‌دسک</a> · <a lang="en" href="work/rokhdesk/en/index.html">RokhDesk</a></li><li><a href="work/nova/fa/index.html">گزارش سالانهٔ NOVA TECH</a> · <a lang="en" href="work/nova/en/index.html">NOVA TECH Annual Report</a></li><li><a href="work/book/fa/index.html">آموزش انیمیشن‌سازی تصویری</a> · <a lang="en" href="work/book/en/index.html">Visual Animation Tutorial</a></li><li><a href="work/apex/fa/index.html">جهان THE APEX</a> · <a lang="en" href="work/apex/en/index.html">The world of THE APEX</a></li><li><a href="work/powerpoint/fa/index.html">درس روی پرده</a> · <a lang="en" href="work/powerpoint/en/index.html">Classroom slide decks</a></li><li><a href="work/music/fa/index.html">باران و چرخ زمان</a> · <a lang="en" href="work/music/en/index.html">Rain and the wheel of time</a></li><li><a href="work/manhunt/fa/index.html">وِکسلند من‌هانت</a> · <a lang="en" href="work/manhunt/en/index.html">Vexland Manhunt</a></li><li><a href="work/goldbrain/fa/index.html">گلدبرین</a> · <a lang="en" href="work/goldbrain/en/index.html">GoldBrain</a></li><li><a href="work/phone/fa/index.html">اولین فریم‌ها با گوشی</a> · <a lang="en" href="work/phone/en/index.html">First frames on a phone</a></li><li><a href="work/personal/fa/index.html">پشت نام Farland_game</a> · <a lang="en" href="work/personal/en/index.html">Behind Farland_game</a></li><li><a href="work/autoclicker/fa/index.html">اتوکلیکر فارلند</a> · <a lang="en" href="work/autoclicker/en/index.html">Farland Auto Clicker</a></li></ul></section></noscript>
+<noscript><section class="static-project" dir="rtl"><h2>صفحه‌های مستقل نمونه‌کارها</h2><p><a href="portfolio/" lang="en">Film &amp; software portfolio</a> · <a href="resume/fa/index.html">رزومهٔ فارسی</a> · <a href="resume/en/index.html" lang="en">Résumé in English</a> · <a href="archive/fa/index.html">همهٔ آثار</a></p><ul><li><a href="work/rokhdesk/fa/index.html">رخ‌دسک</a> · <a lang="en" href="work/rokhdesk/en/index.html">RokhDesk</a></li><li><a href="work/nova/fa/index.html">گزارش سالانهٔ NOVA TECH</a> · <a lang="en" href="work/nova/en/index.html">NOVA TECH Annual Report</a></li><li><a href="work/book/fa/index.html">آموزش انیمیشن‌سازی تصویری</a> · <a lang="en" href="work/book/en/index.html">Visual Animation Tutorial</a></li><li><a href="work/apex/fa/index.html">جهان THE APEX</a> · <a lang="en" href="work/apex/en/index.html">The world of THE APEX</a></li><li><a href="work/powerpoint/fa/index.html">درس روی پرده</a> · <a lang="en" href="work/powerpoint/en/index.html">Classroom slide decks</a></li><li><a href="work/music/fa/index.html">باران و چرخ زمان</a> · <a lang="en" href="work/music/en/index.html">Rain and the wheel of time</a></li><li><a href="work/manhunt/fa/index.html">وِکسلند من‌هانت</a> · <a lang="en" href="work/manhunt/en/index.html">Vexland Manhunt</a></li><li><a href="work/goldbrain/fa/index.html">گلدبرین</a> · <a lang="en" href="work/goldbrain/en/index.html">GoldBrain</a></li><li><a href="work/phone/fa/index.html">اولین فریم‌ها با گوشی</a> · <a lang="en" href="work/phone/en/index.html">First frames on a phone</a></li><li><a href="work/personal/fa/index.html">پشت نام Farland_game</a> · <a lang="en" href="work/personal/en/index.html">Behind Farland_game</a></li><li><a href="work/autoclicker/fa/index.html">اتوکلیکر فارلند</a> · <a lang="en" href="work/autoclicker/en/index.html">Farland Auto Clicker</a></li></ul></section></noscript>
 </body>
 </html>

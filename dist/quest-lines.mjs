@@ -65,18 +65,18 @@ const bank={
 ]],
 };
 const second={
- fa:['به سمت قلعه‌ها برو','تو این همه راه اومدی تا دوباره به من برسی؟ تو بایداون صندوق سبز لعنتی رو باز میکردی.'],
- en:['Head for the castles','You came all this way just to find me again? You were supposed to open that damn green safe.'],
- ru:['Идти к замкам','Ты проделал весь этот путь, чтобы снова найти меня? Ты должен был открыть тот чёртов зелёный сейф.'],
- es:['Ir hacia los castillos','¿Has venido hasta aquí solo para volver a encontrarme? Tenías que abrir esa maldita caja fuerte verde.'],
- ja:['城へ向かう','また僕に会うために、わざわざここまで来たのか？ あの緑の金庫を開けるはずだっただろうが。'],
- ko:['성으로 향하기','또 나를 만나려고 이 먼 길을 왔어? 그 망할 초록색 금고를 열었어야지.'],
- zh:['朝城堡走去','你大老远跑来，就是为了再见我一面？你本该打开那个该死的绿色保险箱。']
+ fa:['رفتن به قلعه','لعنتی! این‌همه راه اومدی و کلید سبز رو نیاوردی؟ گفتم بدون اون برنگرد!','گذاشتن گل در گلدان'],
+ en:['Walk to the castle','Damn it! You came all this way without the green key? I told you not to come back without it!','Plant the lilac'],
+ ru:['Идти к замку','Проклятье! Ты проделал весь этот путь без зелёного ключа? Я же просил не возвращаться без него!','Посадить сирень'],
+ es:['Ir al castillo','¡Maldita sea! ¿Has venido hasta aquí sin la llave verde? ¡Te dije que no volvieras sin ella!','Plantar la lila'],
+ ja:['城へ向かう','くそっ！ ここまで来たのに、緑の鍵はどうした？ 鍵なしで戻るなと言っただろう！','ライラックを植える'],
+ ko:['성으로 가기','젠장! 이 먼 길을 왔는데 초록색 열쇠도 없다고? 열쇠 없이는 돌아오지 말랬잖아!','라일락 심기'],
+ zh:['走向城堡','该死！走了这么远，你竟然没带绿色钥匙？我说过没拿到钥匙就别回来！','种下丁香']
 };
 export function words(lang){
- const [castles,rebuke]=second[lang]||second.en;
+ const [castles,rebuke,plant]=second[lang]||second.en;
  const [names,extras,dialogue]=bank[lang]||bank.en;
  const [mount,ride,stop,jump,seek,speak,next,yes,no,,move,leave,quiet,sound,bin]=names;
  const [escape,dismount,stone,look]=extras;
- return {castles,rebuke,mount,ride,stop,jump,seek,speak,next,yes,no,move,leave,quiet,sound,bin,escape,dismount,stone,look,dialogue};
+ return {castles,rebuke,plant,mount,ride,stop,jump,seek,speak,next,yes,no,move,leave,quiet,sound,bin,escape,dismount,stone,look,dialogue};
 }

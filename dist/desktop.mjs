@@ -11,7 +11,7 @@ import {makeScore} from './desktop-sound.mjs?v=19';
 import {makeHeartFilm,warmHeart} from './desktop-heart.mjs?v=22';
 
 import {makeMusic,flowerDuration} from './quest-media.mjs?v=20';
-import {makeQuest} from './quest.mjs?v=42';
+import {makeQuest} from './quest.mjs?v=50';
 import {makeAudio} from './quest-audio.mjs?v=35';
 
 import {drawCut,drawEmerald} from './desktop-anime.mjs?v=34';
@@ -45,7 +45,7 @@ export function makeDesktop({screen,sound,reduced,context,back,onExit,onThemes,s
   const root=document.createElement('div'),scope=new AbortController(),opts={signal:scope.signal};
   const score=makeScore(context,sound,reduced),music=makeMusic(context,sound),fx=makeAudio(context,sound,reduced);
   let quest=null;
-  const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow',choice:'choice',flash:'bin'})[shortcut];
+  const preview=({fire:'fire',escape:'escape',ride:'mount',pit:'dismount',meadow:'meadow',choice:'choice',flash:'bin',abyss:'leap','green-bloom':'meadow',citadel:'pot',reckoning:'choice'})[shortcut];
   const [goldName,violetName,keyWon]=keyNames[lang]||keyNames.en;
   const keys={
     goldenKey:{label:goldName,icon:goldIcon},

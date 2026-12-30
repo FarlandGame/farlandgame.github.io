@@ -123,13 +123,14 @@ test('Opening the safe does not leak into a new visit or create a key',()=>{
 });
 
 import {makeBridge} from '../dist/grove-bridge.mjs';
+import {lockedMessage} from '../dist/grove-snare.mjs';
 import {makeHunt} from '../dist/grove-hunt.mjs';
 import {cofferWords,sprigName} from '../dist/grove-petal.mjs';
 import {inventoryTotal} from '../dist/quest-inventory.mjs';
 
 for(const lang of ['fa','en','ja','ko','es','ru','zh']){
  test('The chest announces its outcome once and keeps the flower separate from keys in '+lang,()=>{
-  const [prompt,missing,acquired]=cofferWords[lang];
+  const [prompt,,acquired]=cofferWords[lang],missing=lockedMessage(lang);
   const key=inventoryTotal(lang,1,false),flower=sprigName(lang);
   assert.equal(inventoryTotal(lang,0,true),flower);
   assert.equal(inventoryTotal(lang,1,true),key+' + '+flower);
@@ -139,18 +140,19 @@ for(const lang of ['fa','en','ja','ko','es','ru','zh']){
    const trial=makeBridge({lang,memory,reduced,beside:true,announce:text=>messages.push(text)});
    assert.equal(trial.prompt,prompt);
    trial.step(10);assert.ok(trial.interact());assert.ok(!trial.interact());
-   trial.step(1);assert.deepEqual(messages,[]);
+   trial.step(1);assert.deepEqual(messages,greenKey?[]:[missing]);
    trial.step(.7);assert.deepEqual(messages,greenKey?[]:[missing]);
    trial.step(4.79);assert.ok(!memory.lilac);
    trial.step(1.1);trial.step(10);
    assert.deepEqual(messages,[greenKey?acquired:missing]);
    assert.equal(memory.lilac,greenKey);
-   assert.equal(trial.canInspect,greenKey)
+   assert.equal(trial.canInspect,true);
+   assert.equal(!!memory.lockedChest,!greenKey)
   }
  })
 }
 
-test('Leaving the failed attempt before the hammer lands still starts Violet from zero',()=>{
+test('The lock sends the traveller home with their current visit until the real ending',()=>{
  resetCycle();
  const first=beginVisit();
  first.goldenKey=first.violetKey=true;first.refuse(true);
@@ -158,7 +160,10 @@ test('Leaving the failed attempt before the hammer lands still starts Violet fro
  assert(memory.crowned&&!memory.greenKey&&violetOffer().available);
  const trial=makeBridge({memory,beside:true});
  trial.step(.1);assert.ok(violetOffer().available);
- trial.interact();trial.step(.03);
+ trial.interact();trial.step(3);
+ assert.equal(memory.lockedChest,true);assert.equal(trial.result,'');
+ assert.equal(trial.interact(),false);
+ assert.ok(violetOffer().available);resetCycle();
  assert.equal(violetOffer(),null);
  const fresh=beginVisit(true);
  assert(!fresh.crowned&&!fresh.goldenKey&&!fresh.greenKey&&!fresh.violetKey&&!fresh.lilac)
@@ -214,17 +219,20 @@ for(const fps of [12,30,60,144]){
   assert.deepEqual(cues,['latch','hinge','unfurl','gather']);
   assert.equal(makeBridge({memory,beside:true}).interact(),false);
   cross(trial,1);
-  trial.interact();trial.step(1.12);assert.equal(trial.result,'back');
+  trial.interact();trial.step(1.12);assert.equal(trial.result,'lilac');
   assert(!beginVisit().lilac)
  });
- test('The overhead trap ends the visit only on an unkeyed attempt at '+fps+'fps',()=>{
+ test('An unkeyed attempt requires a return crossing before the cabin quest at '+fps+'fps',()=>{
   const cues=[],memory=beginVisit(true);
   const trial=makeBridge({memory,beside:true,cue:n=>cues.push(n)});
   trial.step(8);assert.equal(trial.result,'');assert.equal(cues.length,0);
   trial.interact();
-  for(let i=0;i<fps*5;i++){trial.step(1/fps,1,1);trial.interact()}
+  for(let i=0;i<fps*3;i++){trial.step(1/fps);trial.interact()}
+  assert(memory.lockedChest&&!memory.greenKey);assert.equal(trial.result,'');
+  assert.deepEqual(cues,['locked','ratchet']);
+  cross(trial,1);trial.interact();trial.step(1.12)
   assert.equal(trial.result,'no-key');assert(!memory.lilac);
-  assert.deepEqual(cues,['locked','ratchet','piston','crush','vent'])
+  assert.ok(!cues.includes('crush'))
  });
  test('Uncorrected wind defeats the traveller at '+fps+'fps',()=>{
   const trial=makeBridge({hasKey:true});
@@ -263,7 +271,7 @@ test('The traveller descends continuously and lands before dispersing',()=>{
  trial.step(.02);
  assert.equal(cues.at(-1),'anvil');
  trial.step(revive-hitTime-.02);
- assert.deepEqual(cues.slice(-4),['piston','strain','crush','vent']);
+ assert.deepEqual(cues.slice(-5),['piston','strain','crush','vent','lament']);
  assert.equal(trial.result,'');
  trial.step(.02);
  assert.equal(trial.result,'fall')
@@ -312,8 +320,8 @@ for(const fps of [12,30,60,144])test('Forge cues follow the simulation once per 
   }
   assert.equal(trial.result,'fall');
   const cues=events.slice(events.findIndex(([name])=>name==='drop'));
-  assert.deepEqual(cues.map(([name])=>name),['drop','ratchet','anvil','piston','strain','crush','vent']);
-  const times=[0,hitTime-.55,hitTime,hitTime+.4,hitTime+.71,slamTime,slamTime+.55];
+  assert.deepEqual(cues.map(([name])=>name),['drop','ratchet','anvil','piston','strain','crush','vent','lament']);
+  const times=[0,hitTime-.55,hitTime,hitTime+.4,hitTime+.71,slamTime,slamTime+.55,slamTime+.95];
   cues.forEach(([,at],i)=>assert.ok(at>=times[i]-1e-8 && at<=times[i]+1/fps+1e-8))
  }
 });

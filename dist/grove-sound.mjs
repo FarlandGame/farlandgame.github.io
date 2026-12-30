@@ -168,7 +168,23 @@ export function makeSound(context) {
   function cue(name) {
     if (!master || ac.state === 'closed') return;
     const at = ac.currentTime + .008;
-    if (name === 'wind') {
+    if (name === 'lament') {
+      // Air escaping the shaft, a bowed cable and a distant, unstable echo.
+      texture(at, -.24, 1.65, [[.008,440,.027],[.48,702,.18],[1.6,218,.08],[2.25,143,0]]);
+      for (const [delay, pan, level] of [[0,.09,.054],[.28,-.43,.021],[.63,.32,.014]]) {
+        const s = at + delay;
+        hit(s, 378, 241, 1.72, level, pan, .29);
+        hit(s+.021, 761, 484, 1.35, level*.34, pan, .23);
+        hit(s+.055, 1128, 723, 1.43, level*.17, pan, .2);
+      }
+    } else if (name === 'undertow') {
+      texture(at,-.42,.85,[[.02,146,.024],[.35,395,.22],[.69,1650,.12],[1.6,169,0]]);
+      texture(at+.08,.45,1.3,[[.02,128,.04],[.6,619,.16],[1.55,180,0]]);
+      impact(at+.53,64,.1,.76);
+    } else if (name === 'growl') {
+      texture(at,.17,3.8,[[.007,454,.01],[.12,198,.17],[.4,259,.22],[.64,94,0]]);
+      hit(at,117,43,.62,.087,.11,.08);
+    } else if (name === 'wind') {
       hit(at, 440, 168, 1.85, .31, -.34, .34, .85);
       hit(at+.12, 230, 142, .72, .12, .33, .057, 3.5);
     } else if (name === 'locked') {

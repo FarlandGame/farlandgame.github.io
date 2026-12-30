@@ -1,5 +1,6 @@
 // Validate the deployable directory without network access or installed packages.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { posix } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -108,6 +109,30 @@ for (const file of ['cover.webp', 'farland.webp', 'alivexor.webp', 'fabix.webp',
 for (const file of ['desktop.mp4', 'mobile.mp4', 'poster.jpg', 'poster-mobile.jpg']) checkFile(`assets/black-cinematic/${file}`);
 for (const file of ['deep.webp','capsule.webp']) checkFile('assets/cyan/' + file);
 assert(Array.isArray(repos) && repos.length, 'No public repositories in offline snapshot');
+// A play link can work in the source tree and still lead to the wrong
+// recording when packed. Check each public score and each downloadable CV.
+const recordings=JSON.parse(await readFile(new URL('../media/shorts/score/manifest.json',import.meta.url),'utf8'));
+const directory=await read('v50/index.html');
+assert.equal(Object.keys(recordings).length,8,'One recording per palette');
+const songs=new Set();
+for (const [theme,recording] of Object.entries(recordings)) {
+  const name='assets/score/'+theme+'.mp3';
+  checkFile(name);
+  const sha=createHash('sha256').update(await readFile(new URL(name,root))).digest('hex');
+  assert.equal(sha,recording.sha256,'Unexpected recording for '+theme);
+  assert(!songs.has(sha),'Two themes share a recording');
+  songs.add(sha);
+  assert(directory.includes('/'+name)&&directory.includes('theme='+theme),'Missing score or résumé link for '+theme);
+}
+for (const tag of ['fa','en','ja','ru']) {
+  const pdf='resume/'+tag+'/Bardiya-Alizadeh-'+tag+'.pdf';
+  checkFile(pdf);
+  assert(directory.includes('/'+pdf),'Missing PDF download for '+tag);
+  assert((await read('resume/'+tag+'/index.html')).includes('/'+pdf),'Missing language-specific PDF for '+tag);
+  const bytes=await readFile(new URL(pdf,root));
+  assert(bytes.subarray(0,5).equals(Buffer.from('%PDF-')),'Bad PDF for '+tag);
+  assert(!bytes.includes(Buffer.from('127.0.0.1')),'Local link in public PDF');
+}
 const repoNames = new Set();
 for (const repo of repos) {
   assert(/^[\w.-]+$/.test(repo.name) && !repoNames.has(repo.name.toLowerCase()), `Invalid or repeated repo name: ${repo.name}`);

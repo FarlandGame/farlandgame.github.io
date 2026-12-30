@@ -20,8 +20,33 @@
     "sha256": "fd7f424bd7b4ad98c7027bf9d9780633b5b47bafa9063182d7c9832b39beabc2"
   },
   "software": {
-    "size": 17703842,
-    "parts": 12,
-    "sha256": "afd47bed2af5414fd823397072174ad6bf55fae58f558341a6e51cd367441a16"
+    "size": 25932709,
+    "parts": 17,
+    "sha256": "373bec1fdbf05b94c74b490e9505e5287b934264a8686590cf844b46809d0a05"
+  },
+  "redline-cut": {
+    "size": 10151115,
+    "parts": 7,
+    "sha256": "362a0660235d565d33fb11107c628032a11beb32c56c63b675f3b6cd7a05d693"
+  },
+  "alpine-bloom-cut": {
+    "size": 9532627,
+    "parts": 7,
+    "sha256": "e6c4cd1846f858fd90830027ada6687ad69d02ec7797ff8fc7cc14647dd99ab2"
+  },
+  "ending-one-cut": {
+    "size": 3980752,
+    "parts": 3,
+    "sha256": "f1b2a089fbf8fd52dd8fffbf242486d0ea7251f76fe9a9bd43c82a754a49e4cf"
+  },
+  "minab-cut": {
+    "size": 8388877,
+    "parts": 6,
+    "sha256": "b9753910c604921b1670485689372ff1dc90115956f75aeef9fc9c8db9a8feb2"
+  },
+  "highlights": {
+    "size": 16820684,
+    "parts": 11,
+    "sha256": "d861250e14b31642c135c750a7532e700aeb0cb2796cd850131bb07b71ad950a"
   }
 }

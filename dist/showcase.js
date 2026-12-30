@@ -2,39 +2,44 @@
 'use strict';
 const copy = {
   zh: {
-    heading:'精选作品', archive:'浏览作品档案', case:'项目故事', inspect:'放大图片',
+    inspect:'放大图片',
     context:'选择项目', overview:'全图', detail:'细节', view:'作品视图', close:'关闭',
     zoomIn:'放大', zoomOut:'缩小', fit:'适应窗口',
     short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'动画教程',apex:'THE APEX'},
     intro:'理发师可以用 RokhDesk 在伊朗历上安排预约、记录每位顾客的服务项目，并随时查看账户余额。'
   },
   fa: {
-    heading: 'پروژه‌های منتخب', archive: 'رفتن به بایگانی', case: 'داستان پروژه', inspect: 'بزرگ‌نمایی تصویر',
+    inspect: 'بزرگ‌نمایی تصویر',
     context: 'انتخاب پروژه', overview: 'نمای کلی', detail: 'از نزدیک', view: 'نمای اثر', close: 'بستن', zoomIn: 'بزرگ‌تر', zoomOut: 'کوچک‌تر', fit: 'اندازهٔ کامل',
     short: {rokhdesk:'رخ‌دسک',nova:'NOVA TECH',book:'کتاب انیمیشن',apex:'THE APEX'},
-    intro: 'در رخ‌دسک، آرایشگر می‌تواند نوبت‌ها را در تقویم جلالی بچیند، خدمات هر مشتری را ثبت کند و ماندهٔ حسابش را همان‌جا ببیند.'
+    intro: 'رخ‌دسک را برای آرایشگاه «رخ به رخ» در مراغه ساختم. مدیر آرایشگاه نوبت‌ها را در تقویم شمسی ثبت می‌کند و خدمات و مانده‌حساب هر مشتری را همان‌جا می‌بیند.'
   },
   en: {
-    heading: 'Selected work', archive: 'Browse the archive', case: 'Project story', inspect: 'Enlarge image',
+    inspect: 'Enlarge image',
     context: 'Choose a project', overview: 'Overview', detail: 'Close-up', view: 'Artwork view', close: 'Close', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit image',
-    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Animation book',apex:'THE APEX'},
-    intro: 'With RokhDesk, a barber can arrange appointments on a Jalali calendar, record each client’s services and check their balance in the same place.'
+    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Book',apex:'THE APEX'},
+    intro: 'I built RokhDesk for a barbershop in Maragheh. The owner can book appointments on a Jalali calendar, record services and check each client’s balance.'
   },
   ja: {
-    heading: '代表作品', archive: '作品一覧へ', case: '制作の背景', inspect: '画像を拡大',
+    inspect: '画像を拡大',
     context: '作品を選ぶ', overview: '全体', detail: '詳細', view: '画像表示', close: '閉じる', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示',
-    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'アニメーションの本',apex:'THE APEX'},
+    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'書籍',apex:'THE APEX'},
     intro: 'RokhDeskは理髪店向けのアプリです。イラン暦で予約を管理し、お客様ごとの施術内容や残高を一か所で確認できます。'
   },
   ru: {
-    heading: 'Избранные работы', archive: 'Весь архив', case: 'История проекта', inspect: 'Увеличить изображение',
+    inspect: 'Увеличить изображение',
     context: 'Выбрать проект', overview: 'Общий вид', detail: 'Деталь', view: 'Вид изображения', close: 'Закрыть', zoomIn: 'Увеличить', zoomOut: 'Уменьшить', fit: 'Вписать в экран',
-    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Книга об анимации',apex:'THE APEX'},
+    short: {rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Книга',apex:'THE APEX'},
     intro: 'В RokhDesk мастер ведёт запись по иранскому календарю, сохраняет услуги каждого клиента и сразу видит состояние его счёта.'
   }
 };
-copy.es={heading:'Trabajos destacados',archive:'Ver el archivo',case:'Historia del proyecto',inspect:'Ampliar imagen',context:'Elegir proyecto',overview:'Vista general',detail:'Detalle',view:'Vista de la obra',close:'Cerrar',zoomIn:'Acercar',zoomOut:'Alejar',fit:'Ajustar imagen',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Libro de animación',apex:'THE APEX'},intro:'Con RokhDesk, el barbero organiza citas en el calendario iraní, registra servicios y consulta saldos de clientes en un mismo lugar.'};
-copy.ko={heading:'대표 작품',archive:'아카이브 보기',case:'프로젝트 이야기',inspect:'이미지 확대',context:'프로젝트 선택',overview:'전체 보기',detail:'자세히',view:'작품 보기',close:'닫기',zoomIn:'확대',zoomOut:'축소',fit:'이미지 맞춤',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'애니메이션 책',apex:'THE APEX'},intro:'RokhDesk에서 이발사는 이란 달력으로 예약을 관리하고 고객별 서비스와 잔액을 한곳에서 확인할 수 있습니다.'};
+copy.es={inspect:'Ampliar imagen',context:'Elegir proyecto',overview:'Vista general',detail:'Detalle',view:'Vista de la obra',close:'Cerrar',zoomIn:'Acercar',zoomOut:'Alejar',fit:'Ajustar imagen',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'Libro',apex:'THE APEX'},intro:'Con RokhDesk, el barbero organiza citas en el calendario iraní, registra servicios y consulta saldos de clientes en un mismo lugar.'};
+copy.ko={inspect:'이미지 확대',context:'프로젝트 선택',overview:'전체 보기',detail:'자세히',view:'작품 보기',close:'닫기',zoomIn:'확대',zoomOut:'축소',fit:'이미지 맞춤',short:{rokhdesk:'RokhDesk',nova:'NOVA TECH',book:'애니메이션 책',apex:'THE APEX'},intro:'RokhDesk에서 이발사는 이란 달력으로 예약을 관리하고 고객별 서비스와 잔액을 한곳에서 확인할 수 있습니다.'};
+const goldViews = {
+  fa:['نشان گلدبرین','قابی از ویدیو'], en:['Logo','Video still'],
+  ja:['ロゴ','映像の一場面'], ru:['Логотип','Кадр из видео'],
+  es:['Logotipo','Fotograma'], ko:['로고','영상 장면'], zh:['标志','视频画面']
+};
 const colors = {
   rokhdesk: ['#adf7c5','#1c5247','#10312c'],
   goldbrain: ['#ffe19a','#805d26','#2c2219'],
@@ -43,6 +48,7 @@ const colors = {
   apex: ['#ff8f9d','#522744','#2c1d38']
 };
 const glyph = {
+  play: '<path d="M6 4v16l14-8z" fill="currentColor" stroke="none"/>',
   expand: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
   close: '<path d="m5 5 14 14M19 5 5 19"/>',
   plus: '<path d="M4 12h16m-8-8v16"/>',
@@ -53,7 +59,7 @@ const glyph = {
 };
 const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph[key]}</svg>`;
 const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let currentId = 'rokhdesk';
+let currentId = 'goldbrain';
 let currentView = 0;
 let previousDialog = null;
 
@@ -61,17 +67,18 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
   if (!host) return;
   if (previousDialog?.open) previousDialog.close();
   const ui = copy[locale] || copy.fa;
-  const projects = ['rokhdesk','nova','book','apex','goldbrain']
+  const strings = window.STUDIO_LANGUAGE[locale] || window.STUDIO_LANGUAGE.en;
+  const projects = ['goldbrain','rokhdesk','nova','book','apex']
     .map(id=>(window.PORTFOLIO_PROJECTS||[]).find(p=>p.id===id))
     .filter(p=>p&&(!window.STUDIO_VISIBLE_CASES || window.STUDIO_VISIBLE_CASES.includes(p.id)));
   const tr = value => typeof value === 'string' ? value : value?.[locale] ?? value?.en ?? '';
-  const category = id => window.STUDIO_LANGUAGE?.[locale]?.[id] ?? id;
+  const category = id => strings[id] ?? id;
   let selected = Math.max(0, projects.findIndex(project => project.id === currentId));
   if (!projects.length) return;
   host.className = 'exhibition';
   host.style.setProperty('--ex-count',projects.length);
   host.innerHTML = `<div class="ex-layout">
-    <header class="ex-header"><h2>${ui.heading}</h2><a class="ex-archive" href="#archive">${icon('grid')}<span>${ui.archive}</span></a></header>
+    <header class="ex-header"><h2>${escape(strings.projectsTag)}</h2><a class="ex-archive" href="#archive">${icon('grid')}<span>${escape(strings.allWorks)}</span></a></header>
     <div class="ex-tabs" role="tablist" aria-label="${ui.context}">${projects.map((p,index) => {
       const key = p.id;
       return `<button class="ex-tab" role="tab" type="button" id="ex-tab-${escape(key)}" aria-controls="ex-panel" aria-selected="${selected === index}" tabindex="${selected === index ? 0 : -1}" data-ex-index="${index}">
@@ -109,7 +116,16 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
     currentId = p.id;
     if (!p.gallery?.length) currentView = 0;
     const art = sourceOf(p);
-    const {section,label} = {rokhdesk:{section:'demo',label:'caseRokh'},apex:{section:'screening',label:'caseApex'},book:{section:'sample',label:'caseBook'},nova:{section:'chart',label:'caseNova'}}[p.id] || {section:'',label:'caseStudy'};
+    const views = p.id === 'goldbrain' ? (goldViews[locale] || goldViews.en) : [ui.overview,ui.detail];
+    const {section,label} = {
+      apex:{section:'screening',label:'caseApex'},
+      book:{section:'sample',label:'caseBook'},
+      nova:{section:'chart',label:'caseNova'}
+    }[p.id] || {section:'',label:'open'};
+    const watch = p.category === 'software' ?
+      `<a class="ex-watch" href="/portfolio/software/#${escape(p.id)}" data-film="software">
+        ${window.FarlandFilms?.glyph || icon('play')}<span>${escape(strings.watchSoftware.replace('{title}',tr(p.title)))}</span>
+      </a>` : '';
     const projectPath = 'work/' + p.id + '/' + window.FarlandWall.pageLocale(locale) + '/';
     const [accent,glow,shade] = colors[p.id] || colors.book;
     host.style.setProperty('--ex-tone',accent);
@@ -125,16 +141,22 @@ window.mountShowcase = function mountShowcase(host, locale = 'fa') {
         <img width="1200" height="750" src="assets/${escape(art.image)}" alt="${escape(tr(art.caption))}" decoding="async">
       </button>
       <div class="ex-artbar"><div class="ex-views" role="group" aria-label="${ui.view}">
-      <button type="button" data-ex-view="0" aria-pressed="${!currentView}">${ui.overview}</button>
-      ${p.gallery?.length ? `<button type="button" data-ex-view="1" aria-pressed="${Boolean(currentView)}">${ui.detail}</button>` : ''}
+      <button type="button" data-ex-view="0" aria-pressed="${!currentView}">${views[0]}</button>
+      ${p.gallery?.length ? `<button type="button" data-ex-view="1" aria-pressed="${Boolean(currentView)}">${views[1]}</button>` : ''}
       </div><button type="button" class="ex-expand" data-ex-inspect aria-label="${ui.inspect}" title="${ui.inspect}">${icon('expand')}</button></div>
     </div><div class="ex-info">
-      <div class="ex-info-main"><span class="ex-kind">${escape(p.id==='goldbrain'?window.STUDIO_LANGUAGE[locale].statuses.archived:category(p.category))}</span>
+      <div class="ex-info-main"><span class="ex-kind">${escape(p.id==='goldbrain'?strings.statuses.archived:category(p.category))}</span>
       <h3>${escape(tr(p.title))}</h3><p>${escape(p.id === 'rokhdesk' ? ui.intro : tr(p.summary))}</p></div>
       <div class="ex-info-foot"><div class="ex-tech">${p.tech.map(tag => `<span dir="auto">${escape(tag)}</span>`).join('')}</div>
-      <a class="ex-case" href="${projectPath}${section ? '#' + section : ''}">${icon(p.id==='apex' || p.id==='rokhdesk' ? 'expand' : 'book')}${escape(window.STUDIO_LANGUAGE[locale][label])}</a></div>
+      ${watch}<a class="ex-case" href="${projectPath}${section ? '#' + section : ''}">${icon(p.id==='apex' || p.id==='rokhdesk' ? 'expand' : 'book')}${escape(strings[label])}</a></div>
     </div>`;
     if (focusTab) tabs[index].focus({preventScroll:true});
+    // Preserve vertical position when the selected tab is off-screen.
+    const tab = tabs[index], strip = tab.parentElement;
+    if (strip.scrollWidth > strip.clientWidth) {
+      const a = tab.getBoundingClientRect(), b = strip.getBoundingClientRect();
+      if (a.left < b.left || a.right > b.right) strip.scrollLeft += a.left < b.left ? a.left - b.left : a.right - b.right;
+    }
   }
 
   function moveZoom(step, origin) {

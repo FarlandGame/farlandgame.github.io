@@ -28,3 +28,6 @@ desktop.ini
 /dist/assets/violet/keyhole-instrumental.ogg
 /dist/assets/violet/peel.m4a
 /dist/assets/violet/peel.mp3
+
+# The eight studio recordings are assembled by tools/build-shorts.mjs
+/dist/assets/score/*.mp3

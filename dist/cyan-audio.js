@@ -10,83 +10,7 @@
     node.connect(panner).connect(destination);
   }
 
-  // Build each struck note once at a modest sample rate. Each key excites
-  // three slightly different strings and a quieter, slower soundboard response.
-  function createPiano(ctx, destination) {
-    const keys = [62,64,66,67,69,71,73,74];
-    const samples = [], voices = new Map(), rate = 24000;
-    let last = -Infinity;
-    function strike(index) {
-      if (samples[index]) return samples[index];
-      const pitch = hz(keys[index]), stiffness = .000164 + .000017 * index;
-      const buffer = ctx.createBuffer(1, Math.ceil(2.85 * rate), rate);
-      const data = buffer.getChannelData(0);
-      // A damped resonator per partial, with faster attenuation in the treble.
-      function mode(frequency, level, seconds, delay = 0) {
-        const angle = 2 * Math.PI * frequency / rate;
-        const decay = Math.exp(-1 / (seconds * rate)), square = decay * decay;
-        const c = 2 * decay * Math.cos(angle);
-        let previous = 0, current = level * Math.sin(angle);
-        const end = Math.min(data.length, Math.ceil(delay + seconds * rate * 7));
-        for (let j = delay; j < end; j++) {
-          data[j] += current;
-          const next = c * current - square * previous;
-          previous = current;
-          current = next;
-        }
-      }
-      const levels = [1,.61,.32,.182,.132,.071,.025,.009,.032,.034,.021,.014,.009,.006];
-      levels.forEach((level, i) => {
-        const n = i + 1;
-        const f = pitch * n * Math.sqrt(1 + stiffness * (n*n - 1));
-        const decay = .695 / (1 + .21 * i + .047 * i*i + index * .039);
-        mode(f, level * .091, decay);
-        if (n <= 6) {
-          mode(f * .99911, level * .043, decay * .58, 2);
-          mode(f * 1.00069, level * .046, decay * 1.22, 3);
-        }
-      });
-      mode(pitch * .5, .012, .74, 226);
-      mode(pitch * 1.501, .011, .59, 182);
-      mode(pitch * 2.003, .023, .51, 125);
-      mode(135 + index * 6, .05, .02);
-      // Felt contact is broad and short. The higher partials disappear first.
-      let felt = 0, strength = .112;
-      for (let j = 0; j < 2200; j++) {
-        felt += (Math.random() * 2 - 1 - felt) * .32;
-        data[j] = data[j] * Math.min(1, j / 105) + felt * strength * Math.min(1, j / 16);
-        strength *= .995;
-      }
-      for (let j = 0; j < 7200; j++) data[data.length - 1 - j] *= j / 7200;
-      samples[index] = buffer;
-      return buffer;
-    }
-    function damp(index, t) {
-      const current = voices.get(index);
-      if (!current) return;
-      current.gain.setTargetAtTime(0, t, .043);
-      voices.delete(index);
-    }
-    return {
-      play(t, i) {
-        if (keys[i] === undefined || t - last < .039 || t - voices.get(i)?.time < .174) return;
-        last = t;
-        damp(i, t);
-        if (voices.size >= 4) damp(voices.keys().next().value, t);
-        const source = ctx.createBufferSource(), level = ctx.createGain();
-        source.buffer = strike(i);
-        level.gain.value = 1.16 - .009 * i;
-        source.connect(level);
-        send(ctx, destination, level, (i - 3.5) * .139);
-        voices.set(i, {time:t, gain:level.gain});
-        source.onended = () => { if (voices.get(i)?.time === t) voices.delete(i); };
-        source.start(t);
-      },
-      release(t) { for (const i of voices.keys()) damp(i, t); }
-    };
-  }
-
-  function instrument(ctx) {
+  function instrument(ctx, keyboard) {
     const mix = ctx.createGain(), room = ctx.createConvolver(), reflections = ctx.createGain();
     const compressor = ctx.createDynamicsCompressor(), master = ctx.createGain();
     const sea = ctx.createGain();
@@ -130,7 +54,7 @@
     const noise = ctx.createBuffer(1, Math.ceil(rate * 3.8), rate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = random() * 2 - 1;
-    const piano = createPiano(ctx, sea);
+    const piano = keyboard.create(ctx, sea);
     const reed = ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0,1,.24,.14,.037,.021]));
     const pixel = ctx.createPeriodicWave(new Float32Array(8), new Float32Array([0,1,0,.29,0,.12,0,.06]));
 
@@ -356,7 +280,7 @@
       },
       bubble(t) {
         wash(t, 260, 850, 1.4, .16, .5, .82);
-        [50,57,62,64].forEach((midi, i) => {
+        [48,55,60,64].forEach((midi, i) => {
           const pan = .87 - i * .26;
           bell(t + i * .31, midi, .072, pan);
           spray(t + i * .31, .23, 6, .042, pan, .71);
@@ -366,24 +290,24 @@
         glass();
         pop(t, 326, .3, 0);
         spray(t + .03, .44, 35, .038, -.3);
-        bell(t + .063, 66, .113, 0);
-        chord(t, [38,57,64], 3.9, .048);
+        bell(t + .063, 64, .078, 0);
+        chord(t, [36,55,64], 1.65, .031);
       },
       start(t) {
         piano.release(t);
         shatter(t, .76, 0, 1);
         pop(t + .013, 167, .27, 0);
         splash(t + .021, .92);
-        chord(t, [38,45,54,59], 4.1, .069);
+        chord(t, [36,43,52,59], 2.45, .053);
       },
       cube(t, i) {
-        const midi = [62,66,69,64,71,69,76,74][i];
+        const midi = keyboard.midi[i];
         if (midi === undefined) return;
         const pan = (i - 3.5) * .218;
         shatter(t, .87 + .024 * i + .05 * random(), pan, .79);
         pop(t + .015, hz(midi) * .61, .226, pan);
         spray(t + .032, .37, 39, .062, pan * .74, .83);
-        bell(t + .039, midi, .146, pan);
+        piano.play(t + .033, i);
       },
       curtain(t) {
         for (const pan of [-.65,.65]) {
@@ -565,10 +489,10 @@
         }
       }
     };
-    return {cues, master, stopMusic};
+    return {cues, master, stopMusic, release:piano.release};
   }
 
-  window.createCyanAudio = ({sound = true} = {}) => {
+  window.createCyanAudio = ({sound = true, keyboard} = {}) => {
     const Audio = window.AudioContext || window.webkitAudioContext;
     let ctx, engine, paused = false, dead = false;
     // Limit duplicate input cues when a stalled frame processes several events together.
@@ -595,20 +519,36 @@
           // Keep the score clock moving under mute so re-enabling never restarts a cue.
           if (!ctx) {
             ctx = new Audio({latencyHint:'interactive'});
-            engine = instrument(ctx);
+            engine = instrument(ctx, keyboard);
             engine.master.gain.value = sound ? 1 : 0;
             if (paused) ctx.suspend().catch(() => {});
+          }
+          // A direct link can open without autoplay permission. Never
+          // replay old splash cues or a queue of hovers on the first tap.
+          if (ctx.state !== 'running' && !paused) {
+            if (navigator.userActivation && !navigator.userActivation.hasBeenActive &&
+                ['flood','bubble','pop','hover'].includes(name)) return;
+            if (name === 'hover') {
+              const before = performance.now();
+              ctx.resume().then(() => {
+                if (sound && !dead && !paused && performance.now() - before < 220) {
+                  engine.cues.hover(ctx.currentTime + .004, index);
+                }
+              }).catch(() => {});
+              return;
+            }
           }
           resume();
           const now = ctx.currentTime;
           if (spacing[name] && now - last[name] < spacing[name]) return;
           last[name] = now;
-          engine.cues[name]?.(now + .013, index);
+          engine.cues[name]?.(now + (name === 'hover' ? .004 : .013), index);
         } catch { destroy(); } // The visual path must also work without Web Audio.
       },
       setSound(value) {
         sound = value;
         if (dead || !ctx) return;
+        if (!sound) engine.release(ctx.currentTime);
         engine.master.gain.setTargetAtTime(sound ? 1 : 0, ctx.currentTime, .009);
         if (sound) resume();
       },
@@ -616,7 +556,7 @@
         paused = value;
         if (dead || !ctx) return;
         // A fast tab switch may leave a suspension pending while state still reads running.
-        if (paused) ctx.suspend().catch(() => {});
+        if (paused) { engine.release(ctx.currentTime); ctx.suspend().catch(() => {}); }
         else ctx.resume().catch(() => {});
       },
       destroy

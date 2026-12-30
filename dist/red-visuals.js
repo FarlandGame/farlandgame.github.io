@@ -214,56 +214,7 @@
       return 1 - Math.max(dip(3.13, .22), dip(6.42, .24), dip(6.82, .18)) * .985;
     }
 
-    // Each released seal gives the dark another pair of lids. They watch
-    // from the margins, away from the real, touchable pupil and the controls.
-    // Positions are relative to the socket, so they survive a quarter turn.
-    const periphery=[
-      [-.93,1.30,1.08,-.14], [.86,1.47,.84,.21],
-      [-.57,1.80,.65,.16], [.44,1.67,1.24,-.09], [-.09,1.92,.88,.08]
-    ];
-    const portrait=[
-      [.12,-1.13,1.02,-.16], [.88,1.03,1.05,.17],
-      [.86,-1.24,.79,.25], [.12,.92,.72,-.09], [.5,1.68,1.26,.06]
-    ];
-    function witnesses(width,height,{age,time,anger,victory,alarm,release,lookX,lookY}){
-      const fade=victory?1-smooth((age-1.71)/.58):reduced?1:smooth((age-.6)/1.57);
-      if(fade<=0)return;
-      const seats=mobile?portrait:periphery;
-      const radius=Math.max(4,Math.min(width*brx*.128,height*bry*.16));
-      for(let i=0;i<seats.length;i++){
-        if(mobile&&i===4&&!victory)continue;
-        const [u,v,size,tilt]=seats[i];
-        const radiusX=radius*size, r=Math.min(radiusX,height*.037);
-        const x=width*(mobile?u:bx+brx*u);
-        const y=height*clamp(by+bry*v,mobile?.164:.17,mobile&&i!==4?(H<=680?.365:.414):.896);
-        const active=smooth(anger*5+.72-i);
-        const life=reduced?.6:.5+.5*Math.sin(time*(.57+i*.052)+i*4.62);
-        const attention=Math.max(active,alarm,release*.58);
-        const blink=reduced?1:blinkAt(time+i*2.7+.85);
-        const lid=(.15+.62*attention+.22*life)*blink*(victory?1-smooth((age-1.42-.085*i)/.39):1);
-        const strength=fade*clamp(.17+.37*attention+.12*life+.31*alarm+.26*release);
-        if(lid<.03||strength<.02)continue;
-        screen.save();screen.translate(x,y);screen.rotate(tilt);
-        screen.globalAlpha=strength;
-        const shadow=screen.createRadialGradient(0,0,r*.31,0,0,r*2.35);
-        shadow.addColorStop(0,'#020104');shadow.addColorStop(.52,'#090106b3');shadow.addColorStop(1,'#13020b00');
-        oval(screen,0,0,r*2.36,r*1.52,shadow);
-        // Slightly asymmetric folds and a very small window of reflected light.
-        screen.beginPath();screen.moveTo(-1.32*r,.08*r);
-        screen.bezierCurveTo(-.78*r,-.93*r*lid,.19*r,-.74*r*lid,1.26*r,-.21*r);
-        screen.lineWidth=Math.max(.56,r*.041);screen.strokeStyle='#7d172c';screen.stroke();
-        livingEyePath(0,0,r,r*.49,lid,.28,screen);
-        screen.fillStyle='#be4254';screen.fill();screen.clip();
-        const offset=r*(lookX*.27+.06*Math.sin(i*2.5))*(1-alarm);
-        oval(screen,offset,lookY*r*.1,r*.48,r*.48,'#300515');
-        oval(screen,offset,lookY*r*.1,r*.33,r*.33,'#f52641');
-        oval(screen,offset,lookY*r*.1,r*.17,r*.31,'#050109');
-        oval(screen,offset-r*.16,-.09*r,Math.max(.7,r*.09),Math.max(.55,r*.08),'#ffe0ce');
-        screen.restore();
-      }
-    }
-
-    function presentEye(anger,victory,age,strike,watch){
+    function presentEye(anger,victory,age,strike){
       const corruption = Math.floor(clamp(anger) * 4) / 4;
       // Coarsen the complete scene, not only the iris. Quantized steps avoid
       // reallocating the raster for every sub-pixel pointer movement.
@@ -323,7 +274,6 @@
         }
       }
       screen.putImageData(frame, 0, 0);
-      if(watch)witnesses(width,height,watch);
       main.imageSmoothingEnabled = false;
       main.drawImage(presentation, 0, 0, W, H);
       if (victory && age >= 2.30) { main.fillStyle = '#000'; main.fillRect(0, 0, W, H); }
@@ -609,8 +559,7 @@
       const vignette=p.createRadialGradient(cx,cy,rx*.6,cx,cy,rx*1.55);vignette.addColorStop(0,'#03010500');vignette.addColorStop(.68,'#03010518');vignette.addColorStop(1,'#030105e8');p.fillStyle=vignette;p.fillRect(0,0,pw,ph);
       if(victory&&age>1.72){p.fillStyle=`rgba(0,0,0,${smooth((age-1.72)/.58)})`;p.fillRect(0,0,pw,ph);}
       if(strike>0&&!reduced)drawContactStatic(strike,time);
-      const watch=interactive||victory?{age,time,anger,victory,alarm,release,lookX,lookY}:null;
-      presentEye(anger,victory,age,strike,watch);
+      presentEye(anger,victory,age,strike);
     }
 
     function drawContactStatic(strength,time){

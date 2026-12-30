@@ -1,11 +1,12 @@
 import {diadem,blade} from './grove-regalia.mjs'
+import {makeTail} from './quest-tail.mjs?v=50'
 // A side-on gallop, drawn in the same alphabet as the Glasswood.
 // One sample per letter. Separate glyph and cloth colours keep the joints
 // connected even when the display is narrower than the source raster.
 const {PI,sin,cos,min,max,abs,floor,hypot,atan2}=Math,turn=2*PI
 const mix=(a,b,t)=>a+t*(b-a),sat=x=>max(0,min(x,1))
 function ease(a,b,t){const u=sat((t-a)/(b-a));return u*u*(3-2*u)}
-const W=116,H=65,CW=8,CH=11,S=CW/2.75,OX=63,OY=60
+const W=123,H=65,CW=8,CH=11,S=CW/2.75,OX=70,OY=60
 const canvas=(w,h)=>{
  const v=document.createElement('canvas')
  v.width=w;v.height=h
@@ -61,7 +62,7 @@ export function makeHorse(crowned=false){
    const index=y*W+x,j=index*4,alpha=src[j+3]
    if(alpha<31)continue
    const r=src[j],g=src[j+1],b=src[j+2],m=max(r,g,b)
-   const id=(x*7+y*17+x*y*43+floor(x*.3))%13
+   const gx=x-7,id=abs(gx*7+y*17+gx*y*43+floor(gx*.3))%13
    const isDark=m<85,hot=(r>155&&r>1.25*b),cloth=b>1.45*g
    const base=stamps[hot?11+id%2:isDark?1+id%7:cloth?6+id%12:id<6?11+id%2:4+id%7]
    const weight=isDark?118:cloth?98:78
@@ -178,35 +179,41 @@ export function makeHorse(crowned=false){
   dot(-28,121,5,3.5,'#ffcf8c')
  }
  const locks=['#866e71','#b49780','#c7b390','#ffe9b6','#b2a0a0','#e5dcca','#faf6e7']
- // The dock follows the pelvis. A travelling bend lags progressively
- // farther behind it along the locks, keeping the tip loose in a gallop.
+ const trace=makeTail()
  function tail(){
-  const run=speed,beat=phase*turn,rest=sin(time*2.32);
-  const drift=sin(beat-1.85)*run,swish=sin(time*4.13)*run;
-  const rootX=-66,rootY=114;
-  const bend=run*(19*sin(beat-.42)+5*swish);
-  const lift=run*(67+24*drift+12*swish);
-  const root=(i,q)=>{
-    const layer=sin(i*4.79),fan=sin(i*2.48),offset=fan*8;
-    const flick=sin(beat-2.48+.47*fan)+.42*sin(time*6.2-i*.84);
-    const endX=-94-18*q-42*run+(1-run)*rest*14+8*layer+run*(6*drift+5*flick);
-    const endY=16+16*q+lift+offset*(1.4+run)+6*layer+run*13*flick;
-    a.beginPath();a.moveTo(rootX,rootY+4*q)
-    a.bezierCurveTo(-85,118+offset*.5+run*12,-95-14*run,98+offset+bend,
-       -94-18*run,80+offset+run*30+bend*.58)
-    a.bezierCurveTo(-94-25*run,62+offset+run*49+bend*.18,
-       endX+8+7*layer,endY+22-22*run+8*flick*run,endX,endY)
+  const points=trace(time,phase*turn,speed,roll),beat=phase*turn
+  // Lay each lock across the chain's local normal. The darker undercoat
+  // links them through the bend, the lit outer locks separate at the tips.
+  function strand(q,tip,width,color,split=0){
+   a.beginPath()
+   for(let j=0;j<=tip;j++){
+    const p=points[j],u=p.u
+    const fan=3.12+5.6*sin(2.72*u)+u*u*(2+1.5*p.air)
+    const free=sin(beat-5.4*u+q*2)*p.air+sin(time*4-4*u+q*4)*.69
+    const d=q*fan+u*u*(free*4.3+u*split)+u*2*sin(q*3-u*7+time*2)
+    const x=p.x+p.nx*d,y=p.y+p.ny*d
+    if(!j)a.moveTo(x,y)
+    else a.lineTo(x,y)
+   }
+   a.lineWidth=width;a.strokeStyle=color;a.stroke()
   }
-  for(let i=0;i<22;i++){
-    const q=((i*13)%23)/23;
-    root(i,q);
-    a.lineWidth=i<7?9:i<14?4.2:2.5
-    a.strokeStyle=i<7?'#45394e':i<14?locks[i%3]:locks[2+i%5]
-    a.stroke()
+  strand(0,15,12,'#483549')
+  strand(-.64,14,7,'#6f5462')
+  strand(.55,14,7,'#927584')
+  for(let i=0;i<14;i++){
+   const q=i/6.5-1
+   const color=q<-.5?locks[i%2]:q<.36?locks[1+i%4]:locks[3+i%4]
+   strand(q,13+(i*5%6),i%3?3.2:2.5,color,3*sin(i*7))
   }
-  curve('#e0c297',3,-67,116,-82,119,-87,112+run*8,-91,99+run*16+bend*.5)
-  line('#54324c',6,-83,107,-80,118)
-  line('#e5b56c',2.8,-84,108,-81,118)
+  strand(.57,13,2.7,'#ffecbc')
+  strand(.97,17,2.3,'#ebd4b8',8)
+  strand(-.64,18,2.9,'#b59790',-8)
+  strand(-.79,15,2,'#705472',-15)
+  // The brass clasp turns with the third link instead of floating above it.
+  const p=points[3]
+  const band=(col,w)=>line(col,w,p.x-7*p.nx,p.y-7*p.ny,p.x+7*p.nx,p.y+7*p.ny)
+  band('#362139',6);band('#e7aa65',3)
+  dot(p.x+3*p.nx,p.y+3*p.ny,1.8,1.8,'#fff6ca')
  }
  function neck(){
   // Pivot the head and crest together while the mane trails behind.
@@ -380,7 +387,7 @@ export function makeHorse(crowned=false){
  }
  return function draw(c,x,y,scale,t,stride,motion,m,reduced){
   if(reduced){t=0;stride=0;motion=0}
-  if(last<0||abs(t-last)>.026||lastMount!==m||abs(motion-lastSpeed)>.2||motion>0&&abs(stride-lastStride)>.45){
+  if(last<0||abs(t-last)>(motion>.06?.016:.029)||lastMount!==m||abs(motion-lastSpeed)>.2||motion>0&&abs(stride-lastStride)>.45){
    pose(t,stride,motion,m)
    last=t;lastSpeed=motion;lastMount=m;lastStride=stride
   }

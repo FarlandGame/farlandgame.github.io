@@ -141,3 +141,41 @@ html.cyan-breach .cyan-screen .cyan-abyss {visibility:hidden}
 @media (max-height:440px) {
   .cyan-screen .cyan-run {bottom:1.6%;min-height:36px;font-size:14px}
 }
+
+/* A separate instrument mode keeps taps from navigating away on phones. */
+.cyan-screen:not([data-stage=ready]) [data-cyan-piano],
+.cyan-piano-hint:empty {display:none}
+.cyan-screen .cyan-tools [data-cyan-piano][aria-pressed=true] {
+  background:#b9fbff;color:#032635;border-color:#e6ffff;
+}
+.cyan-screen .cyan-tools [data-cyan-piano][aria-pressed=true] svg {filter:none}
+.cyan-screen .cyan-pick {touch-action:none;user-select:none;-webkit-touch-callout:none}
+.cyan-screen .cyan-pick::before {
+  pointer-events:none;position:absolute;inset-inline:0;top:102%;text-align:center;
+  direction:ltr;color:#deffff;font:650 clamp(12px,1.15vw,17px)/1.4 Vazirmatn,system-ui,sans-serif;
+}
+.cyan-screen[data-piano=on] .cyan-pick::before,
+.cyan-screen .cyan-pick[data-struck]::before {content:attr(data-solfege)}
+.cyan-screen .cyan-pick[data-struck]::before {color:#fff;font-weight:850}
+.cyan-screen .cyan-piano-hint {
+  position:absolute;bottom:max(5%,env(safe-area-inset-bottom));inset-inline:4%;text-align:center;
+  pointer-events:none;color:#e3ffff;font-size:clamp(13px,1.2vw,19px);text-wrap:balance;
+  text-shadow:0 1px 5px #01142f,0 1px 8px #01142f;
+}
+@media (hover:hover) and (min-width:620px) {
+  .cyan-screen[data-piano=on] .cyan-pick::before {
+    content:attr(aria-keyshortcuts) '  ·  ' attr(data-solfege);white-space:pre;
+  }
+}
+@media (max-width:619px) {
+  .cyan-screen[data-rows="2"] .cyan-pick:nth-child(-n+4 of .cyan-pick)::before {top:auto;bottom:102%}
+  .cyan-screen .cyan-piano-hint {bottom:5%;font-size:14px}
+}
+@media (max-height:520px) {
+  .cyan-screen .cyan-piano-hint {bottom:max(1.5%,env(safe-area-inset-bottom));font-size:12px}
+}
+@media (max-width:365px) {
+  #farland-opening-v4 .cyan-screen {--edge:9px;--control:44px}
+  .cyan-screen .cyan-tools {gap:5px}
+  .cyan-screen .cyan-nav {font-size:14px}
+}

@@ -2,10 +2,10 @@
 import {makeInventory} from './quest-inventory.mjs?v=49';
 import {beginVisit,resetCycle} from './grove-cycle.mjs';
 import {entrance} from './grove-pass.mjs';
-import {makeCourt} from './grove-court.mjs?v=49';
+import {makeCourt} from './grove-court.mjs?v=50';
 import {shadeView} from './grove-shade.mjs';
-import {warmBridge} from './grove-bridge.mjs?v=49';
-import {makeForest,lake,hut,light} from './grove-forest.mjs?v=45';
+import {warmBridge} from './grove-bridge.mjs?v=50';
+import {makeForest,lake,hut,light} from './grove-forest.mjs?v=50';
 import {stone} from './grove-stone.mjs';
 import {makeHero} from './grove-hero.mjs?v=45';
 import {makeCabin} from './grove-cabin.mjs?v=16.0';
@@ -30,14 +30,14 @@ const lines={
 // the cube screen from its back-forward cache, with no grove currently mounted.
 globalThis.addEventListener?.('pageshow',e=>{if(e.persisted)resetCycle()});
 export {violetOffer} from './grove-cycle.mjs';
-export {keyChoice,makeReturnFilm} from './grove-return.mjs?v=36';
+export {keyChoice,makeReturnFilm} from './grove-return.mjs?v=50';
 import {keyIcon} from './key-model.mjs?v=34';
 export function* prepare(desktop=false,useViolet=false,previewCrown=false,options={}){
  const memory=beginVisit(useViolet,previewCrown);
  // The direct PC preview does not need any of the lake or forest textures.
  // The cabin photograph and the walk back out both work on demand.
  if(desktop)return {mount:options=>play({...options,desktop:true},{cabin:makeCabin(),memory})};
- const western=memory.crowned&&['crossing','bridge','chest','chest-locked','hunt'].includes(options.shortcut);
+ const western=memory.crowned&&['crossing','bridge','chest','chest-locked','hunt','bridge-return','homecoming','afterfall'].includes(options.shortcut);
  if(western)warmBridge();
  const hero=makeHero(),cabin=makeCabin();yield;
  const water=makeWater();yield;
@@ -99,8 +99,14 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    syncBag();display()
   }
  }
- if(shortcut==='castle'||shortcut==='verdict'){
-  memory.safeOpened=shortcut==='castle';shortcut='choice'
+ // These scenes borrow a flower for their own visit only.
+ if(shortcut==='castle')shortcut='citadel';
+ if(shortcut==='verdict')shortcut='reckoning';
+ if(['abyss','citadel','green-bloom','red-water','last-light','bridge-return'].includes(shortcut)){
+  memory.safeOpened=memory.lilac=true
+ }
+ if(['chest-locked','homecoming','reckoning'].includes(shortcut)){
+  memory.greenKey=false;memory.lockedChest=shortcut!=='chest-locked'
  }
  if(memory.crowned&&!hero)hero=makeHero();
  function endVisit(reason){if(memory.crowned)resetCycle();onThemes(reason)}
@@ -114,7 +120,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
   }
   camera(0,width,height,true);display()
  }
- const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,announce,onWake:wakeHere,onBack:()=>cross(false),onThemes:endVisit,onGuide:guideWalk}):null;
+ const court=memory.crowned?makeCourt({ui,p,lang,reduced,reset,audio,opts,hero,memory,announce,onWake:wakeHere,onBack:()=>cross(false),onThemes:endVisit,onGuide:guideWalk,onLeap:leap,onWarm:warmComputer}):null;
  if(court)ui.classList.add('crowned');
 
  const canFindGold=()=>!memory.crowned&&!memory.goldenKey;
@@ -179,20 +185,27 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  function warmComputer(){
   if(computerModule)return;
   retry.hidden=true;
-  computerModule=import('./desktop.mjs?v=42').catch(err=>{
+  computerModule=import('./desktop.mjs?v=50').catch(err=>{
    if(!scope.signal.aborted){console.error('Cabin computer',err);retry.hidden=false;computerModule=null}
    return null
   })
  }
+ function leap(){
+  // Cross the threshold without displaying the cabin or a boot screen.
+  reset();shortcut='abyss';computer=true;boot=Infinity;
+  ui.dataset.room='terminal';court.setActive(false);action.hidden=true;
+  warmComputer();connect()
+ }
  function connect(){
   warmComputer();boot=Infinity;
   computerModule.then(module=>{
-   if(!module||!computer||station||scope.signal.aborted)return;
-   station=module.makeDesktop({screen,sound,reduced,context,onExit,onThemes:endVisit,shortcut,back,memory,cabin,lang,inventory,
+   if(!computer||station||scope.signal.aborted)return;
+   if(!module){startup.hidden=false;return}
+   station=module.makeDesktop({screen,sound,reduced,context,onExit:()=>{if(memory.crowned)resetCycle();onExit()},onThemes:endVisit,shortcut,back,memory,cabin,lang,inventory,
     mute:()=>screen.querySelector('[data-violet-mute]').click()});
    shortcut=null;startup.hidden=true;used=true;ui.inert=true;navBar.hidden=true;audio.enable(false)
   }).catch(err=>{
-   console.error('Cabin computer',err);retry.hidden=false;computerModule=null
+   console.error('Cabin computer',err);retry.hidden=false;startup.hidden=false;computerModule=null
   })
  }
  retry.addEventListener('click',connect,opts);
@@ -243,6 +256,7 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    busy={age:0,to:n===2?'cabin':'woods',swapped:false};audio.cue(n===2?'door':'leave');
    p.angle=n===2?PI:0
   }else{
+   if(memory.lockedChest&&!shortcut)shortcut='fire';
    p.angle=PI;computer=true;boot=0;audio.cue('boot');ui.dataset.room='terminal';
    startup.hidden=false;warmComputer();
   }
@@ -413,7 +427,10 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
    if(lost)maze.remember(p);
    if(court&&!inside&&!busy&&!lost){
     if(p.x<entrance[0]+1100&&p.y< -870)warmBridge();
-    if(p.x<=leftEdge()&&abs(p.y-bendY)<96){cross(true);return}
+    if(p.x<=leftEdge()&&abs(p.y-bendY)<96){
+     if(memory.lockedChest){p.x=leftEdge()+2;cancel()}
+     else{cross(true);return}
+    }
     if(p.y< -691&&p.x> -550&&!computerModule)warmComputer()
    }
    if(!lost&&!inside&&!busy&&canFindGold()&&!follow&&distance(...west)<57){changeMaze(true);return}
@@ -702,11 +719,12 @@ function play({screen,lang,reduced,sound,context,onExit,onThemes,shortcut,deskto
  window.addEventListener('pointerup',unlock,{...opts,once:true});
  window.addEventListener('keydown',unlock,{...opts,once:true});
  camera(0,width,height,true);display();
- if(court&&['crossing','bridge','chest','chest-locked','hunt','ruin'].includes(shortcut)){
+ if(court&&['crossing','bridge','chest','chest-locked','hunt','ruin','homecoming','rockfall','afterfall','bridge-return','red-water','last-light'].includes(shortcut)){
   age=5;wake=1;played=true;[p.x,p.y]=approach;p.angle=-PI/2;
-  const beside=shortcut==='chest'||shortcut==='chest-locked';
-  if(shortcut==='chest-locked')memory.greenKey=false;
-  if(shortcut!=='crossing')court.start(beside||shortcut==='hunt'?'bridge':shortcut,false,beside);
+  const beside=['chest','chest-locked','bridge-return'].includes(shortcut);
+  if(shortcut==='afterfall')memory.bridgeFalls=2;
+  if(shortcut==='homecoming')court.leave();
+  else if(shortcut!=='crossing')court.start(beside||shortcut==='hunt'||shortcut==='afterfall'?'bridge':shortcut,false,beside);
   camera(0,width,height,true);display();shortcut=null
  }else if(shortcut==='maze'&&canFindGold()){
   shortcut=null;age=5;wake=1;played=true;warp('maze');display()

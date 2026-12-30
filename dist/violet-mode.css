@@ -252,3 +252,16 @@
  #farland-opening-v4 .violet-return .violet-continue {left:75%;width:44%;font-size:14px}
  #farland-opening-v4 .violet-return .violet-lock {left:25%;width:48%;bottom:var(--rail);font-size:13px;padding:6px}
 }
+
+#farland-opening-v4 .violet-lock .emerald-warning{font-weight:650;color:#95fbc5;line-height:1.55}
+#farland-opening-v4 .grove-ui[data-trial="tide"] [data-grove-action]{bottom:max(env(safe-area-inset-bottom),4vh);max-width:49vw}
+#farland-opening-v4 .grove-ui[data-trial="tide"] .sun-slash{right:max(15px,4vw);bottom:max(15px,5vh)}
+@media(max-height:500px){
+ #farland-opening-v4 .grove-ui[data-trial="tide"] [data-grove-action]{bottom:9px;min-height:32px;padding:4px 12px}
+ #farland-opening-v4 .grove-ui[data-trial="tide"] .sun-slash{height:48px;width:48px;bottom:15px}
+}
+
+@media (prefers-reduced-motion:no-preference){
+ html.through-citadel:not(.farland-opening-v4) #studio{animation:coming-home .9s cubic-bezier(.21,.7,.18,1) backwards}
+ @keyframes coming-home{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}

@@ -106,3 +106,29 @@ html.farland-opening-v4 #farland-opening-v4{display:block;position:fixed;inset:0
   clip-path:polygon(0 42%,100% 42%,100% 56%,0 56%);
   opacity:.75;
 }
+
+/* Keep the cube faces free of controls. The home row is revealed only
+   when the visitor investigates the selector with a mouse or keyboard. */
+#farland-opening-v4 .cube-target {touch-action:none;user-select:none;-webkit-touch-callout:none}
+#farland-opening-v4 .cube-target::before {
+  content:attr(aria-keyshortcuts) '  ·  ' attr(data-note);
+  position:absolute;inset-inline:0;top:100%;pointer-events:none;
+  direction:ltr;text-align:center;font:600 clamp(12px,1.15vw,16px)/1.4 system-ui,sans-serif;
+  color:#495365;opacity:0;transition:opacity .18s;
+  white-space:pre;transform:translateX(var(--key-x,0));
+}
+@media (hover:hover) and (min-width:620px) {
+  #farland-opening-v4:has(.cube-target:is(:hover,:focus-visible,[data-struck])) .cube-target:not([data-struck])::before {opacity:.8}
+}
+#farland-opening-v4 .cube-target[data-struck]::before {
+  color:#171921;opacity:1;font-weight:750;
+}
+@media (max-width:619px), (hover:none), (max-height:380px) {
+  #farland-opening-v4 .cube-target::before {content:attr(data-note)}
+}
+@media (max-width:619px) {
+  #farland-opening-v4 .cube-target:nth-child(-n+4 of .cube-target)::before {top:auto;bottom:102%}
+}
+@media (prefers-reduced-motion:reduce) {
+  #farland-opening-v4 .cube-target::before {transition:none}
+}

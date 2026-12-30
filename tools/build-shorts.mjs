@@ -4,9 +4,11 @@ import {readFile, mkdir, writeFile, rename, rm} from 'node:fs/promises';
 import {createHash, randomUUID} from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const source = new URL('../media/shorts/',import.meta.url);
-const dest = new URL('../dist/assets/films/',import.meta.url);
 export async function buildShorts(){
+  await buildSet(new URL('../media/shorts/',import.meta.url),new URL('../dist/assets/films/',import.meta.url),'mp4');
+  await buildSet(new URL('../media/shorts/score/',import.meta.url),new URL('../dist/assets/score/',import.meta.url),'mp3');
+}
+async function buildSet(source,dest,extension){
   const films=JSON.parse(await readFile(new URL('manifest.json',source),'utf8'));
   await mkdir(dest,{recursive:true});
   for(const [id,{parts,size,sha256}] of Object.entries(films)){
@@ -21,7 +23,7 @@ export async function buildShorts(){
     const temporary=new URL(id+'.'+randomUUID()+'.tmp',dest);
     try {
       await writeFile(temporary,movie);
-      await rename(temporary,new URL(id+'.mp4',dest));
+      await rename(temporary,new URL(id+'.'+extension,dest));
     } finally {await rm(temporary,{force:true})}
   }
 }

@@ -206,5 +206,195 @@
     ],
     "credit": "ICT Module 02 classroom edition. See the presentation for creator, team and illustration credits.",
     "bytes": 158252
+  },
+  "violet/drowned50.webp": {
+    "bytes": 177864,
+    "source": [
+      "https://github.com/FarlandGame/farlandgame.github.io/blob/main/dist/assets/violet/drowned50.webp"
+    ],
+    "credit": "Distant landscape for the red water chapter. Original image generated in OpenAI ImageGen for the Farland project. The animated characters, waves and ruins are rendered separately by the game."
+  },
+  "films/software-goldbrain.webp": {
+    "bytes": 101662,
+    "source": [
+      "https://github.com/FarlandGame/GoldBrain/blob/main/frontend/branding/goldbrain_brand_logo.png"
+    ],
+    "credit": "GoldBrain, an archived prototype by Bardiya and Armiya Alizadeh. 3D visualisation of the team’s logo. Promotional visuals and edit prepared with Codex."
+  },
+  "films/software-rokhdesk.webp": {
+    "bytes": 93244,
+    "source": [
+      "https://farlandgame.github.io/work/rokhdesk/en/"
+    ],
+    "credit": "RokhDesk by Bardiya Alizadeh. Showcase of the Persian booking interface using demo data. Promotional visuals and edit prepared with Codex."
+  },
+  "films/software-autoclicker.webp": {
+    "bytes": 79824,
+    "source": [
+      "https://github.com/FarlandGame/Farland_autcliker/blob/main/preview.png"
+    ],
+    "credit": "Farland Auto Clicker by Bardiya Alizadeh. Software capture in a 3D presentation. Promotional visuals and edit prepared with Codex."
+  },
+  "films/software-frame-grade.webp": {
+    "bytes": 78360,
+    "source": [
+      "https://farlandgame.github.io/lab/frame-grade/?lang=en",
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Frame Grade, a browser study by Farland_game with Codex. The grading demonstration uses a still from Alpine Bloom. Promotional visuals and edit prepared with Codex."
+  },
+  "films/software-motion-timing-desk.webp": {
+    "bytes": 56256,
+    "source": [
+      "https://farlandgame.github.io/lab/motion-timing-desk/?lang=en"
+    ],
+    "credit": "Motion Timing Desk, a browser study by Farland_game with Codex. Frame from the live movement demonstration. Promotional visuals and edit prepared with Codex."
+  },
+  "films/software-wide.webp": {
+    "bytes": 149570,
+    "source": [
+      "https://github.com/FarlandGame/GoldBrain/blob/main/frontend/branding/goldbrain_brand_logo.png"
+    ],
+    "credit": "GoldBrain, an archived prototype by Bardiya and Armiya Alizadeh. 3D visualisation of the team’s logo. Promotional visuals and edit prepared with Codex."
+  },
+  "films/alpine-bloom-cut-wide.webp": {
+    "bytes": 116328,
+    "source": [
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Alpine Bloom. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film. Trailer edit prepared with Codex."
+  },
+  "films/alpine-bloom-frame.webp": {
+    "bytes": 145216,
+    "source": [
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Alpine Bloom. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/alpine-bloom-tall.webp": {
+    "bytes": 228250,
+    "source": [
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Alpine Bloom. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/alpine-bloom-thumb.webp": {
+    "bytes": 58832,
+    "source": [
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Alpine Bloom. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/alpine-bloom-wide.webp": {
+    "bytes": 281098,
+    "source": [
+      "https://farlandgame.github.io/item/alpine-bloom/en/"
+    ],
+    "credit": "Alpine Bloom. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/ending-one-cut-wide.webp": {
+    "bytes": 18364,
+    "source": [
+      "https://farlandgame.github.io/item/ending-one/en/"
+    ],
+    "credit": "THE APEX · Ending One. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film. Trailer edit prepared with Codex."
+  },
+  "films/ending-one-frame.webp": {
+    "bytes": 43572,
+    "source": [
+      "https://farlandgame.github.io/item/ending-one/en/"
+    ],
+    "credit": "THE APEX · Ending One. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/ending-one-tall.webp": {
+    "bytes": 124792,
+    "source": [
+      "https://farlandgame.github.io/item/ending-one/en/"
+    ],
+    "credit": "THE APEX · Ending One. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/ending-one-thumb.webp": {
+    "bytes": 29862,
+    "source": [
+      "https://farlandgame.github.io/item/ending-one/en/"
+    ],
+    "credit": "THE APEX · Ending One. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/ending-one-wide.webp": {
+    "bytes": 133382,
+    "source": [
+      "https://farlandgame.github.io/item/ending-one/en/"
+    ],
+    "credit": "THE APEX · Ending One. Direction and animation by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/highlights-wide.webp": {
+    "bytes": 38568,
+    "source": [
+      "https://farlandgame.github.io/portfolio/films/#highlights"
+    ],
+    "credit": "Animation reel featuring four films by Bardiya Alizadeh and collaborators at Quadrant Studio. Trailer edit prepared with Codex."
+  },
+  "films/minab-cut-wide.webp": {
+    "bytes": 84818,
+    "source": [
+      "https://farlandgame.github.io/item/minab/en/"
+    ],
+    "credit": "Minab. Bardiya Alizadeh is one of the three credited filmmakers. Original film and artwork supplied for the portfolio. The full credits appear in the film. Trailer edit prepared with Codex."
+  },
+  "films/minab-frame.webp": {
+    "bytes": 64968,
+    "source": [
+      "https://farlandgame.github.io/item/minab/en/"
+    ],
+    "credit": "Minab. Bardiya Alizadeh is one of the three credited filmmakers. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/minab-thumb.webp": {
+    "bytes": 65014,
+    "source": [
+      "https://farlandgame.github.io/item/minab/en/"
+    ],
+    "credit": "Minab. Bardiya Alizadeh is one of the three credited filmmakers. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/minab-wide.webp": {
+    "bytes": 178984,
+    "source": [
+      "https://farlandgame.github.io/item/minab/en/"
+    ],
+    "credit": "Minab. Bardiya Alizadeh is one of the three credited filmmakers. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/redline-cut-wide.webp": {
+    "bytes": 53878,
+    "source": [
+      "https://farlandgame.github.io/item/redline/en/"
+    ],
+    "credit": "REDLINE. Animation and rigging by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film. Trailer edit prepared with Codex."
+  },
+  "films/redline-frame.webp": {
+    "bytes": 60864,
+    "source": [
+      "https://farlandgame.github.io/item/redline/en/"
+    ],
+    "credit": "REDLINE. Animation and rigging by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/redline-tall.webp": {
+    "bytes": 145194,
+    "source": [
+      "https://farlandgame.github.io/item/redline/en/"
+    ],
+    "credit": "REDLINE. Animation and rigging by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/redline-thumb.webp": {
+    "bytes": 32750,
+    "source": [
+      "https://farlandgame.github.io/item/redline/en/"
+    ],
+    "credit": "REDLINE. Animation and rigging by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
+  },
+  "films/redline-wide.webp": {
+    "bytes": 127302,
+    "source": [
+      "https://farlandgame.github.io/item/redline/en/"
+    ],
+    "credit": "REDLINE. Animation and rigging by Bardiya Alizadeh. Original film and artwork supplied for the portfolio. The full credits appear in the film."
   }
 }

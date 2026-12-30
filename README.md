@@ -4,9 +4,19 @@
 
 [نمونه‌کارهای انگلیسی](https://farlandgame.github.io/portfolio/) · [ویدیوی ۳۰ ثانیه‌ای برنامه‌ها](https://farlandgame.github.io/portfolio/software/) · [گلدبرین](https://farlandgame.github.io/work/goldbrain/en/) · [دشت ۴۹](https://farlandgame.github.io/?lang=fa&intro=field)
 
+## نسخهٔ ۵۰
+
+[همهٔ مسیرها](https://farlandgame.github.io/v50/) · [رزومهٔ انگلیسی در یک صفحه](https://farlandgame.github.io/resume/en/Bardiya-Alizadeh-en.pdf) · [منتخب انیمیشن‌ها](https://farlandgame.github.io/portfolio/films/) · [پخش موسیقی هر تم](https://farlandgame.github.io/v50/#music)
+
+دکمهٔ «تغییر تم رنگی» از روی رزومه مستقیماً به مکعب‌ها می‌رود. انتخاب رنگ، همان رزومه را با ظاهر و موسیقی تازه باز می‌کند. در [تم آبی](https://farlandgame.github.io/?lang=fa&intro=cyan) با روشن کردن پیانو می‌توانی روی مکعب‌ها بنوازی. کلیدهای A S D F G H J K از دو تا دوی اکتاو بالاتر را می‌نوازند.
+
+در مسیر بنفش، تعادل روی پل را با W و S نگه دار. [صندوق با کلید سبز](https://farlandgame.github.io/?lang=fa&intro=chest) گل را به تو می‌دهد. بعد از برگشت در [آب قرمز](https://farlandgame.github.io/?lang=fa&intro=red-water) با J یا Space شمشیر بزن، از خط حمله کنار برو و با E از شکاف‌ها رد شو. پس از شکست سه نگهبان، در [دشت سبز](https://farlandgame.github.io/?lang=fa&intro=green-bloom) گل را به قلعه برسان. [صندوق بدون کلید سبز](https://farlandgame.github.io/?lang=fa&intro=chest-locked) راه بازگشت به کلبه را باز می‌گذارد. کلیدها برای همان دور بازی هستند. پیوندهای مستقیم صحنه‌ها برای بازبینی‌اند.
+
+چهار انیمیشن کوادرانت با تیتراژ کامل و تیزرهای جداگانه در دسترس‌اند. برای ویدیوی برنامه‌ها، مدل‌ها در Blender و تدوین نُه سکانس در After Effects آماده شد. نسخهٔ وب از ۱۷ ثانیه خروجی After Effects و ۱۳ ثانیه ترکیب همان نماها و ضبط صفحه با Canvas و FFmpeg ساخته شده است. در فصل گلدبرین، لوگو و یازده ترکیب رنگ واقعی پروژه به شکل یک قطعهٔ سه‌بعدی نمایش داده می‌شوند. هشت قطعهٔ رزومه و موسیقی ویدیوهای منتخب، برنامه‌ها و تیزر THE APEX با OpenAI Sound ساخته شدند. کدکس در توسعهٔ سایت، ساخت این نماهای معرفی و تدوین تیزرها کمک کرده است.
+
 ## نسخهٔ ۴۹
 
-برای دیدن فیلم‌ها و پروژه‌ها بدون مقدمه، از صفحهٔ انگلیسی وارد شو. ویدیوها با انتخاب بیننده پخش می‌شوند و زیرنویس انگلیسی و فارسی دارند. فیلم‌های کوتاه کوادرانت با تیتراژ اصلی نمایش داده می‌شوند. پوستر دوزبانهٔ میناب با قاب اصلی فیلم و نام هر سه سازنده [برای چاپ آماده است](https://farlandgame.github.io/assets/films/minab-poster.pdf). تدوین ویدیوی برنامه‌ها با کدکس و After Effects انجام شد. موسیقی این ویدیو با OpenAI Sound ساخته شده است.
+برای دیدن فیلم‌ها و پروژه‌ها بدون مقدمه، از صفحهٔ انگلیسی وارد شو. ویدیوها با انتخاب بیننده پخش می‌شوند و زیرنویس انگلیسی و فارسی دارند. انیمیشن‌های کوادرانت با تیتراژ اصلی نمایش داده می‌شوند. پوستر دوزبانهٔ میناب با قاب اصلی فیلم و نام هر سه سازنده [برای چاپ آماده است](https://farlandgame.github.io/assets/films/minab-poster.pdf). تدوین ویدیوی برنامه‌ها با کدکس و After Effects انجام شد. موسیقی این ویدیو با OpenAI Sound ساخته شده است.
 
 در [انتخاب رنگ](https://farlandgame.github.io/?lang=fa&intro=themes) هر هشت مکعب مسیر خودشان را دارند. در دشت سبز با کلیدهای جهت یا WASD حرکت کن، با کشیدن تصویر اطراف را ببین و با M نقشه را باز کن. در موبایل، دستهٔ چپ برای حرکت و دکمهٔ نقشه برای انتخاب مقصد است. کنار درِ جنگل، کلید E یا دکمهٔ روی صفحه تو را پیش شب‌تاب‌ها می‌برد. دشت از هندسهٔ محاسبه‌شده و بافت‌های چمن و آسمان ساخته شده است. اگر WebGL 2 فعال نباشد همان نقشه با پردازنده رسم می‌شود. در طراحی فضای دشت از [این ریل](https://www.instagram.com/reel/DhiGvTWMCGe/) الهام گرفتیم. تصویر و صدای ریل در سایت به کار نرفته است.
 
@@ -28,13 +38,13 @@ node tools/build-work-index.mjs
 node tools/build-resume.mjs
 node tools/build-home.mjs
 node tools/check-site.mjs
-node --test tools/sync-works.test.mjs tools/red-finale.test.mjs tools/crown-cycle.test.mjs tools/film-room.test.mjs tools/field.test.mjs
+node --test tools/sync-works.test.mjs tools/red-finale.test.mjs tools/crown-cycle.test.mjs tools/film-room.test.mjs tools/field.test.mjs tools/span50.test.mjs tools/tide50.test.mjs tools/ocean50.test.mjs
 node tools/preview.mjs 8000
 ```
 
 صفحهٔ فارسی در `http://localhost:8000/?lang=fa` باز می‌شود. تولید صفحات به API در مرورگر بازدیدکننده وابسته نیست. برای دیدن نتیجهٔ تطبیق آخرین فهرست ثبت‌شده، [گزارش منابع](reports/source-reconciliation.json) را ببین.
 
-در ساخت صفحهٔ اصلی، `tools/build-shorts.mjs` قطعه‌های هر فیلم را از `media/shorts` به ترتیب کنار هم می‌گذارد و اندازه و SHA-256 را با `manifest.json` می‌سنجد. در نسخهٔ منتشرشده، هر ویدیو یک فایل MP4 با قابلیت جابه‌جایی زمانی است. برای تغییر فیلم، زیرنویس‌ها و زمان شروع تیتراژ همان اثر را هم بررسی کن.
+در ساخت صفحهٔ اصلی، `tools/build-shorts.mjs` قطعه‌های ویدیوها و موسیقی رزومه را از `media/shorts` به ترتیب کنار هم می‌گذارد و اندازه و SHA-256 را با `manifest.json` می‌سنجد. در نسخهٔ منتشرشده، هر ویدیو یک فایل MP4 با قابلیت جابه‌جایی زمانی است. برای تغییر فیلم، زیرنویس‌ها و زمان شروع تیتراژ همان اثر را هم بررسی کن.
 
 ## مسیر تعاملی تم قرمز
 

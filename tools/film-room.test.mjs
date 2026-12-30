@@ -5,6 +5,8 @@ import {readFile, readdir} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import room from '../dist/film-room.js';
 import {renderShort} from './build-screenings.mjs';
+import {portfolioPage, filmPage} from './build-portfolio.mjs';
+import {softwarePage} from './software-page.mjs';
 import {languages} from './sync-works-adapters.mjs';
 
 const source = new URL('../media/shorts/', import.meta.url);
@@ -81,6 +83,12 @@ for (const [id, {size, parts, sha256}] of Object.entries(manifest)) {
     assert.equal(createHash('sha256').update(movie).digest('hex'), sha256);
     const duration = durationInMs(movie);
     if (id === 'software') assert.equal(duration, 30_000);
+    if (id === 'highlights') assert.equal(duration, 35_000);
+    const trailer = room.cuts.find(cut => cut.id === id);
+    if (trailer) {
+      const [m,s] = trailer.time.split(':').map(Number);
+      assert.equal(m*60+s, Math.round(duration/1000), 'Check trailer duration');
+    }
     const en = await captions(id, 'en', duration);
     assert.deepEqual(await captions(id, 'fa', duration), en);
     const film = room.films.find(f => f.id === id);
@@ -198,4 +206,75 @@ test('Minab waits for explicit playback and releases the video on close', async 
   assert.equal(video.plays, 1);
   close.onclick();
   assert(!dialog.open && video.paused && video.released);
+});
+
+test('admissions media includes every required master and its poster', async () => {
+  const items=[room.highlights,room.reel,...room.films,...room.cuts];
+  for (const {id} of items) {
+    assert(manifest[id]?.parts>0, id+' absent from media manifest');
+    const poster=await readFile(new URL(id+'-wide.webp',assets));
+    assert.equal(poster.toString('ascii',8,12),'WEBP',id+' needs a wide poster');
+  }
+  for (const chapter of Object.keys(room.cues)) {
+    const still=await readFile(new URL('software-'+chapter+'.webp',assets));
+    assert.equal(still.toString('ascii',8,12),'WEBP',chapter+' needs a chapter frame');
+  }
+});
+
+test('admissions links open every trailer, original film and reel without autoplay', () => {
+  const home = portfolioPage(works);
+  const theatre = filmPage(works);
+  assert.doesNotMatch(home, /<video\b|\.mp4\b|\.vtt\b/);
+  assert.doesNotMatch(theatre, /\bautoplay\b/);
+  assert(theatre.includes('data-showing><article class="screening" data-selection="highlights"'));
+  assert.equal(room.highlights.time, '00:35');
+  assert.deepEqual(room.cuts.map(item => item.time), ['00:20','00:18','00:17','00:21']);
+  for (const item of [room.highlights, ...room.films, ...room.cuts]) {
+    const url = 'href="/portfolio/films/#'+item.id+'"';
+    assert(home.includes(url) && theatre.includes(url), url);
+    assert(home.includes('data-film="'+item.id+'"'), item.id);
+    assert(theatre.includes('data-selection="'+item.id+'"'));
+    assert(theatre.includes(room.player(item,'en')));
+    assert(theatre.includes('id="'+item.id+'"'), 'Native fragment fallback for '+item.id);
+    if (item.original) {
+      assert.equal(item.id, item.original.id+'-cut');
+      assert(room.films.includes(item.original));
+      assert(theatre.includes('href="'+room.link(item.original,'en')+'"'));
+    }
+  }
+  for (const film of room.films) {
+    assert(theatre.includes('data-credits="'+film.credits+'" hidden'));
+    assert(theatre.includes(byID.get(film.id).role.en.replace(/&/g,'&amp;').replace(/"/g,'&quot;')));
+  }
+  const advisory=theatre.indexOf(room.labels('en')[7]);
+  assert(advisory>=0&&advisory<theatre.indexOf('src="/assets/films/minab.mp4"'));
+  assert(theatre.includes('AI-generated scores'));
+});
+
+test('removing a film also removes its trailer and the shared highlights', () => {
+  const selected = works.filter(work => work.id !== 'minab');
+  for (const html of [portfolioPage(selected),filmPage(selected)]) {
+    assert.doesNotMatch(html,/minab|#highlights|highlights\.mp4|data-film="highlights"/);
+    assert(html.includes('/portfolio/films/#redline-cut'));
+  }
+  for (const html of [portfolioPage([]),filmPage([])]) assert.doesNotMatch(html, /-cut|highlights|\/item\//);
+});
+
+test('five software chapters have one source of truth and work as deep links', () => {
+  const html=softwarePage(room,new Set(Object.keys(room.cues)));
+  assert.equal(room.reel.time,'00:30');
+  assert.deepEqual(room.cues,{goldbrain:2,rokhdesk:12,autoclicker:17,'frame-grade':20,'motion-timing-desk':23.5});
+  assert.equal((html.match(/<video\b/g)||[]).length,1);
+  assert(html.includes(room.player(room.reel,'en')));
+  assert.doesNotMatch(html,/\bautoplay\b/);
+  for (const [id,seconds] of Object.entries(room.cues)) {
+    assert(html.includes('data-chapter="'+id+'" data-film-seek="'+seconds+'" href="/portfolio/software/#'+id+'"'));
+    assert(html.includes('src="/assets/films/software-'+id+'.webp"'));
+    assert(html.includes('id="'+id+'" href="/assets/films/software.mp4#t='+seconds+'"'));
+    const href=['frame-grade','motion-timing-desk'].includes(id)?'/lab/'+id+'/?lang=en':'/work/'+id+'/en/';
+    assert(html.includes('href="'+href+'"'));
+  }
+  assert.match(html,/Armiya.{0,48}nine months/);
+  assert.match(html,/archived the project before release/);
+  for (const credit of ['Blender','After Effects','Codex','AI-generated score']) assert(html.includes(credit));
 });

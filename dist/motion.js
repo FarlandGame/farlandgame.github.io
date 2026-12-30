@@ -15,14 +15,15 @@
   ];
   let dispose = () => {};
   function reel(hero,lang,copy) {
-    if (!hero.querySelector('[href*="work/apex/"]')) return null;
+    const room=document.querySelector('#screening .area > #cut-room');
+    if (hero.classList.contains('edition-hero') ? !room : !hero.querySelector('[href*="work/apex/"]')) return null;
     const strip = document.createElement('nav');
     strip.className = 'frame-contact';
     strip.setAttribute('aria-label', 'THE APEX · '+copy[3]);
     strip.innerHTML = '<div class="frame-contact-inner"><a class="frame-title" href="work/apex/'+lang+'/#screening"><span>'+copy[3]+'</span><b dir="ltr">THE APEX</b></a><div class="frame-track">'+shots.map(([name,time,file],i) =>
       '<a class="frame-cut" href="work/apex/'+lang+'/#shot-'+(i+1)+'" aria-label="'+copy[4]+' '+name+' · '+time+' s" style="--frame:'+i+'"><div><img loading="lazy" decoding="async" width="160" height="90" alt="" src="assets/reel-'+file+'.webp"></div><span dir="ltr"><b>'+name+'</b><small>00:'+time+'</small></span></a>'
     ).join('')+'</div></div>';
-    hero.append(strip);
+    if(room)room.after(strip);else hero.append(strip);
     return strip;
   }
   // The tracing follows the same F on the site icon. It stays behind the portrait and the text.
@@ -39,10 +40,11 @@
     const html=document.documentElement, hero=document.querySelector('.hero');
     const canvas=hero?.querySelector('canvas.light-ribbons'), slot=document.getElementById('studio-motion');
     if (!canvas || !slot) return;
-    const ctx=canvas.getContext('2d'), lang=html.lang in labels ? html.lang : 'en', words=labels[lang];
+    const edition=hero.classList.contains('edition-hero');
+    const ctx=edition?null:canvas.getContext('2d'), lang=html.lang in labels ? html.lang : 'en', words=labels[lang];
     const reduced=matchMedia('(prefers-reduced-motion:reduce)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
     const scope=new AbortController(), events={signal:scope.signal};
-    const decorations=monogram(hero), strip=reel(hero,window.FarlandWall.pageLocale(lang),words);
+    const decorations=edition?null:monogram(hero), strip=reel(hero,window.FarlandWall.pageLocale(lang),words);
     const control=document.createElement('button');
     control.type='button'; control.className='motion-switch'; slot.replaceChildren(control);
     const visibleAnimations=new Set();
@@ -86,10 +88,12 @@
       frame=requestAnimationFrame(tick);
     }
     function loop() {
+      if(!ctx)return;
       cancelAnimationFrame(frame);frame=0;last=performance.now();draw();
       if (ctx && visible && enabled && !document.hidden) frame=requestAnimationFrame(tick);
     }
     function resize() {
+      if(!ctx)return;
       const bounds=canvas.getBoundingClientRect();
       width=bounds.width;height=bounds.height;
       const ratio=Math.min(devicePixelRatio||1,width<768?1:1.35);
@@ -120,12 +124,12 @@
     reduced.addEventListener('change',reflect,events);
     document.addEventListener('visibilitychange',loop,events);
     hero.addEventListener('pointermove',e=>{
-      if(!enabled || !fine.matches)return;
+      if(edition||!enabled || !fine.matches)return;
       const bounds=hero.getBoundingClientRect();targetX=(e.clientX-bounds.left-width/2)*.21;targetY=(e.clientY-bounds.top-height/2)*.30;
     },events);
     hero.addEventListener('pointerleave',()=>{targetX=targetY=0;},events);
-    const sizeObserver=new ResizeObserver(resize);sizeObserver.observe(canvas);resize();
-    const heroObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;hero.classList.toggle('projection-visible',visible);loop();});heroObserver.observe(hero);
+    const sizeObserver=new ResizeObserver(resize);if(!edition){sizeObserver.observe(canvas);resize();}
+    const heroObserver=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;hero.classList.toggle('projection-visible',visible);loop();});if(!edition)heroObserver.observe(hero);
     const reveals=new IntersectionObserver(entries=>entries.forEach(entry=>{
       if(!entry.isIntersecting)return;
       reveals.unobserve(entry.target);
@@ -138,7 +142,7 @@
       visibleAnimations.add(anim);anim.onfinish=anim.oncancel=()=>visibleAnimations.delete(anim);
     }),{threshold:.12});
     document.querySelectorAll('.section-head,.journal-heading,#screening h2,#listening h2,.about-layout figure,footer h2,#work-wall h2').forEach(node=>reveals.observe(node));
-    const links=[...document.querySelectorAll('#site-nav a')],sections=links.map(link=>document.querySelector(link.hash));
+    const links=[...document.querySelectorAll('#site-nav a')],sections=links.map(link=>link.hash?document.getElementById(link.hash.slice(1)):null);
     let navFrame=0;
     function navState() {
       navFrame=0;const edge=Math.min(innerHeight*.42,280);
@@ -152,7 +156,7 @@
     dispose=()=>{
       scope.abort();sizeObserver.disconnect();heroObserver.disconnect();reveals.disconnect();
       visibleAnimations.forEach(a=>a.cancel());cancelAnimationFrame(frame);cancelAnimationFrame(navFrame);
-      decorations.remove();strip?.remove();
+      decorations?.remove();strip?.remove();
     };
   };
 })();

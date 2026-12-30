@@ -1,0 +1,58 @@
+{
+  "violet": {
+    "title": "The Third Lantern",
+    "parts": 2,
+    "size": 2546672,
+    "sha256": "1e841fe2f62dce8a76bb3c45a40a8368ec0d6bd1f137dad89e6cd486f43eca8f",
+    "seconds": 127.26
+  },
+  "cyan": {
+    "title": "Glass Harbor",
+    "parts": 2,
+    "size": 2781387,
+    "sha256": "480b7414ba223f6ca466517b79e01eb3688159a9dfbc3618a2fa4f72449fd83e",
+    "seconds": 139
+  },
+  "yellow": {
+    "title": "Light in the Window",
+    "parts": 3,
+    "size": 3072274,
+    "sha256": "26e28c34f23d0f6ad1bdbaa2a212708707cde27c42206a0fc25e16763ac33f15",
+    "seconds": 153.55
+  },
+  "red": {
+    "title": "After Hours",
+    "parts": 2,
+    "size": 2490026,
+    "sha256": "9de7de96abbbf109718865652f3a7d812b15ed79262c6be0447fd05bda0f331d",
+    "seconds": 124.42
+  },
+  "green": {
+    "title": "Fern Letters",
+    "parts": 2,
+    "size": 2652747,
+    "sha256": "d0a63c23168aad5f693e8ef868eb8a3ecd3ade59d69d2cab75b2491c4941e178",
+    "seconds": 132.57
+  },
+  "orange": {
+    "title": "Late Checkout",
+    "parts": 2,
+    "size": 2508268,
+    "sha256": "11c2e73356c1ce87b8bf415d9144fe74d923c21806651f8a26287e590cb3d30f",
+    "seconds": 125.33
+  },
+  "black": {
+    "title": "Negative Space",
+    "parts": 2,
+    "size": 2901389,
+    "sha256": "de096d39124e5c0e8cd3deddc2ac0ade7bbe9e9a049f2b18cf07120aeb21657d",
+    "seconds": 145
+  },
+  "pink": {
+    "title": "Blush Hour",
+    "parts": 2,
+    "size": 2641225,
+    "sha256": "ec9a7773cd2dafe3b197a7a2ee2f39399b703cf0872eb5b9c6e5c44ffbbafe82",
+    "seconds": 132
+  }
+}

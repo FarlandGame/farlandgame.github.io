@@ -1,25 +1,24 @@
-import {resetCycle} from './grove-cycle.mjs';
 import {makeChestFilm,bankChest} from './grove-gift.mjs?v=49';
 import {cofferWords,sprigName} from './grove-petal.mjs?v=49';
-import {trapHero,trapStrike,noKeyTitle} from './grove-snare.mjs';
+import {lockedMessage,refusalDuration,keyEcho,turnBack,noKeyTitle} from './grove-snare.mjs?v=50';
 import {makeTimber} from './grove-timber.mjs';
 import {horizon,air,prefetch,haze,shelf} from './grove-ravine.mjs';
 import {shadeView} from './grove-shade.mjs';
-import {undercroft,tumble,descent,landing,hitTime,slamTime,fallCues,revive,warmShaft} from './grove-drop.mjs';
+import {undercroft,tumble,descent,landing,hitTime,slamTime,fallCues,revive,warmShaft} from './grove-drop.mjs?v=50';
 
 const {sin,cos,PI,max,min,abs,floor,exp}=Math,span=1420,start=1544,end=-78,chestX=end-109;
 const openingCues=[[1.1,'hinge'],[2,'unfurl'],[6.4,'gather']];
-const trapCues=[[.34,'ratchet'],[.93,'piston'],[trapStrike,'crush'],[trapStrike+.58,'vent']];
+const lockCues=[[.34,'ratchet']];
 const clamp=(v,a=0,b=1)=>max(a,min(v,b));
 const smooth=v=>{const q=clamp(v);return q*q*(3-2*q)};
 const captions={
- fa:['به چپ حرکت کن','تعادل','برگشت به جنگل','به سمت راست برگرد'],
- en:['Move left','Balance','Return to the forest','Head back right'],
- es:['Ve a la izquierda','Equilibrio','Volver al bosque','Vuelve a la derecha'],
- ru:['Иди влево','Баланс','Вернуться в лес','Вернись направо'],
- ja:['左へ進む','バランス','森へ戻る','右へ戻る'],
- ko:['왼쪽으로 이동','균형','숲으로 돌아가기','오른쪽으로 돌아가기'],
- zh:['向左移动','平衡','返回森林','向右返回']
+ fa:['به چپ حرکت کن','تعادلت را با بالا و پایین حفظ کن','برگشت به جنگل','به سمت راست برگرد','به بالا یا پایین بکش','بازگشت به کلبه','ادامهٔ راه'],
+ en:['Move left','Use up and down to balance','Return to the forest','Head back right','Drag up or down to balance','Return to the cabin','Continue'],
+ es:['Ve a la izquierda','Equilíbrate con arriba y abajo','Volver al bosque','Vuelve a la derecha','Desliza hacia arriba o abajo','Volver a la cabaña','Continuar'],
+ ru:['Иди влево','Балансируй клавишами вверх и вниз','Вернуться в лес','Вернись направо','Веди пальцем вверх и вниз','Вернуться к хижине','Дальше'],
+ ja:['左へ進む','上下キーでバランスを取る','森へ戻る','右へ戻る','上下にドラッグしてバランスを取る','小屋へ戻る','先へ進む'],
+ ko:['왼쪽으로 이동','위아래 키로 균형 잡기','숲으로 돌아가기','오른쪽으로 돌아가기','위아래로 드래그해서 균형 잡기','오두막으로 돌아가기','계속하기'],
+ zh:['向左移动','用上下键保持平衡','返回森林','向右返回','上下拖动保持平衡','返回小屋','继续前行']
 };
 function rect(c,x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
 function path(c,p){
@@ -44,6 +43,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
  const touch=globalThis.matchMedia?.("(pointer: coarse)")?.matches;
  const chestText=cofferWords[lang]||cofferWords.en;
  const near=()=>x<=end+31;
+ const returning=()=>memory.lilac||memory.lockedChest;
  let film=null,thanks=0;
  let x=beside?end:start,t=0,faceDir=-1.34,stride=0,speed=0,wind=0,sway=0,velocity=0;
  let mode='',age=0,result='',foot=0;
@@ -53,15 +53,20 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
  function leave(){departing=true;arriving=false}
  const progress=()=>(start-x)/(start-end);
  const onRope=()=>x>0&&x<span;
+ // The painted arrows and the accessible meter anticipate the same gust.
+ function correction(){
+  const next=sway+velocity*.16;
+  return abs(next)>.2?-Math.sign(next):0
+ }
  function step(dt,dx=0,dy=0){
   if(result)return;
   t+=dt;thanks=max(0,thanks-dt);
-  if(mode==='gift'||mode==='trap'){
+  if(mode==='gift'||mode==='lock'){
    const prev=age;age+=dt;
-   for(const [at,sound] of mode==='gift'?openingCues:trapCues)if(prev<at&&age>=at)cue(sound);
-   if(mode==='trap'){
-    if(prev<trapStrike&&age>=trapStrike)announce(chestText[1]);
-    if(age>=4.3)result='no-key'
+   for(const [at,sound] of mode==='gift'?openingCues:lockCues)if(prev<at&&age>=at)cue(sound);
+   if(mode==='lock'){
+    if(prev<.34&&age>=.34)announce(lockedMessage(lang));
+    if(age>=refusalDuration){mode='';age=0;faceDir=1.34}
    }else{
     if(prev<6.6&&age>=6.6){memory.lilac=true;announce(chestText[2])}
     if(age>=7.55){film=null;mode='';age=0;thanks=1.64}
@@ -83,7 +88,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    speed=.91;stride+=dt*(reduced?16:21);
    if(stride-foot>PI){foot=stride;cue('step')}
    if(bank===0)arriving=false;
-   if(bank===1&&departing)result='back';
+   if(bank===1&&departing)result=memory.lilac?'lilac':memory.lockedChest?'no-key':'back';
    return
   }
   // Use small substeps so an identical gust is recoverable on slower displays.
@@ -99,8 +104,12 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    if(stride-foot>PI){foot=stride;cue(onRope()?'wood':'step')}
    if(!onRope()){sway=velocity=wind=0;continue}
    wind+=d;
-   const gust=1.7*sin(wind*1.39+.35)+.6*sin(wind*2.7+.9);
-   velocity+=(gust+.58*sway+3.1*vy-2.4*velocity)*d;
+   // Only the suspended middle catches the crosswind. The first
+   // steps are sheltered, so the player can learn the controls.
+   const exposed=smooth((min(x,span-x)-222)/285);
+   const gust=1.7*sin(wind*1.39+.35)+.6*sin(wind*2.7+.9)
+      +exposed*(.39*sin(wind*1.39+.35)+.39*sin(wind*3.48+1.6));
+   velocity+=(gust+(.58+.23*exposed)*sway+3.26*vy-2.4*velocity)*d;
    const old=sway;sway+=velocity*d;
    if(abs(old)<.76&&abs(sway)>=.76)cue('wood');
    if(abs(sway)>=1){
@@ -111,12 +120,10 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
  function interact(){
   if(mode||result||arriving||departing)return false;
   if(x>span+40){leave();return true}
-  if(!near()||memory.lilac)return false;
+  if(!near()||returning())return false;
   speed=age=0;faceDir=-1.34;
-  mode=memory.greenKey?'gift':'trap';
-  // Invalidate the crown at the instant of the attempt. Leaving the
-  // animation early must not let a stale invitation reopen the second map.
-  if(!memory.greenKey)resetCycle();
+  mode=memory.greenKey?'gift':'lock';
+  if(!memory.greenKey)memory.lockedChest=true;
   cue(memory.greenKey?'latch':'locked');
   return true
  }
@@ -157,7 +164,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
   c.restore()
  }
  function hud(c,w,h){
-  if(mode||departing||arriving||near()&&!memory.lilac)return;
+  if(mode||departing||arriving||near()&&!returning())return;
   const amber='#ffe1a3',red='#ff7766',pale='#fff6d7';
   const k=min(1.22,w/360,max(.74,h/680));
   c.save();c.translate(w/2,Math.max(w<510?91:64,h*.112));c.scale(k,k);
@@ -168,10 +175,15 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    c.fillStyle='#edceff';c.font='bold 18px Vazirmatn,Tahoma,sans-serif';
    c.fillText(sprigName(lang)+'  ✓',0,-12);c.restore();return
   }
-  c.fillText(onRope()?text[1]:x<0&&memory.lilac?text[3]:text[0],0,-23);
+  c.fillText(onRope()?text[touch?4:1]:returning()||x<0&&faceDir>0?text[3]:text[0],0,-25,316);
   c.direction='ltr';
   if(!onRope()){
-   c.fillStyle=amber;c.fillText(x<0&&memory.lilac?(touch?'⟶':'D   →'):(touch?'⟵':'←   A'),0,2);c.restore();return
+   const dir=returning()||x<0&&faceDir>0?1:-1;
+   c.fillStyle=amber;
+   if(!touch)c.fillText(dir>0?'D':'A',-dir*12,2);
+   c.translate(touch?0:dir*9,2);c.scale(dir,1);
+   stroke(c,amber,2,-11,0,10,0,4,-6);stroke(c,amber,2,10,0,4,6);
+   c.restore();return
   }
   c.shadowBlur=0;face(c,'#0c0e21cf',-120,0,-110,-9,110,-9,120,0,110,9,-110,9);
   const warn=abs(sway)>.7;
@@ -180,12 +192,16 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    rect(c,i*5.4-.8,-z,1.6,z*2,abs(i)>=15?red:(abs(i)<6?'#80f9d0':amber))
   }
   c.font='bold 16px monospace';
+  // Illuminate the countersteer a fraction early to cover reaction time.
+  const steer=correction();
   for(let d of [-1,1]){
-   const selected=d*sway<-.14;
-   face(c,'#0b0c229c',d*118,0,d*127,-11,d*160,-11,d*167,0,d*160,11,d*127,11);
-   c.fillStyle=selected?(warn?red:pale):'#d5cedf';
-   c.fillText(touch?(d<0?'↑':'↓'):(d<0?'W ↑':'↓ S'),d*144,0);
-   if(selected)stroke(c,c.fillStyle,1.5,d*131,12,d*157,12)
+   const selected=d===steer,color=selected?(warn?red:'#91ffd6'):'#201e36eb';
+   face(c,color,d*118,0,d*127,-12,d*160,-12,d*167,0,d*160,12,d*127,12);
+   c.fillStyle=selected?'#11132a':'#ece9fa';
+   if(!touch)c.fillText(d<0?'W':'S',d*152,1);
+   const xx=d*(touch?144:136);
+   stroke(c,c.fillStyle,2,xx,-6*d,xx,6*d,xx-5,d);
+   stroke(c,c.fillStyle,2,xx,6*d,xx+5,d)
   }
   c.translate(108*sway,0);
   haze(c,0,0,20,23,warn?'#ff5836ed':'#ded4ffbc');
@@ -195,17 +211,15 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
 
  function draw(c,w,h){
   if(!(w>0&&h>0))return;
-  const gifting=mode==='gift',trapped=mode==='trap',falling=mode==='fall',depth=falling?descent(age):0;
+  const gifting=mode==='gift',locked=mode==='lock',falling=mode==='fall',depth=falling?descent(age):0;
   const impact=falling?max(0,age-hitTime):0,strike=falling?age-slamTime:-slamTime;
   const chasm=sag(x),release=clamp(x,116,span-116);
   const base=min(h/502,w/400);
-  // Push in as the ram cocks. A short kick opens the frame at the strike,
-  // leaving room for the broken crown and the final plume of characters.
   const follow=smooth((depth-.28)/.72);
-  const pressure=trapped&&!reduced?smooth(age/1.12)*(.57-.13*smooth((age-trapStrike)/.16)):0;
+  const pressure=locked&&!reduced?.34*smooth(age/.56)*(1-smooth((age-1.6)/.85)):0;
   const zoom=pressure+.59*follow+.64*smooth(((falling?age:0)-hitTime+.2)/1.29)-.43*smooth(strike/.15)+.14*smooth((strike-.27)/1.3);
   const focus=smooth((118-x)/175)*(falling?1-follow:1);
-  const jolt=trapped&&age>=trapStrike&&!reduced?min(17,h*.021)*exp(-(age-trapStrike)*11):0;
+  const jolt=locked&&!reduced&&age>=.28?min(4,h*.006)*exp(-(age-.28)*14):0;
   const k=base*(1+min(1,w/(h*.96))*(reduced?.22*follow:zoom));
   const vw=w/k,vh=h/k,seek=x-min(vw*.095,104)*clamp((x+56)/225);
   const camX=seek+(falling?(release-seek)*smooth(age/1.57):0)-focus*(44-20*pressure);
@@ -237,7 +251,8 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    timber(c,left,right,false,sag,clock,sway);
    if(!reduced)spray(c,left,right,falling)
   }
-  if(!gifting&&left<chestX+70&&seeDeck)bankChest(c,chestX,clock,memory.lilac,trapped?age:0,reduced);
+  if(!gifting&&left<chestX+70&&seeDeck)bankChest(c,chestX,clock,memory.lilac,locked&&age<.57?age:0,reduced);
+  if(locked)keyEcho(c,chestX,age,reduced);
   if(falling){
    if(seeDeck)timber(c,left,right,true,sag,clock,sway);
    tumble(c,{hero,x,ground:chasm,age,depth,sway,t,release,reduced,stride,angle:faceDir,half:vw*.65+84,visible:camY+vh*.5>landing-150})
@@ -246,7 +261,7 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    haze(c,footX,chasm+4,36,7,'#080216ed');
    c.save();c.translate(footX,chasm-1);c.rotate((reduced?.08:.31)*sway);
    haze(c,0,-42,74,79,'#7134d490');
-   if(trapped)trapHero(c,hero,age,clock,reduced);
+   if(locked)turnBack(c,hero,age,clock,reduced);
    else hero(c,clock,faceDir,stride,speed,1,{crowned:true,swing:0});
    c.restore();
    timber(c,left,right,true,sag,clock,sway)
@@ -263,12 +278,13 @@ export function makeBridge({lang='en',reduced=false,cue=()=>{},announce=()=>{},h
    haze(c,w*.5,h*.37,w*.59,h*.64,'#7040ba79');c.restore()
   }
   if(gifting)film(c,w,h,age,giftStage);
-  if(trapped)noKeyTitle(c,w,h,age,chestText[1],lang,reduced);
+  if(locked)noKeyTitle(c,w,h,age,lang,reduced);
   hud(c,w,h);c.restore()
  }
  return {step,interact,draw,get progress(){return progress()},get balance(){return sway},
+  get onRope(){return onRope()&&!mode&&!result},get correction(){return correction()},
   get falling(){return mode==='fall'},get result(){return result},
-  get cinematic(){return mode==='gift'||mode==='trap'},
+  get cinematic(){return mode==='gift'||mode==='lock'},
   get canInspect(){return x<0&&!mode&&!result},
-  get prompt(){return mode||result||arriving||departing?'':x>span+40?text[2]:near()&&!memory.lilac?chestText[0]:''}}
+  get prompt(){return mode||result||arriving||departing?'':x>span+40?text[memory.lilac?6:memory.lockedChest?5:2]:near()&&!returning()?chestText[0]:''}}
 }

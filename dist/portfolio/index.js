@@ -2,7 +2,7 @@
   'use strict';
   const controls=document.querySelector('.shot-controls');
   const cover=document.querySelector('.backdrop');
-  const action=document.querySelector('.watch');
+  const action=document.querySelector('.feature-play');
   const room=window.FarlandFilms;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   if(controls && room && action){
@@ -29,7 +29,7 @@
       if(request!==ticket)return;
       cover.replaceChildren(shot);
       action.dataset.film=next.id;
-      action.href=room.link(next,'en');
+      action.href='/portfolio/films/#'+next.id;
       action.querySelector('strong').textContent='Watch '+next.title;
       action.querySelector('span').textContent=next.time;
       controls.querySelector('b').textContent=String(index+1).padStart(2,'0');
@@ -48,35 +48,168 @@
     });
   }
 
-  // The cover is a frame from the actual chapter. An unopened reel transfers
-  // no video bytes, including when a project links to a chapter by name.
-  const movie=document.querySelector('.reel-preview video');
-  const coverButton=document.querySelector('.reel-cover');
-  if(movie&&coverButton&&room){
-    const firstPoster=movie.poster;
-    let startAt=0;
-    function cueChapter(){
-      const link=Array.from(document.querySelectorAll('[data-chapter]')).find(el=>el.dataset.chapter===location.hash.slice(1));
-      if(!link&&location.hash&&location.hash!=='#top')return;
-      movie.pause();
-      startAt=link?Number(link.dataset.filmSeek):0;
-      if(movie.readyState){movie.currentTime=startAt;return;}
-      movie.controls=false;
-      movie.poster=link?room.base+'software-'+link.dataset.chapter+'.webp':firstPoster;
-      const name=link?.closest('article').querySelector('h3').textContent.replace('↗','').trim();
-      coverButton.setAttribute('aria-label',name?'Play from '+name:'Play software reel');
-      coverButton.querySelector('strong').textContent=name?'Play from '+link.textContent.trim():'Play reel';
-      coverButton.hidden=false;
+  // Keep a real link behind every action. A direct URL prepares the requested
+  // shot silently. Only the visitor's own Play action starts a video.
+  const cinema=document.querySelector('[data-cinema]');
+  const software=document.querySelector('[data-software]');
+  const plainClick=event=>event.button===0&&!event.defaultPrevented&&
+    !event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey;
+  const reveal=stage=>{
+    const top=stage.getBoundingClientRect().top;
+    const bottom=stage.querySelector('.reel-preview').getBoundingClientRect().bottom;
+    if(top<0||bottom>window.innerHeight)stage.scrollIntoView({block:'start',behavior:reduce.matches?'instant':'smooth'});
+  };
+  const setCurrent=(items,current)=>{
+    for(const element of items){
+      if(element===current)element.setAttribute('aria-current','true');
+      else element.removeAttribute('aria-current');
     }
-    const showPlayer=()=>{coverButton.hidden=true;movie.controls=true;};
-    movie.addEventListener('play',showPlayer);
-    coverButton.addEventListener('click',()=>{
-      showPlayer();
-      if(startAt)movie.currentTime=startAt;
-      movie.focus({preventScroll:true});movie.play().catch(()=>{});
+  };
+  const remember=link=>{
+    if(location.href!==link.href)history.pushState(null,'',link.href);
+  };
+
+  function preview(stage) {
+    const video=stage.querySelector('.film-screen');
+    const cover=stage.querySelector('.reel-cover');
+    const notice=stage.querySelector('.caution');
+    const credits=stage.querySelector('[data-credits]');
+    let offset=0;
+    if(notice){
+      cover.setAttribute('aria-describedby',notice.id);
+      video.setAttribute('aria-describedby',notice.id);
+    }
+    const ready=()=>{
+      video.controls=true;
+      cover.hidden=true;
+      if(credits)credits.hidden=false;
+    };
+    function play(time=offset){
+      ready();
+      if(time||video.readyState)video.currentTime=time;
+      video.focus({preventScroll:true});
+      video.play().catch(()=>{}); // Native controls are usable if the browser asks for a second tap.
+    }
+    function cue(time,poster,label){
+      offset=time;
+      video.pause();
+      if(label){
+        cover.querySelector('strong').textContent=label;
+        cover.setAttribute('aria-label',label+' · Software reel');
+      }
+      if(poster)video.poster=poster;
+      if(video.readyState){
+        video.currentTime=time;
+        ready();
+      }else{
+        video.controls=false;
+        cover.hidden=false;
+      }
+    }
+    video.addEventListener('play',ready);
+    cover.addEventListener('click',()=>play());
+    if(credits){
+      credits.hidden=!!notice;
+      credits.addEventListener('click',()=>{play(Number(credits.dataset.credits));reveal(stage);});
+    }
+    cue(0);
+    return {video,cover,cue,play,notice};
+  }
+
+  if(cinema){
+    const showing=cinema.querySelector('[data-showing]');
+    const status=cinema.querySelector('[data-screen-status]');
+    const choices=[...cinema.querySelectorAll('.playlist [data-pick]')];
+    const initial=showing.firstElementChild;
+    const first=initial.dataset.selection;
+    const versions=new Map([[first,initial.cloneNode(true)]]);
+    for(const template of cinema.querySelectorAll('template[data-player]')){
+      versions.set(template.dataset.player,template.content.firstElementChild);
+    }
+    const baseTitle=document.title;
+    let view;
+    function select(id,fromClick=false) {
+      if(!versions.has(id))return;
+      if(showing.firstElementChild.dataset.selection!==id){
+        const old=showing.querySelector('video');
+        old.pause();
+        old.removeAttribute('src');
+        old.load();
+        showing.replaceChildren(versions.get(id).cloneNode(true));
+        view=null;
+      }
+      const stage=showing.firstElementChild;
+      if(!view)view=preview(stage);
+      const title=stage.dataset.title;
+      document.title=id===first?baseTitle:title+' · Bardiya Alizadeh (Kabir)';
+      status.textContent=title;
+      setCurrent(choices,choices.find(link=>link.dataset.pick===id));
+      if(!fromClick)return;
+      // The memorial has a separate confirmation before the original's sound and flash.
+      if(view.notice&&!view.cover.hidden)view.cover.focus({preventScroll:true});
+      else view.play(0);
+      reveal(stage);
+    }
+    cinema.addEventListener('click',event=>{
+      const link=event.target.closest('a[data-pick]');
+      if(!link||!plainClick(event)||!versions.has(link.dataset.pick))return;
+      event.preventDefault();
+      remember(link);
+      select(link.dataset.pick,true);
     });
-    cueChapter();
-    window.addEventListener('hashchange',cueChapter);
+    const requested=location.hash.slice(1);
+    select(versions.has(requested)?requested:first);
+    window.addEventListener('hashchange',()=>select(location.hash.slice(1)||first));
+  }
+
+  if(software&&room){
+    const stage=software.querySelector('.stage');
+    const player=preview(stage);
+    const initialPoster=player.video.poster;
+    const heading=stage.querySelector('[data-now]');
+    const baseTitle=document.title;
+    const chapters=[...software.querySelectorAll('[data-chapter]')].map(link=>({
+      link, id:link.dataset.chapter, time:Number(link.dataset.filmSeek), name:link.querySelector('strong').textContent
+    }));
+    const find=id=>chapters.find(chapter=>chapter.id===id);
+    const choices=chapters.map(chapter=>chapter.link);
+    let active=null;
+    function mark(chapter){
+      if(active===chapter)return;
+      active=chapter;
+      heading.textContent=chapter?chapter.name:'Software reel';
+      setCurrent(choices,chapter?.link);
+    }
+    function select(chapter,fromClick=false){
+      const time=chapter?.time||0;
+      const poster=chapter?room.base+'software-'+chapter.id+'.webp':initialPoster;
+      const action=chapter?'Play '+chapter.name:'Play reel';
+      document.title=chapter?chapter.name+' · '+baseTitle:baseTitle;
+      mark(chapter);
+      if(fromClick){
+        player.play(time);
+        reveal(stage);
+      }else player.cue(time,poster,action);
+    }
+    software.addEventListener('click',event=>{
+      const link=event.target.closest('a[data-chapter],a[data-restart]');
+      if(!link||!plainClick(event))return;
+      event.preventDefault();
+      remember(link);
+      select(find(link.dataset.chapter),true);
+    });
+    player.video.addEventListener('timeupdate',()=>{
+      if(player.video.paused)return;
+      const t=player.video.currentTime+.008;
+      let current;
+      for(const chapter of chapters)if(chapter.time<=t)current=chapter;
+      mark(current);
+    });
+    select(find(location.hash.slice(1)));
+    window.addEventListener('hashchange',()=>{
+      const chapter=find(location.hash.slice(1));
+      if(chapter||!location.hash)select(chapter);
+    });
   }
 
   // A familiar little face from the grove. Seven keys, no storage.
@@ -91,7 +224,7 @@
     if(progress!==signature.length)return;
     progress=0;
     const mark=document.querySelector('.wordmark img');
-    if(mark.dataset.secret)return;
+    if(!mark||mark.dataset.secret)return;
     const src=mark.src;
     mark.dataset.secret='found';
     mark.src='/portfolio/kabir.svg';

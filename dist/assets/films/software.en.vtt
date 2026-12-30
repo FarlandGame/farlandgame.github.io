@@ -1,33 +1,36 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:03.067
-[Ticking, then soft keyboard chords]
-Software by Bardiya Alizadeh, known as Kabir.
+00:00:00.050 --> 00:00:01.980 line:4%
+[Click] Bardiya Alizadeh · Kabir
 
-00:00:03.067 --> 00:00:07.067
-GoldBrain · Bardiya and Armiya Alizadeh
-Nine months of work, archived before release.
+00:00:02.000 --> 00:00:04.980
+GoldBrain · Archived prototype
+Bardiya and Armiya Alizadeh
 
-00:00:07.067 --> 00:00:12.067
-Eleven themes and eight languages in Flutter.
-The server used Python and FastAPI.
+00:00:05.000 --> 00:00:07.480 line:4%
+Nine months of work.
+Nine lights turn on, one by one.
 
-00:00:12.067 --> 00:00:17.067
-RokhDesk · An Android booking app for a
-barbershop in Maragheh, with a Jalali calendar.
+00:00:07.500 --> 00:00:11.970
+Eleven themes, eight languages.
+Built with Flutter, Python and FastAPI.
 
-00:00:17.067 --> 00:00:20.067
-Farland Auto Clicker for Windows
-Separate left and right click controls.
+00:00:12.000 --> 00:00:16.970
+RokhDesk · Android booking software for
+a barbershop, with a Jalali calendar.
 
-00:00:20.067 --> 00:00:23.567
-Frame Grade · Compare two colour grades.
-Built with Codex.
+00:00:17.000 --> 00:00:19.970
+[Clicks] Farland Auto Clicker for Windows.
+Separate left and right controls.
 
-00:00:23.567 --> 00:00:27.067
-Motion Timing Desk · One path, three rhythms.
-Built with Codex.
+00:00:20.000 --> 00:00:23.470
+Frame Grade · Compare a photo before and after
+color grading. Built with Codex.
 
-00:00:27.067 --> 00:00:30.000
-[Music resolves] Bardiya Alizadeh (Kabir)
+00:00:23.500 --> 00:00:26.970
+Motion Timing Desk · Test different speeds
+along one path. Built with Codex.
+
+00:00:27.000 --> 00:00:29.950 line:4%
+[Music fades] Bardiya Alizadeh, known as Kabir.
 farlandgame.github.io/portfolio/

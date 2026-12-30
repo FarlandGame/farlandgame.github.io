@@ -117,11 +117,9 @@
 
     return {drift,shaft,halo,shade,pearl,reefs,minnows};
   }
-  window.createCyanOcean=function(c,plate,fx){
+  window.createCyanOcean=function(c,plate){
     const {drift,shaft,halo,shade,pearl,reefs,minnows}=scenery??=makeScenery();
-    let w,h,m,sun,span,cover,surface,reflections,floor;
-    const wake=[];
-    let serial=0;
+    let w,h,m,sun,span,cover,surface;
     function resize(width,height){
       w=width;h=height;m=min(w,h);
       cover=max(w,1.777*h);
@@ -152,16 +150,8 @@
           (w-cover)*.35-9*step+shift,j*step,cover+18*step,4*step+.8);
       }
     }
-    // Let a fingertip drag a small pool of refracted daylight. All samples
-    // use normalised coordinates, so a phone turn never stretches the trail.
-    function touch(x,y,t,pressed){
-      const last=wake.at(-1);
-      if(last&&!pressed&&(t-last.t<.042||Math.hypot(last.x*w-x,last.y*h-y)<.018*m))return;
-      if(wake.length===14)wake.shift();
-      wake.push({x:x/w,y:y/h,t,pressed,id:serial++});
-    }
-    function light(t,opacity,d,spot){
-      const x=sun+sin(t*.72)*m*.042+(spot?(spot.x-sun)*spot.power*.086:0), y=h*(.035-.02*d);
+    function light(t,opacity,d){
+      const x=sun+sin(t*.72)*m*.042, y=h*(.035-.02*d);
       waterline(t,opacity);
       c.globalCompositeOperation='screen';
       c.globalAlpha=opacity*(.33+.13*sin(t*1.25));
@@ -195,79 +185,6 @@
       }
       c.globalCompositeOperation='source-over';
     }
-    // A foreshortened patch of the very same light seen on the cube faces.
-    // The top vanishes towards the horizon and the near edge opens out.
-    function seabed(t,opacity,d,spot){
-      if(!fx)return;
-      if(!reflections)reflections=tile(340,340,g=>{
-        g.drawImage(fx.caustic(),0,0);
-        g.globalCompositeOperation='source-in';g.fillStyle='#60fbff';g.fillRect(0,0,340,340);
-        g.globalCompositeOperation='destination-in';
-        g.fillStyle=gradient(g.createRadialGradient(170,170,0,170,170,168),[
-          [0,'#000'],[.47,'#000a'],[1,'#0000']
-        ]);
-        g.fillRect(0,0,340,340);
-      });
-      if(!floor)floor=tile(620,256,g=>{
-        for(let y=0;y<256;y++){
-          const u=y/256,band=470*(.72+u*.58),dx=310+9*sin(6*u);
-          g.drawImage(reflections,0,340*u,340,340/256,dx-band*.5,y,band,1);
-        }
-      });
-      c.save();
-      c.globalCompositeOperation='lighter';
-      const cx=w*(.46+.085*sin(t*.31)),height=m*.35;
-      const y=h-.71*height+height*.065*sin(t*.7);
-      const width=max(w*1.62,m*2.15);
-      c.globalAlpha=opacity*(.17+.045*cos(t*.81))*(1-.38*d);
-      c.drawImage(floor,cx-width*.5,y,width,height);
-      if(spot){
-        const r=m*(.32+.015*cos(t*3));
-        c.globalAlpha=opacity*spot.power*.42;
-        c.drawImage(halo,spot.x-r,spot.y-r,r*2,r*2);
-        c.globalAlpha=opacity*spot.power*.34;
-        c.drawImage(reflections,spot.x-r,spot.y-.51*r,r*2,1.02*r);
-        const origin=sun+(spot.x-sun)*.23;
-        c.transform(1,0,(spot.x-origin)/max(h*.23,spot.y),1,origin,-m*.03);
-        c.globalAlpha=opacity*spot.power*.27;
-        c.drawImage(shaft,-m*.077,0,m*.154,spot.y+r*1.5);
-      }
-      c.restore();
-    }
-    function ripples(t,a){
-      c.save();
-      for(let i=0;i<wake.length;i++){
-        const p=wake[i],dt=t-p.t,strength=a*(1-clamp(dt/1.7))**2;
-        const x=p.x*w,y=p.y*h;
-        // The nearest bubbles move a little faster than the blue dust.
-        for(let j=0;j<(p.pressed?14:3);j++){
-          const q=drift[(p.id*3+j*13)%drift.length];
-          const size=m*(.003+.011*q.scale)*(p.pressed?1.09:.78);
-          const glide=m*(1-Math.exp(-dt*3.1))*(p.pressed?.068:.023);
-          const bx=x+glide*cos(q.p)+dt*m*.019*sin(q.p+dt*4);
-          const by=y+glide*sin(q.p)-m*dt*(.063+.146*q.rate);
-          c.globalAlpha=strength*(.46+.49*q.scale);
-          c.drawImage(pearl,bx-size,by-size,size*2,size*2);
-        }
-        if(!p.pressed||dt>1.27)continue;
-        c.save();c.translate(x,y);c.rotate(-.16);
-        c.globalCompositeOperation='lighter';c.lineCap='round';
-        for(let j=0;j<3;j++){
-          const u=clamp((dt-j*.088)/1.07);
-          if(!u||u===1)continue;
-          const r=m*(.012+.204*(1-(1-u)**2));
-          c.strokeStyle=j?'#58e5ff':'#bafffa';
-          c.lineWidth=max(.8,.003*m*(1-u));
-          c.globalAlpha=a*(.8-j*.17)*(1-u)**1.85;
-          for(let k=0;k<4;k++){
-            const start=k*.25*tau+u*.28-j*.33;
-            c.beginPath();c.ellipse(0,0,r,r*(.36+.07*u),0,start,start+1.31);c.stroke();
-          }
-        }
-        c.restore();
-      }
-      c.restore();
-    }
     // Longer shafts sweep across the playfield. Against the darker ocean a
     // passing band of light catches individual motes and turbulent eddies.
     function currents(t,a){
@@ -292,16 +209,6 @@
         function y(u){
           return altitude+m*(.078*sin(u*5+phase*dir+j*2)+.026*cos(u*12-phase));
         }
-        // A broken glint along the current, never a solid line through a target.
-        c.beginPath();
-        for(let i=0;i<36;i++){
-          const u=((i+t*dir*2.7+36)%36+36)%36/36;
-          if(sin(u*14+phase)*cos(u*29-phase)<.06)continue;
-          const x=start+len*u, z=y(u), l=.023*len;
-          c.moveTo(x-l,z);c.quadraticCurveTo(x,z+sin(u*32+phase)*m*.006,x+l,y(u+.021));
-        }
-        c.lineWidth=max(.7,m*.0014); c.strokeStyle='#50eaff';
-        c.globalAlpha=a*.20;c.stroke();
         for(let i=0;i<28;i++){
           const p=drift[j*28+i];
           const u=((p.x+t*dir*(.064+.029*p.rate))%1+1)%1;
@@ -316,7 +223,7 @@
       }
       c.restore();
     }
-    function shoal(t,a,n,spot){
+    function shoal(t,a,n){
       const dir=n===1?-1:1;
       const v=(t*(.049-.009*n)+[.095,.69,.32][n])%1;
       const front=(v*1.69-.12)*w;
@@ -329,20 +236,14 @@
         const px=front-lag+.018*m*cos(t*1.25+p.p);
         if(px<-.06*w||px>w)continue;
         const wave=t*.73-p.x*3.1+n;
-        let py=y+m*((.043+.119*p.x)*(p.y-.5)+.038*sin(wave)+.004*sin(5*t+p.p));
-        let dodge=0;
-        if(spot){
-          const dx=px-(dir===1?spot.x:w-spot.x),dy=py-spot.y;
-          dodge=spot.power*clamp(1-(dx*dx+dy*dy)/(.085*m*m))**2;
-          py+=(dy<0?-1:1)*dodge*m*(.06+p.scale*.059);
-        }
+        const py=y+m*((.043+.119*p.x)*(p.y-.5)+.038*sin(wave)+.004*sin(5*t+p.p));
         const size=max(.75,Math.round(m*(.0011+.0017*p.scale)*(1-.14*n)*2)/2);
-        const tail=Math.round(1+sin(t*(6+p.rate*3)+p.p+dodge*3));
+        const tail=Math.round(1+sin(t*(6+p.rate*3)+p.p));
         c.globalAlpha=a*(.46+.47*p.rate)*(.86+.14*cos(t*2+p.p));
         c.drawImage(minnows[tail],Math.round(px),Math.round(py),13*size,7*size);
         const glint=max(0,cos(wave*2+p.p))**9;
-        if(glint>.05||dodge>.1){
-          c.globalAlpha=a*(.55*glint+.42*dodge);c.fillStyle='#89fdf8';
+        if(glint>.05){
+          c.globalAlpha=a*.55*glint;c.fillStyle='#89fdf8';
           c.fillRect(Math.round(px+size*5),Math.round(py+size),size*4,size);
         }
       }
@@ -393,14 +294,10 @@
     function draw(time,opacity,depth=0){
       if(!w||!h||opacity<=0)return;
       const d=clamp(depth), t=time;
-      while(wake.length&&t-wake[0].t>1.7)wake.shift();
-      const p=wake.at(-1);
-      const spot=p&&{x:p.x*w,y:p.y*h,power:(1-clamp((t-p.t-.19)/1.5))**2};
       c.save();
-      light(t,opacity,d,spot);
-      seabed(t,opacity,d,spot);
+      light(t,opacity,d);
       currents(t,opacity*(.47+.53*d));
-      for(let n=0;n<3;n++)shoal(t,opacity*(.85-.44*d),n,spot);
+      for(let n=0;n<3;n++)shoal(t,opacity*(.85-.44*d),n);
       garden(t,opacity,d,0);garden(t,opacity,d,1);
       if(d>0){
         // Attenuate only the code column. The game applies its own full veil.
@@ -414,9 +311,8 @@
           c.drawImage(pearl,(i%2?x:w-x)-radius,h*(1-v)-radius,2*radius,2*radius);
         }
       }
-      if(spot)ripples(t,opacity);
       c.restore();
     }
-    return {resize,draw,touch,reset:()=>{wake.length=serial=0;}};
+    return {resize,draw};
   };
 })();

@@ -251,7 +251,7 @@ let visitedWorld=null;
 window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initial,geometry,drawScene,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
  const words=labels[lang]||labels.en,screen=document.createElement('section');screen.className='violet-screen';screen.lang=labels[lang]?lang:'en';screen.dir=lang==='fa'?'rtl':'ltr';
  screen.innerHTML='<canvas class="violet-canvas" aria-hidden="true"></canvas><div class="violet-scan" aria-hidden="true"></div><div class="violet-nav"><button type="button" data-violet-back></button><div class="violet-tools"><button type="button" data-violet-mute></button><button type="button" data-violet-replay></button></div></div><div class="violet-signal" aria-hidden="true"><span>FARLAND_GAME / VIOLET</span><span data-violet-channel>CHANNEL_03</span></div><button type="button" class="violet-continue" data-violet-continue hidden><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" fill="none"><path d="M2.5 6.75 12 1.5l9.5 5.25v10.5L12 22.5l-9.5-5.25ZM2.5 6.75 12 12l9.5-5.25M12 12v10.5"/><path d="M7 9.3v5.3l5 2.8 5-2.8V9.3"/></svg><span data-violet-label></span><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none"><path d="m12 4 8 8-8 8M20 12H2"/></svg></button><span role="status" aria-live="polite" class="sr" data-violet-status></span>';
- const directMap=['crown','crossing','bridge','chest','chest-locked','hunt'].includes(shortcut);
+ const directMap=['crown','crossing','bridge','chest','chest-locked','hunt','red-water','last-light','rockfall','bridge-return','afterfall','homecoming'].includes(shortcut);
  const $=s=>screen.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d',{alpha:false,willReadFrequently:directMap});if(!c)return null;
  const refParams=new URLSearchParams(location.search);
  const reference=refParams.get('violetAudio')==='local'||refParams.get('violetReference')==='local'?
@@ -479,7 +479,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
 
  let grove=null,worldModule=null,worldJobs=null,attempt=0,worldReady=false;
  function fetchWorld(){
-  if(!worldModule)worldModule=import('./grove.mjs?v=49').then(module=>visitedWorld=module).catch(error=>{
+  if(!worldModule)worldModule=import('./grove.mjs?v=50').then(module=>visitedWorld=module).catch(error=>{
    console.warn('Violet forest unavailable',error);worldModule=null;return null
   });
   return worldModule
@@ -497,11 +497,11 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   retry.textContent=lang==='fa'?'بارگذاری دوبارهٔ جنگل':'Reload forest';
   retry.addEventListener('click',()=>{const url=new URL(location.href);url.searchParams.set('intro',directMap||shortcut==='keyfilm'?shortcut:'grove');location.replace(url.href)},opts);screen.append(retry)
  }
- const crownedPreview=['crown','crossing','bridge','chest','chest-locked','hunt','castle','verdict','ruin'].includes(shortcut);
+ const crownedPreview=directMap||['castle','verdict','ruin','abyss','green-bloom','citadel','reckoning'].includes(shortcut);
  let pcPreview=false;
  function loadWorld(directPC=false){
   pcPreview=directPC;
-  if(directPC) import('./desktop.mjs?v=42').catch(()=>{});
+  if(directPC) import('./desktop.mjs?v=50').catch(()=>{});
   setStage('loading');const ticket=++attempt;
   fetchWorld().then(module=>{
    if(dead||ticket!==attempt)return;
@@ -509,7 +509,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
    // Both routes mount the same world. Only the shortcut borrows the crown.
    const previewCrown=shortcut==='keyfilm'&&!transmission;
    if(previewCrown)startKeyFilm(module);
-   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview,{w,h,shortcut})
+   worldJobs=module.prepare(pcPreview,!!transmission,previewCrown||crownedPreview||shortcut==='key-warning'&&!!transmission,{w,h,shortcut})
   }).catch(unavailable)
  }
  // Keep the frame already on the canvas behind the inventory. Resize and
@@ -1070,7 +1070,7 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   else if(phase==='grove')grove?.draw(c,w,h);
   else if(phase==='hold')finale?.black(c,w,h);
  }
- function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;choice=visitedWorld?.keyChoice(screen,lang,go,audio.cue);audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
+ function showReady(){if(phase!=='intro')return;setStage('ready');go.hidden=false;choice=visitedWorld?.keyChoice(screen,lang,go,audio.cue,shortcut==='key-warning');audio.cue('ready');if(document.activeElement===root||document.activeElement===replay)go.focus({preventScroll:true})}
  function start(){
   if(phase!=='ready'||go.hidden||dead)return;
   const special=choice?.selected();clearChoice();
@@ -1104,8 +1104,17 @@ window.createFarlandVioletMode=function({root,lang,reduced,shortcut,colors,initi
   if(phase==='hold'&&e.target===screen)screen.classList.toggle('violet-tools-visible')
  },opts);window.addEventListener('resize',layout,opts);document.addEventListener('visibilitychange',visibility,opts);
  syncSound();root.classList.add('violet-active');root.append(screen);root.focus({preventScroll:true});layout();
- if(shortcut){
-  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!['grove','maze','pond','stone','keyfilm','crown','crossing','bridge','chest','chest-locked','hunt','ruin'].includes(shortcut));draw();
+ if(shortcut==='key-warning'){
+  // A local preview of the offer. Never write an earned key to the live cycle.
+  restart();
+  fetchWorld().then(module=>{
+   if(dead||shortcut!=='key-warning')return;
+   if(!module){unavailable();return}
+   if(phase==='ready'){clearChoice();choice=module.keyChoice(screen,lang,go,audio.cue,true)}
+   else showReady();
+  });
+ }else if(shortcut){
+  go.hidden=true;picks.forEach(b=>b.hidden=true);loadWorld(!directMap&&!['grove','maze','pond','stone','keyfilm','ruin'].includes(shortcut));draw();
   if(!document.hidden)raf=requestAnimationFrame(loop)
  }else{
   restart();

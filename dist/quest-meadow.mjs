@@ -176,6 +176,7 @@ function citadel(){
 // Three fixed landmarks. Bake the stonework once under the horseback ride.
 // Their different depths separate the fortresses as the player moves sideways.
 export const gate={x:-8,z:87}
+export const planter={x:gate.x,z:gate.z-4.8}
 function highCourt(){
  const c=layer(960,480),rand=random(458)
  const wall=(x,y,w,h)=>{
@@ -250,7 +251,7 @@ function highCourt(){
  return c.canvas
 }
 function courtView(tower,castle){
- return function draw(c,w,h,y,f,x,z,sa,ca,t){
+ return function draw(c,w,h,y,f,x,z,sa,ca,t,portal){
   for(const [X,Z,span,sprite] of [[-49,125,37,castle],[38,117,42,castle],[gate.x,gate.z,36,tower]]){
    const d=(X-x)*sa+(Z-z)*ca
    if(d<2)continue
@@ -262,6 +263,7 @@ function courtView(tower,castle){
    if(X>0){c.translate(2*mid,0);c.scale(-1,1)}
    c.drawImage(sprite,mid-size*.5,foot-height,size,height)
    if(sprite===tower){
+    portal?.(c,mid,foot,size/960)
     c.fillStyle='#3d3050'
     for(let j=0;j<7;j++){
      const dx=mid+size*(.26*sin(t*.155+j*.09)+.075*cos(j*3))
@@ -326,9 +328,18 @@ function stamp(dest,W,H,card,x,y,w,h,wind,crop){
 }
 
 const aw=88,ah=240,count=16,tile=1.8,stride=.365,sw=168,sh=114
-function* garden(){
+function* garden(royal){
  const r=random(551),stalk=layer(aw*count,ah)
- const palette=[
+ const palette=royal?[
+  ['#14534a','#2eb277','#79ffd3','#dbfff0'],
+  ['#296142','#79ce55','#c8ff8a','#f4ffcd'],
+  ['#1f594c','#48bc81','#83eab9','#efffd1'],
+  ['#337e48','#64ce60','#a5f06e','#eaffc7'],
+  ['#1c4f42','#319b60','#5df299','#cdfebd'],
+  ['#286449','#43ba86','#7df3b3','#bbffdf'],
+  ['#236244','#6cad40','#a9f969','#dcffbf'],
+  ['#47745b','#79c790','#d8ffc1','#f5ffdc']
+ ]:[
   ['#932860','#d34893','#ff8aca','#ffd6ec'],
   ['#b62d64','#e75c8a','#ffaac6','#fff6ee'],
   ['#ae4489','#d45ba1','#ffadc8','#ffeeff'],
@@ -362,7 +373,7 @@ function* garden(){
    poly(c,grass[bright],x,j,x+s*l*.58,j-.56*a,x+s*l,j-a,x+s*l*.56,j-.44*a+v*.48)
    poly(c,grass[min(5,bright+2)],x,j,x+s*l*.49,j-.56*a-1,x+s*l,j-a,x+s*l*.54,j-.53*a)
   }
-  // Pink foxgloves, with a darker throat under each hanging bell.
+  // Foxgloves,  with a darker throat under each hanging bell.
   const len=79+r()*26
   for(let j=0;j<34;j++){
    const v=j/34,y=3+len*v,x=axis(y),s=sin(j*2.4+arc)
@@ -476,7 +487,7 @@ function queue(){
 function* bake(royal){
  const pan=yield* horizon()
  const castle=citadel(),court=royal?courtView(highCourt(),castle):null
- const {flower,clump,groups}=yield* garden()
+ const {flower,clump,groups}=yield* garden(royal)
  const r=random(796)
  // Stable world coordinates for every root. There are no animated rows
  // following the camera as it turns past the starting point.
@@ -484,11 +495,12 @@ function* bake(royal){
  for(let j=0;j<(royal?433:338);j++){
   if(!(j%72))yield
   const z=-57+(j+r()*.65)*stride,left=-58-r()*tile
-  const path=royal?z*gate.x/gate.z+.61*sin(z*.43):z*.174+1.32*sin(z*.4),cells=[]
+  const path=royal?z*gate.x/planter.z+.53*sin(z*.43)*(1-smooth((z-64)/12)):z*.174+1.32*sin(z*.4),cells=[]
   for(let i=0;i<68;i++){
    const x=left+i*tile,u=abs(x-path),v=(x-4)**2+(z-24)**2
    const free=max(1-smooth((u-.25)/.94),royal?0:1-smooth((v-2.1)/4.3))
-   const size=1-free*(.32+r()*.22)
+   const potDistance=royal?(x-planter.x)**2+(z-planter.z)**2:Infinity
+   const size=(1-free*(.32+r()*.22))*(royal?(.16+.84*smooth((potDistance-2.3)/10))*(1-.65*free*smooth((z-67)/13)):1)
    cells.push({kind:floor(r()*36),x,size,jitter:(r()-.5)*stride})
   }
   rows.push({z,left,cells})
@@ -501,7 +513,7 @@ function* bake(royal){
  }
  const pollen=Array.from({length:54},()=>[r(),r(),r(),r()])
  const field=new Uint32Array(256)
- const tones=[[0,177,131,128],[.04,209,140,161],[.09,176,112,137],[.17,105,132,66],[.42,39,71,33],[1,20,46,22]]
+ const tones=royal?[[0,102,160,114],[.04,131,200,117],[.09,80,170,89],[.17,73,141,62],[.42,39,71,33],[1,20,46,22]]:[[0,177,131,128],[.04,209,140,161],[.09,176,112,137],[.17,105,132,66],[.42,39,71,33],[1,20,46,22]]
  for(let i=0,j=0;i<256;i++){
   if(tones[j+1][0]<i/255)j++
   const a=tones[j],b=tones[j+1],p=(i/255-a[0])/(b[0]-a[0])
@@ -524,7 +536,7 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
  const c=canvas.getContext('2d'),q=queue()
  const {pan,castle,court,flower,clump,groups,rows,grass,pollen,field}=prepared.finish()
  let cw=0,ch=0,stage,patch,pixels
- return function draw(t,x,z,reduced=false,figure,yaw=0,pitch=0,actorX=4,actorZ=24){
+ return function draw(t,x,z,reduced=false,figure,yaw=0,pitch=0,actorX=4,actorZ=24,portal){
   const w=canvas.width,h=canvas.height,motion=reduced?0:t
   const density=min(1,sqrt(227000/(w*h))),W=max(1,round(w*density)),H=max(1,round(h*density))
   const f=max(W*.39,min(H*.94,W*1.4)),ox=.5*W,oy=.48*H
@@ -537,7 +549,7 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
   c.save();c.imageSmoothingEnabled=true
   mountains(pixels,W,H,f,ox,oy,si,co,origin,yaw,x,z,pan,motion)
   // Horizontal ray intersections with the grass. Far blades merge into
-  // a band of pink before the first few rows of individually drawn bells.
+  // a band of colour before the first few rows of individually drawn bells.
   for(let j=border;j<H;j++){
    const slope=(j+.5-origin)*co/f,d=eye*(co+(j+.5-oy)*si/f)/slope
    if(slope<.206){pixels.fill(field[min(255,slope*460|0)],j*W,(j+1)*W);continue}
@@ -548,7 +560,7 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
   // Project the towers from their single permanent location.
   const tx=-12.3-x,tz=172-z,depth=tx*sa+tz*ca,side=tx*ca-tz*sa
   function palace(){
-   if(court)return court(c,w,h,origin*h/H,f*w/(W*co),x,z,sa,ca,motion)
+   if(court)return court(c,w,h,origin*h/H,f*w/(W*co),x,z,sa,ca,motion,portal)
    if(depth<=1||abs(side)>ox*depth*co/f+25)return
    const width=39*f*w/(depth*co*W),cx=(ox+f*side/(depth*co))*w/W
    const y=origin*h/H
@@ -575,6 +587,7 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
     const distance=dx*dx+vz*vz
     if(distance>limit*limit)continue
     const {kind,size}=cell
+    if(court&&row.z+cell.jitter>gate.z-.65&&abs(cell.x-gate.x)<22)continue
     const breeze=wind+.042*sin(motion*2.03+cell.x*.8+row.z*.34)
     if(distance>8.6*8.6){
      if(d<1||abs(u)>d*co*slope+1.7)continue
@@ -593,7 +606,9 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
       const dep=d+root*sa+off*ca,pos=u+root*ca-off*sa
       if(dep<.22||abs(pos)>dep*slope*co+.81)continue
       // Stems along the guardian's stride part instead of masking its head.
-     const clearance=court?.33+.67*smooth(((cell.x+root-actorX)**2+(row.z-actorZ)**2-1.55)/4):1
+     const clearance=court?min(.33+.67*smooth(((cell.x+root-actorX)**2+(row.z-actorZ)**2-1.55)/4),
+       1-smooth((row.z-77)/4)*(1-smooth((abs(cell.x+root-planter.x)-1.64)/.92))):1
+     if(clearance<.09)continue
      const hh=height*size*clearance*min(1,.56+.36*dep),a=eye+heightShift,b=a-hh
       const p=f/max(.1,dep*co-b*si),top=origin+b*p/co
       if(top>=H)continue
@@ -614,13 +629,64 @@ export function makeMeadow(canvas,prepared=prepareMeadow()){
    if(y>h||y+l<0)return
    const start=court?y-.24*l:y
    const drift=c.createLinearGradient(0,start,0,y+l)
-   if(court)drift.addColorStop(0,'#ae7e8a00')
+   if(court){
+    drift.addColorStop(0,'#a6daae00');drift.addColorStop(.22,'#d0e9b339')
+    drift.addColorStop(1,'#aaffe200');box(c,drift,0,start,w,l+y-start);return
+   }
    drift.addColorStop(court?.19:0,'#ae7e8a65');drift.addColorStop(.22,'#d18cac44')
    drift.addColorStop(.57,'#cf95aa28');drift.addColorStop(1,'#ee9fb500')
    box(c,drift,0,start,w,l+y-start)
   }
   let pending=!!figure&&mark.visible
-  if(court){show(0);palace();haze();pixels.fill(0,border*W)}
+  if(court){
+   show(0);palace();haze();pixels.fill(0,border*W)
+   // Trapezoid in the ground plane, running under the planter to the gate.
+   // It narrows at the foot of the tower instead of landing on the horizon.
+   if(z>57){
+    const point=(X,Z,dy=0)=>{
+     const depth=(X-x)*sa+(Z-z)*ca;
+     if(depth<.05)return null;
+     const a=f/(depth*co);
+     return [(ox+a*((X-x)*ca-(Z-z)*sa))*w/W,(origin+a*(eye-dy))*h/H]
+    }
+    c.save();c.globalAlpha=smooth((z-57)/13);
+    const a=gate.x;
+    for(let j=0;j<19;j++){
+     const d=gate.z-.47*j;
+     if(d<z-.46)continue;
+     const q=[point(a-1.43,d,j<3?.36-j*.12:0),point(a+1.43,d,j<3?.36-j*.12:0),
+      point(a+1.43,d-.48,j<3?.36-j*.12:0),point(a-1.43,d-.48,j<3?.36-j*.12:0)];
+     if(!q.every(Boolean))continue;
+     poly(c,j%2?'#ceb29e':'#c0a697',...q.flat());
+     if(j<3){
+      const front=(xx,dy)=>point(xx,d-.48,.36-j*.12-dy);
+      const l=front(a-1.43,.121),r=front(a+1.43,.121);
+      if(l&&r){
+       poly(c,'#825f5a',...q[3],...q[2],...r,...l);
+       const line=(u,v,tint)=>{
+        if(!u||!v)return;
+        c.strokeStyle=tint;c.beginPath();c.moveTo(...u);c.lineTo(...v);c.lineWidth=1.2;c.stroke()
+       };
+       line(front(a-1.43,.022),front(a+1.43,.022),'#543d4d');
+       line(front(a-1.43,.045),front(a+1.43,.045),'#d29870');
+       for(let i=0;i<3;i++){
+        const xx=a-1.08+i*.82+(j%2)*.39;
+        line(front(xx,.049),front(xx,.12),'#513842');
+        line(point(xx,d,.36-j*.12),front(xx,0),'#9b7e79');
+       }
+       line(q[0],q[1],'#ffdfae');
+      }
+     }
+     c.beginPath();c.moveTo(...q[2]);c.lineTo(...q[3]);c.strokeStyle='#59405488';c.lineWidth=1;c.stroke();
+     for(let i=0;i<3;i++){
+      const xx=a-1.14+i*.92+(j%2)*.35;
+      const b=point(xx,d-.035),f=point(xx,d-.446);
+      if(b&&f&&j>=3){c.beginPath();c.moveTo(...b);c.lineTo(...f);c.strokeStyle='#60445c4a';c.stroke()}
+     }
+    }
+    c.restore()
+   }
+  }
   function guest(){
    if(court)show(border)
    else{show(0);palace();haze()}

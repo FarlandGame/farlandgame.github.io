@@ -29,3 +29,23 @@
 .project-page:has(.featured-case){background:linear-gradient(155deg,#25192f 0,#150f1c 34rem);color:#f8f3fa;--muted:#d1c4d8;--line:#705f78}
 .featured-case .static-image{color:#302236}.featured-case .static-actions .archive-go{color:#f1d9ff}.featured-case .asset-links .study-link:focus-visible{outline-offset:2px}
 .featured-case .case-mast .hot{margin-block-start:14px}.featured-case .case-mast .category{font-weight:680}.shot-study header{background:transparent;position:static}
+
+.project-page .case-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px;
+  margin-block:1.35rem .5rem;
+}
+.project-page .case-actions .study-link {
+  min-height:46px; margin:0; justify-content:center; text-align:center;
+}
+.project-page .case-actions .case-watch {
+  flex-wrap:nowrap; gap:.65em; font-weight:720;
+  color:#211623; background:var(--case-accent);
+}
+.project-page .case-actions .case-watch svg {flex:none}
+.project-page .case-actions .case-watch span {font-size:inherit; color:inherit}
+.project-page .case-actions .case-watch:is(:hover,:focus-visible) {
+  background:#fffbf2; text-decoration:none;
+}
+@media (max-width:425px) {
+  .project-page .case-actions .study-link {width:100%}
+}

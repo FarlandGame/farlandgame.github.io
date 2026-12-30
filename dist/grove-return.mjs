@@ -6,7 +6,7 @@ import {violetOffer} from './grove-cycle.mjs'
 import {keyIcon} from './key-model.mjs?v=34'
 
 const labels={
- fa:['میخوای از کلید بنفش استفاده کنی؟','اول کلید بنفش رو پیدا کن.','اول تاج رو به Farland_game بده و «نه» رو انتخاب کن.','ورود با کلید بنفش'],
+ fa:['می‌خوای از کلید بنفش استفاده کنی؟','اول کلید بنفش رو پیدا کن.','اول تاج رو به Farland_game بده و «نه» رو انتخاب کن.','ورود با کلید بنفش'],
  en:['Use the violet key?','Find the violet key first.','Crown Farland_game and choose “No” first.','Enter with the violet key'],
  es:['¿Usar la llave violeta?','Primero encuentra la llave violeta.','Corona a Farland_game y elige «No».','Entrar con la llave violeta'],
  ru:['Использовать фиолетовый ключ?','Сначала найди фиолетовый ключ.','Коронуй Farland_game и выбери «Нет».','Войти с ключом'],
@@ -14,8 +14,14 @@ const labels={
  ko:['보라색 열쇠를 사용할까요?','먼저 보라색 열쇠를 찾으세요.','Farland_game에게 왕관을 씌우고 ‘아니요’를 선택하세요.','보라색 열쇠로 입장'],
  zh:['使用紫色钥匙吗？','先找到紫色钥匙。','先为 Farland_game 加冕，再选择“否”。','用紫色钥匙进入']
 }
-export function keyChoice(screen,lang,go,click){
- const offer=violetOffer()
+const warning={
+ fa:'بدون کلید سبز وارد نشوید.',en:'Do not enter without the green key.',
+ es:'No entres sin la llave verde.',ru:'Не входи без зелёного ключа.',
+ ja:'緑の鍵を持たずに入らないでください。',ko:'초록색 열쇠 없이 들어가지 마세요.',zh:'没有绿色钥匙请勿进入。'
+}
+export function keyChoice(screen,lang,go,click,preview=false){
+ const current=()=>preview?{available:true}:violetOffer()
+ const offer=current()
  if(!offer)return null
  const [title,missing,uncrowned,confirm]=labels[lang]||labels.en
  const label=go.querySelector('[data-violet-label]'),regular=label.textContent
@@ -23,7 +29,12 @@ export function keyChoice(screen,lang,go,click){
  toggle.type='button';toggle.className='violet-lock';toggle.disabled=!offer.available
  toggle.setAttribute('aria-pressed','false')
  toggle.innerHTML=keyIcon('violet')+'<span>'+title+'</span><i aria-hidden="true"></i>'
- if(!offer.available){
+ if(offer.available){
+  const alert=document.createElement('small')
+  alert.className='emerald-warning'
+  alert.textContent=warning[lang]||warning.en
+  toggle.querySelector('span').append(alert)
+ }else{
   const hint=document.createElement('small')
   hint.textContent=offer.violetKey?uncrowned:missing
   toggle.querySelector('span').append(hint)
@@ -31,14 +42,14 @@ export function keyChoice(screen,lang,go,click){
  screen.insertBefore(toggle,go);screen.classList.add('violet-return')
  let use=false
  toggle.onclick=()=>{
-  use=!!(violetOffer()?.available&&!use)
+  use=!!(current()?.available&&!use)
   toggle.setAttribute('aria-pressed',String(use))
   label.textContent=use?confirm:regular
   go.setAttribute('aria-label',label.textContent)
   click('lock',+use)
  }
  return {
-  selected:()=>use&&!!violetOffer()?.available,
+  selected:()=>use&&!!current()?.available,
   remove(){
    toggle.remove();screen.classList.remove('violet-return')
    label.textContent=regular;go.setAttribute('aria-label',regular)

@@ -33,3 +33,6 @@
 [data-studio-motion=off] .studio-sound-bars i{animation:none!important}
 @media(max-width:980px){.studio-sound{min-width:37px;min-height:36px;padding:0}.studio-sound-label{display:none}}
 @media print{.sound-corner,#studio-sound,.studio-mix-panel{display:none!important}}
+
+.studio-mix-panel .mix-name{display:block;font-size:14px;font-weight:680;letter-spacing:.015em;line-height:1.4;max-width:100%;padding:2px 0 7px;text-align:start}
+.studio-mix-panel{max-height:calc(100dvh - 72px);overflow-y:auto}

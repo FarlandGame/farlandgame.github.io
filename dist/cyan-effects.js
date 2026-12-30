@@ -7,7 +7,7 @@
 // One set of optical maps per palette. Nothing here retains a scene or its canvas.
 (() => {
   'use strict';
-  const {min,max,sin,cos,exp,PI,sqrt}=Math, tau=2*PI;
+  const {min,max,sin,cos,exp,PI}=Math, tau=2*PI;
   const unit=t=>min(1,max(t,0));
   const ease=t=>unit(t)**2*(3-2*unit(t));
   function paint(size,fn) {
@@ -45,59 +45,19 @@
       c.fillStyle='#fff';c.beginPath();c.arc(.77,.37,.036,0,tau);c.fill();
     });
   }
-  // Focus the moving lattice of reflected light on each projected cube face.
-  function net(points){
-    // At a tile's centre, any point farther than the second closest plus
-    // twice the tile radius cannot be in the closest pair anywhere inside.
-    // The extra row on each edge covers the distortion outside [0,1].
-    const cells=24,stride=cells+2;
-    const neighbours=Array.from({length:stride*stride},(_,i)=>{
-      const x=(i%stride-.5)/cells,y=(Math.floor(i/stride)-.5)/cells;
-      const distance=p=>(x-p[0])**2+(y-p[1])**2;
-      let a=Infinity,b=Infinity;
-      for(const p of points){
-        const d=distance(p);
-        if(d<a){b=a;a=d;}
-        else if(d<b)b=d;
-      }
-      const reach=(sqrt(b)+Math.SQRT2/cells)**2;
-      return points.filter(p=>distance(p)<=reach);
-    });
-    return paint(340,(c,n)=>{
-      const pixels=c.createImageData(n,n);
-      for(let y=0;y<n;y++) for(let x=0;x<n;x++){
-        const u=x/n+.018*sin(y*.054+x*.016),v=y/n+.015*sin(x*.073-y*.024);
-        let d1=2,d2=2;
-        const nearby=neighbours[(1+Math.floor(v*cells))*stride+1+Math.floor(u*cells)];
-        for(let i=0;i<nearby.length;i++){
-          const p=nearby[i];
-          const d=(u-p[0])**2+(v-p[1])**2;
-          if(d<d1){d2=d1;d1=d;}
-          else if(d<d2)d2=d;
-        }
-        const k=(y*n+x)*4;
-        const edge=(sqrt(d2)-sqrt(d1))*162;
-        pixels.data[k]=220; pixels.data[k+1]=248; pixels.data[k+2]=255;
-        pixels.data[k+3]=min(255,230*exp(-edge*2)+85*exp(-edge*.38)+49*exp(-edge*.08));
-      }
-      c.putImageData(pixels,0,0);
-    });
-  }
   let atlas;
   function optics(colors){
     const palette=colors.join();
     if(atlas?.palette===palette)return atlas;
     let seed=298571;
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    const points=Array.from({length:47},()=>[random(),random()]);
     const maps=['#74ddff',...colors].map(bubbleMap);
     const motes=Array.from({length:1460},()=>({x:random(),y:random(),q:random(),z:random(),a:random()*tau,b:random()}));
-    let netMap;
-    atlas={palette,maps,motes,caustic:()=>netMap??=net(points)};
+    atlas={palette,maps,motes};
     return atlas;
   }
   window.createCyanEffects=(c,colors)=>{
-    const {caustic,maps,motes}=optics(colors);
+    const {maps,motes}=optics(colors);
     let w,h,m;
     function resize(width,height){
       w=width; h=height; m=min(w,h);
@@ -113,25 +73,6 @@
       g.addColorStop(0,'#ffffff');g.addColorStop(.12,color+'df');g.addColorStop(.4,color+'56');g.addColorStop(1,color+'00');
       c.save();c.globalAlpha=unit(strength);c.globalCompositeOperation='lighter';
       c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);c.restore();
-    }
-    function ring(x,y,r,t,color){
-      if(t<0||t>=1)return;
-      c.save();
-      c.globalCompositeOperation='lighter';
-      for(let i=0;i<3;i++){
-        c.globalAlpha=(1-t)**2*(.9-i*.24);
-        c.strokeStyle=color;
-        c.lineWidth=.4+2.7*(1-t);
-        const size=r*(.25+.75*(1-(1-t)**2))*(1-i*.09);
-        c.beginPath();
-        for(let j=0;j<=110;j++){
-          const a=tau*j/110;
-          const radius=size*(1+.043*sin(8*a+8*t+i)+.021*cos(15*a-10*t));
-          c.lineTo(x+radius*cos(a),y+radius*.86*sin(a));
-        }
-        c.stroke();
-      }
-      c.restore();
     }
     function sea(t,opacity,air){
       c.save();
@@ -170,26 +111,26 @@
       c.fill();
       c.fillStyle=shade;c.globalAlpha=amount*.86;
       c.fill();
-      const a=p[0],b=p[1],d=p[3];
-      c.save();
-      c.transform(b[0]-a[0],b[1]-a[1],d[0]-a[0],d[1]-a[1],a[0],a[1]);
-      c.globalCompositeOperation='lighter';
-      c.globalAlpha=amount*(top?.82:.53);
-      c.drawImage(caustic(),-.93+.49*sin(f+time*.36),-.92+.51*cos(f*.6-time*.29),3.12,3.12);
-      c.restore();
+      // A single, broad reflection glides across the polished glass.
+      // Anchor it to the cube so it cannot trail the pointer.
+      const d=p[3],u=mid[0]+size*(.32*sin(time*.78+f)-.15),v=mid[1]-.49*size;
+      const sheen=c.createRadialGradient(u,v,0,u,v,size*.82);
+      sheen.addColorStop(0,'#e3faff');
+      sheen.addColorStop(.52,'#aadfff64');
+      sheen.addColorStop(1,'#93d9ff00');
       c.globalCompositeOperation='screen';
+      c.fillStyle=sheen;c.globalAlpha=amount*(top?.42:.18);c.fill();
       c.strokeStyle=face.color;
-      c.lineWidth=size*.1;c.globalAlpha=amount*.29;c.stroke();
-      c.lineWidth=size*.04;c.globalAlpha=amount*.60;c.stroke();
-      c.strokeStyle=top?'#e4fdff':'#bcf4ff';c.lineWidth=max(1,size*.019);c.stroke();
+      c.lineWidth=size*.068;c.globalAlpha=amount*.20;c.stroke();
+      c.lineWidth=size*.028;c.globalAlpha=amount*.46;c.stroke();
+      c.strokeStyle=top?'#e4fdff':'#bcf4ff';c.lineWidth=max(1,size*.012);c.stroke();
       c.restore();
-      if(top)glow(d[0],d[1],size*.245,'#b3f4ff',amount*(.39+.32*sin(time*2.7+f)));
+      if(top)glow(d[0],d[1],size*.17,'#b3f4ff',amount*(.31+.15*sin(time*1.7+f)));
     }
     function burst(x,y,r,t,id=0,wide=0){
       if(t<0||t>2.25)return;
       const color=id?colors[id-1]:'#6cefff';
       glow(x,y,r*2.2,color,exp(-8*t)*.86);
-      ring(x,y,r*1.9,t/.53,color);
       c.save();
       for(let i=0;i<75;i++){
         const p=motes[i+id*81],age=t-p.z*.068;
@@ -246,6 +187,6 @@
       }
       c.restore();
     }
-    return {resize,glow,burst,messenger,sweep,glass,sea,bubble,effervescence,caustic};
+    return {resize,glow,burst,messenger,sweep,glass,sea,bubble,effervescence};
   };
 })();

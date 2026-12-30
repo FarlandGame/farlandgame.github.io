@@ -166,7 +166,7 @@ function ground(ix,iy,stamp,royal,cell){
  return cell
 }
 // Build the silhouettes branch by branch, with four planes of needles facing the moon.
-function fir(seed,slim){
+export function fir(seed,slim){
  const r=random(seed),img=canvas(slim?186:312,462),c=img.getContext('2d',{willReadFrequently:true});c.translate(img.width/2,438);
  const width=slim?65:122,top=398+r()*24,bend=r()*16-8;
  const bark=random(seed*257);
@@ -218,7 +218,7 @@ function fir(seed,slim){
  }
  return img
 }
-function boulder(seed){
+export function boulder(seed){
  const r=random(seed*18779),img=canvas(144,104),c=img.getContext('2d',{willReadFrequently:true});c.translate(72,82);
  // Three distinct outcrops. The upper shelf catches the sky, the lower
  // planes take the blue-green bounce from the wet ground.
@@ -276,7 +276,7 @@ function boulder(seed){
  }
  return img
 }
-function beacon(){
+export function beacon(){
  const img=canvas(124,162),c=img.getContext('2d',{willReadFrequently:true});c.translate(62,139);
  const r=random(97);
  poly(c,[-15,1,-13,-17,-6,-24,-4,-85,5,-85,7,-26,14,-18,17,1,4,4],'#070d18');

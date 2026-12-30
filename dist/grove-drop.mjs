@@ -1,12 +1,11 @@
 // A continuous descent from the rope deck to the stamping mill below it.
 import {haze} from './grove-ravine.mjs';
-import {ichor,warmIchor} from './grove-ichor.mjs';
 import {diadem,blade} from './grove-regalia.mjs';
 import {foundry,warmFoundry} from './grove-foundry.mjs';
 import {plate,strip,thread,box,facet,rand,ease,clamp,anvil,press,opening,warmPress} from './grove-press.mjs';
 const {PI,cos,sin,min,max,floor,abs,exp}=Math,TAU=2*PI;
 export const landing=876,hitTime=1.85,slamTime=hitTime+1.16,revive=slamTime+2.14;
-export const fallCues=[[hitTime-.55,'ratchet'],[hitTime,'anvil'],[hitTime+.4,'piston'],[hitTime+.71,'strain'],[slamTime,'crush'],[slamTime+.55,'vent']];
+export const fallCues=[[hitTime-.55,'ratchet'],[hitTime,'anvil'],[hitTime+.4,'piston'],[hitTime+.71,'strain'],[slamTime,'crush'],[slamTime+.55,'vent'],[slamTime+.95,'lament']];
 export function descent(age){
  // Slow the last few metres, but retain a hard landing on the metal.
  const v=clamp((age-.13)/(hitTime-.13));
@@ -20,7 +19,7 @@ let warming=false;
 export function warmShaft(){
  if(warming||typeof document==='undefined')return;
  warming=true;
- const jobs=[stones,links,...warmPress,...warmIchor,warmFoundry,chipSheet,steam];
+ const jobs=[stones,links,...warmPress,warmFoundry,chipSheet,steam];
  // Only prepare one strip in each quiet slot. Drawing may happen first.
  const queue=()=>globalThis.requestIdleCallback?requestIdleCallback(next,{timeout:250}):setTimeout(next,35);
  function next(){
@@ -331,6 +330,66 @@ function flare(c,d,reduced){
  }
  c.restore()
 }
+// As the crown lets go, a handful of its glyphs are caught in the
+// updraft. The last light to leave the forge recalls the lilac.
+function driftLight(c,d,reduced){
+ if(d<.58)return;
+ const u=ease((d-.58)/1.49);
+ const flicker=1+sin((d-.95)*8)*.13;
+ const path=v=>[(reduced?0:18)*sin(v*TAU)*(1-v*.7),-19-132*v];
+ const [x,y]=path(u);
+ c.save();c.globalAlpha=ease((d-.58)/.32)*(1-ease((d-1.82)/.32));
+ const a=c.globalAlpha;
+ if(!reduced){
+  c.font='bold 5px monospace';c.textAlign='center';
+  for(let i=0;i<38;i++){
+   const phase=rand(i+330),p=u-.36*phase;
+   if(p<=0)continue;
+   const [px,py]=path(p);
+   c.globalAlpha=a*(1-phase);
+   const v=i*3.6+10*p,dx=phase*(14+3*sin(i*11));
+   c.fillStyle=i%4?'#d7baff':'#ffce87';
+   c.fillText(i%2?'0':'1',px+dx*cos(v),py+sin(v)*3)
+  }
+ }
+ c.globalAlpha=a;c.translate(x,y);
+ haze(c,0,0,39*flicker,39*flicker,'#b586ffc0');
+ haze(c,0,0,37,2,'#efe3ffad');
+ c.rotate(reduced?.4:.2+u*.88);
+ const k=flicker*(.52+.58*ease((d-.7)/.63));
+ c.scale(k,k);
+ for(let i=0;i<4;i++){
+  c.rotate(PI*.5);
+  c.fillStyle=strip(c,0,-12,0,0,'#ffeaff','#de9dff','#8033d8');
+  c.beginPath();c.moveTo(0,0);
+  c.bezierCurveTo(-8,-9,-3,-14,0,-10);
+  c.bezierCurveTo(3,-14,8,-9,0,0);
+  c.fill();
+  thread(c,'#f8eaffbb',.59,0,-1,.3,-6,0,-7)
+ }
+ facet(c,'#fffada',-2.7,0,0,-2.7,2.7,0,0,2.7);c.restore()
+}
+function shedRunes(c,d,side,reduced){
+ if(d<-.72||d>.27)return;
+ c.save();c.textAlign='center';c.font='bold 5px monospace';
+ const bright=ease((d+.72)/.39)*(1-ease((d+.05)/.32));
+ c.globalAlpha=bright;
+ haze(c,0,-26,68,31,'#7325dc94');
+ for(let i=0;i<(reduced?22:81);i++){
+  const start=(d+.72)-.38*rand(i+17);
+  if(start<0)continue;
+  const u=start/.67;
+  if(u>1)continue;
+  const q=(rand(i-24)-.5)*75;
+  const x=(q*(1-u)+sin(u*8+i*4)*u*17)*side;
+  const y=-9-20*rand(i*3)-u*u*(36+99*rand(i-83));
+  c.globalAlpha=sin(u*PI)*bright;
+  c.fillStyle=i%3?'#d3aaff':'#fff4d8';
+  if(i%5)c.fillText(i%2?'1':'0',x,y);
+  else thread(c,'#f6d4ff',1,x,y,x,y+1+u*7)
+ }
+ c.restore()
+}
 export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,release,half,visible}){
  const d=age-slamTime,a=max(0,age-hitTime),fall=clamp(age/hitTime),drift=ease(age/.48);
  c.save();c.translate(release,landing);
@@ -346,25 +405,18 @@ export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,re
    haze(c,0,0,76,9,'#090311cc');
    c.beginPath();c.rect(-gap,-1600,gap*2,1603);c.clip()
   }
-  // The back and knees fold upward, keeping one shoulder on the steel bed.
-  const brace=ease((46-gap)/21),lift=1+.23*brace;
-  c.save();c.translate(u,y-17*(lift-1)-4*brace);
-  c.scale(min(1,gap/(47-8*brace)),lift);
-  haze(c,0,0,84,59,'#992fff7a');
-  c.rotate(spin);c.translate(0,48);
-  const pose={crowned:true,bare:a>0,unarmed:a>0,swing:0,fall:drift*(1-ease(a/.18)),brace};
-  const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall)-.48*brace)*drift;
-  hero(c,reduced?0:t,facing,stride+sin(age*5)*drift,(.54+.33*sin(age*8))*drift*(1-ease(a/.24)),1,pose);
-  c.restore();
-  if(d>-.232){
-   // A seam in the coded cuirass fails in time with the second steel snap.
-   const q=ease((d+.232)/.08)*(1-ease((d+.08)/.08));
-   c.save();c.translate(0,-23);c.scale(sway*gap/38,1);c.globalAlpha=q;
-   haze(c,0,0,21,13,'#bc17ffce');
-   thread(c,'#dd76ff',1.4,-14,-8,-7,-6,-5,-1,3,-3,1,2,7,6,9,13);
-   thread(c,'#ffe3ff',.66,-14,-8,-7,-6,-5,-1,3,-3,1,2,7,6,9,13);
-   thread(c,'#f6c6ff',.43,1,2,-2,3,-4,8,-10,11);
-   c.restore()
+  // Let the silhouette come to rest, then dissolve into the rising
+  // digits before the two sides meet. Preserve the character proportions.
+  const brace=ease((a-.08)/.41);
+  if(d<-.27){
+   c.save();c.translate(u,y-4*brace);
+   c.globalAlpha=1-ease((d+.71)/.44);
+   haze(c,0,0,84,59,'#992fff7a');
+   c.rotate(spin);c.translate(0,48);
+   const pose={crowned:true,bare:a>0,unarmed:a>0,swing:0,fall:drift*(1-ease(a/.18)),brace};
+   const facing=angle*(1-drift)+sway*(.18+.68*sin(PI*fall)-.48*brace)*drift;
+   hero(c,reduced?0:t,facing,stride+sin(age*5)*drift,(.54+.33*sin(age*8))*drift*(1-ease(a/.24)),1,pose);
+   c.restore();
   }
   if(a>0&&gap>.01)looseGear(c,a,sway,t,gap);
   c.restore()
@@ -373,11 +425,12 @@ export function tumble(c,{hero,x,ground,age,depth,sway,t,reduced,stride,angle,re
   press(c,half,d,reduced);
   if(a>0&&d<0)sparkSpray(c,a,reduced,false);
   if(d>=0)flare(c,d,reduced);
-  ichor(c,d,reduced);
+  shedRunes(c,d,sway,reduced);
   if(d>=0){
    sparkSpray(c,d,reduced,true);
    if(d<1.53)shards(c,d,reduced,sway);
-   wakeTrail(c,d,reduced)
+   wakeTrail(c,d,reduced);
+   driftLight(c,d,reduced)
   }
  }
  c.restore()

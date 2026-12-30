@@ -16,13 +16,22 @@
   }
   if(document.documentElement.classList.contains('farland-opening-v4')&&!navigator.connection?.saveData)preload();
   const text = {
-    fa:['بازگشت','اجرای کد','شروع تم رنگ آبی','قطع صدا','وصل صدا','پخش دوباره','روی ماهی‌ها بزن و ۹ خونه رو سبز کن','در حال اجرای کد','اصلاح خطا'],
-    en:['Back','Run code','Start blue theme','Mute','Unmute','Replay','Tap the fish to turn all 9 diamonds green','Running code','Fixing error'],
-    ja:['戻る','コードを実行','青のテーマを開始','消音','音声オン','リプレイ','魚をタップして9個すべてを緑にしよう','実行中','エラーを修正中'],
-    zh:['返回','运行代码','开启蓝色主题','静音','取消静音','重播','点击小鱼，让 9 个菱形都变绿','正在运行代码','正在修复错误'],
-    ru:['Назад','Запустить код','Запустить синюю тему','Выключить звук','Включить звук','Повторить','Нажимай на рыб, чтобы зажечь 9 зелёных ромбов','Запуск кода','Исправление ошибки'],
-    es:['Volver','Ejecutar código','Iniciar el tema azul','Silenciar','Activar sonido','Repetir','Toca los peces para activar los 9 rombos verdes','Ejecutando código','Corrigiendo error'],
-    ko:['뒤로','코드 실행','파란색 테마 시작','소리 끄기','소리 켜기','다시 재생','물고기를 눌러 9칸을 모두 초록색으로 만드세요','실행 중','오류 수정 중']
+    fa:['بازگشت','اجرای کد','شروع غواصی','قطع صدا','وصل صدا','پخش دوباره','روی ماهی‌ها بزن تا هر ۹ لوزی سبز شود','در حال اجرای کد','اصلاح خطا'],
+    en:['Back','Run code','Dive in','Mute','Unmute','Replay','Tap the fish to turn all 9 diamonds green','Running code','Fixing error'],
+    ja:['戻る','コードを実行','ダイビング開始','消音','音声オン','リプレイ','魚をタップして9個すべてを緑にしよう','実行中','エラーを修正中'],
+    zh:['返回','运行代码','开始潜水','静音','取消静音','重播','点击小鱼，让 9 个菱形都变绿','正在运行代码','正在修复错误'],
+    ru:['Назад','Запустить код','Начать погружение','Выключить звук','Включить звук','Повторить','Нажимай на рыб, чтобы зажечь 9 зелёных ромбов','Запуск кода','Исправление ошибки'],
+    es:['Volver','Ejecutar código','Empezar a bucear','Silenciar','Activar sonido','Repetir','Toca los peces para activar los 9 rombos verdes','Ejecutando código','Corrigiendo error'],
+    ko:['뒤로','코드 실행','잠수 시작','소리 끄기','소리 켜기','다시 재생','물고기를 눌러 9칸을 모두 초록색으로 만드세요','실행 중','오류 수정 중']
+  };
+  const pianoCopy = {
+    fa:['پیانوی مکعب‌ها','روی مکعب‌ها بزن یا انگشتت را روی آن‌ها بکش.','برای نواختن، صدا را روشن کن.','دو رِ می فا سُل لا سی دو'],
+    en:['Cube piano','Tap or slide across the cubes to play.','Unmute to play the piano.'],
+    ja:['キューブピアノ','キューブをタップするか、指でなぞって演奏。','消音を解除して演奏。','ド レ ミ ファ ソ ラ シ ド'],
+    zh:['方块钢琴','轻点或滑过方块即可演奏。','取消静音即可演奏。'],
+    ru:['Пианино','Нажимай на кубики или проведи по ним пальцем.','Включи звук, чтобы играть.','До Ре Ми Фа Соль Ля Си До'],
+    es:['Piano de cubos','Toca los cubos o desliza el dedo sobre ellos.','Activa el sonido para tocar.','Do Re Mi Fa Sol La Si Do'],
+    ko:['큐브 피아노','큐브를 누르거나 손가락으로 쓸어 연주하세요.','소리를 켜고 연주하세요.','도 레 미 파 솔 라 시 도']
   };
   const {min,max,sin,cos}=Math;
   const clamp=x=>max(0,min(1,x));
@@ -32,8 +41,8 @@
   const hit=i=>.65+i*.42, floodOfBubbles=hit(7)+.62, ocean=floodOfBubbles+2.76;
   const svg=(content,box='0 0 24 24')=>'<svg aria-hidden="true" viewBox="'+box+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+content+'</svg>';
 
-  window.createFarlandCyanMode=function({root,lang,reduced,colors,initial,geometry,drawScene,rotate,themeIds,names,onSelect,sound,onExit,onBack,onSound}){
-    const labels=text[lang]||text.en;
+  window.createFarlandCyanMode=function({root,lang,reduced,colors,initial,geometry,drawScene,rotate,themeIds,names,onSelect,sound,onExit,onBack,onSound,cubeKeyboard}){
+    const labels=text[lang]||text.en, keyText=pianoCopy[lang]||pianoCopy.en;
     const screen=document.createElement('section');
     screen.className='cyan-screen';
     screen.lang=lang;
@@ -45,6 +54,7 @@
       <div class="cyan-nav">
         <button type="button" class="cyan-back" data-cyan-back>`+svg('<path d="M2 12h19m-7-7 7 7-7 7"/>')+labels[0]+`</button>
         <div class="cyan-tools">
+          <button type="button" data-cyan-piano>`+svg('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M7 5v14m5-14v14m5-14v14"/><path fill="currentColor" stroke="none" d="M5.4 5h3.2v8H5.4zm5 0h3.2v8h-3.2z"/>')+`</button>
           <button type="button" data-cyan-mute>`+svg('<path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="cyan-audible" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9.3 9.3 0 0 1 0 13"/><path class="cyan-silent" d="m16 9 6 6m-6 0 6-6"/>')+`</button>
           <button type="button" data-cyan-replay>`+svg('<path d="M4.6 8a9 9 0 1 1-1 7M4.6 2v6h6"/>')+`</button>
         </div>
@@ -52,12 +62,14 @@
       <button type="button" class="cyan-start" data-cyan-start hidden>
         <img alt="" draggable="false">`+labels[2]+svg('<path d="M4 3.8Q4 1 6.6 2.6L20 10.3Q22.9 12 20 13.7L6.6 21.4Q4 23 4 20.2Z" stroke-width="2.1"/>')+`
       </button>
+      <div class="cyan-piano-hint" role="status"></div>
       <div class="cyan-message" role="status" hidden></div>
       <div class="cyan-aim" tabindex="0" role="application" aria-keyshortcuts="ArrowUp ArrowDown Space" hidden></div>
       <output class="cyan-announce cyan-count" aria-live="polite" aria-atomic="true"></output>
       <button type="button" class="cyan-run" data-cyan-run hidden>`+svg('<path d="M5 3V21L20 12Z" fill="currentColor"/>')+labels[1]+`</button>
 `;
     const get=sel=>screen.querySelector(sel);
+    const pianoButton=get('[data-cyan-piano]'),pianoHint=get('.cyan-piano-hint');
     const start=get('.cyan-start'), mute=get('[data-cyan-mute]'), replay=get('[data-cyan-replay]');
 
     const layer=get('.cyan-fx'), bg=get('.cyan-abyss');
@@ -68,15 +80,9 @@
     if(!c||!sea||!window.createCyanWater||!window.createCyanEffects||!window.createCyanOcean||!window.createCyanSchool||!window.createCyanFailure||!window.createCyanVictory||!window.createCyanGame||!window.createCyanShatter) return null;
     const fx=window.createCyanEffects(c,colors);
     const farFX=window.createCyanEffects(sea,colors);
-    // The glass is not visible during the first two seconds of the flood.
-    // Use spare time then; the synchronous getter covers a busy browser.
-    if(!reduced&&window.requestIdleCallback){
-      const task=requestIdleCallback(fx.caustic);
-      abort.signal.addEventListener('abort',()=>cancelIdleCallback(task),{once:true});
-    }
     const capsule=get('.cyan-start img');
     const shatter=window.createCyanShatter(c,fx,colors);
-    const oceanScene=window.createCyanOcean(sea,bg,farFX);
+    const oceanScene=window.createCyanOcean(sea,bg);
     let seaTime=-1;
     // Reveal the original white selector through the falling glass.
     function reveal(){
@@ -93,7 +99,7 @@
       c,fx,shatter,screen,labels,reduced,options,setStage,reveal,drawScene,rotate,
       cue:(id,index)=>audio?.cue(id,index)
     });
-    let hovered=-1,focused=-1;
+    let hovered=-1,focused=-1,pianoMode=false;
     const picks=themeIds.map((id,i)=>{
       const pick=document.createElement('button');
       pick.type='button';
@@ -101,21 +107,9 @@
       pick.className='cyan-pick';
       pick.setAttribute('aria-label',names[i]);
       pick.setAttribute('aria-pressed',String(i===1));
-      pick.addEventListener('pointerenter',e=>{
-        hovered=i;
-        if(e.pointerType!=='touch'&&dive===null&&intro>=arrival)audio?.cue('hover',i);
-      },options);
-      pick.addEventListener('pointerleave',()=>{hovered=-1;},options);
-      pick.addEventListener('focus',()=>{
-        focused=i;
-        if(dive===null&&intro>=arrival&&hovered!==i&&pick.matches(':focus-visible')){
-          audio?.cue('hover',i);
-          if(!reduced){
-            const box=pick.getBoundingClientRect();
-            oceanScene.touch(box.x+box.width*.5,box.y+box.height*.5,clock,true);
-          }
-        }
-      },options);
+      pick.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hovered=i;},options);
+      pick.addEventListener('pointerleave',()=>{if(hovered===i)hovered=-1;},options);
+      pick.addEventListener('focus',()=>{if(pick.matches(':focus-visible'))focused=i;},options);
       pick.addEventListener('blur',()=>{focused=-1;},options);
       pick.addEventListener('click',()=>{
         if(dive!==null)return;
@@ -136,6 +130,31 @@
     let steady=false;
     let width,height,short,ctaY,ctaWidth,setup,raf=0,dead=false;
     let intro=0, dive=null, clock=0, last=0, audio, cueIndex=0;
+    const notes=keyText[3]?.split(' ');
+    const clearKeys=cubeKeyboard.bind(picks,{
+      signal:abort.signal, ready:()=>!dead && dive===null && intro>=arrival,
+      play:i=>audio?.cue('hover',i), playing:()=>pianoMode, columns:()=>setup.cols
+    });
+    picks.forEach((pick,i)=>{
+      pick.dataset.solfege=notes?.[i]||pick.dataset.note;
+    });
+    function pianoModeChanged(active){
+      pianoMode=active;
+      screen.dataset.piano=active?'on':'off';
+      pianoButton.setAttribute('aria-pressed',String(active));
+      pianoHint.textContent=active?keyText[sound?1:2]:'';
+      picks.forEach((pick,i)=>{
+        pick.setAttribute('aria-label',active?pick.dataset.solfege+' · '+names[i]:names[i]);
+        if(active)pick.removeAttribute('aria-pressed');
+        else pick.setAttribute('aria-pressed',String(i===1));
+      });
+    }
+    pianoButton.title=keyText[0];
+    pianoButton.setAttribute('aria-label',keyText[0]);
+    pianoButton.addEventListener('click',()=>{
+      pianoModeChanged(!pianoMode);
+      if(pianoMode&&sound)audio?.setSound(true);
+    },options);
     const firstCues=[[arrival,'bubble'],[pop,'pop']];
     const nextCues=colors.map((_,i)=>[hit(i),'cube',i]).concat([[floodOfBubbles,'curtain'],[ocean,'deep']]);
     function cues(list,t){
@@ -179,6 +198,12 @@
       // Use the real responsive button size for its explosion, even when hidden.
       ctaWidth=parseFloat(getComputedStyle(start).width)||width*.46;
       setup=geometry();
+      // Short landscape phones leave no space between a second row and
+      // the dive button. Use the full width as a single octave instead.
+      if(setup.rows===2 && width>=430 && width>=height*1.35){
+        setup={...setup,cols:8,rows:1,s:min(setup.s,width*.067)};
+      }
+      screen.dataset.rows=String(setup.rows);
       for(const pick of picks){
         pick.style.width=pick.style.height=Math.max(36,setup.s*1.52)+'px';
       }
@@ -213,12 +238,12 @@
         if(age>=0)continue;
         const obj=cube(i,t,age);
         const x=width*.5+obj.pos[0],y=height*.5-obj.pos[1];
-        const active=elapsed<0&&(hovered===i||focused===i);
+        const active=elapsed<0&&(hovered===i||focused===i||picks[i].hasAttribute('data-struck'));
         if(elapsed<0){
           picks[i].style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
-          if(active)obj.s*=1.08;
+          if(active&&!reduced)obj.s*=1.08;
         }
-        fx.glow(x,y,s*(active?1.7:1.22),colors[i],active?.92:wet*(i===1?.56:.35));
+        fx.glow(x,y,s*1.12,colors[i],wet*(i===1?.31:.18));
         objects.push(obj);
       }
       drawScene(objects,width/2,height/2,c,wet?(face,mid)=>fx.glass(face,mid,t,wet,s):null);
@@ -331,10 +356,10 @@
     function restart(){
       cancelAnimationFrame(raf);raf=0;
       audio?.destroy();
-      audio=window.createCyanAudio?.({sound});
+      clearKeys(); pianoModeChanged(false);
+      audio=window.createCyanAudio?.({sound,keyboard:cubeKeyboard});
       intro=clock=reduced?ready+.55:0;
       dive=null; last=0; cueIndex=0;seaTime=-1;steady=false;
-      oceanScene.reset();
       if(!reduced&&!water){
         water=window.createCyanWater(waterLayer);
         water.resize(width,height,layer.width/width);
@@ -350,6 +375,7 @@
     }
     function play(){
       if(dive!==null||start.hidden||dead)return;
+      clearKeys(); pianoModeChanged(false);
       ctaWidth=start.offsetWidth;
       dive=reduced?ocean:0;cueIndex=0;last=performance.now();
       seaTime=-1;
@@ -375,16 +401,7 @@
       reef.width=reef.height=1;
       screen.remove();root.classList.remove('cyan-active');
     }
-    function disturb(e){
-      if(e.isPrimary===false||e.target.closest('.cyan-nav'))return;
-      const stage=screen.dataset.stage;
-      if(stage!=='ready'&&stage!=='defend'&&stage!=='ready-to-run')return;
-      oceanScene.touch(e.clientX,e.clientY,clock,e.type==='pointerdown');
-    }
-    if(!reduced){
-      screen.addEventListener('pointermove',disturb,options);
-      screen.addEventListener('pointerdown',disturb,options);
-    }else{
+    if(reduced){
       get('.cyan-run').addEventListener('click',()=>{
         if(!raf)raf=requestAnimationFrame(loop);
       },options);
@@ -395,6 +412,7 @@
     replay.title=labels[5];replay.setAttribute('aria-label',labels[5]);
     mute.addEventListener('click',()=>{
       sound=!sound;audio?.setSound(sound);syncSound();onSound(sound);
+      if(pianoMode)pianoModeChanged(true);
     },options);
     window.addEventListener('resize',resize,options);
     document.addEventListener('visibilitychange',visibility,options);
@@ -404,6 +422,6 @@
     root.focus({preventScroll:true});
     resize();
     restart();
-    return {destroy,handleEscape:onBack};
+    return {destroy,handleEscape:()=>pianoMode?pianoModeChanged(false):onBack()};
   };
 })();
