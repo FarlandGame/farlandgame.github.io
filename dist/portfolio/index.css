@@ -68,6 +68,7 @@ a:focus-visible,button:focus-visible,video:focus-visible { outline:3px solid #ea
 .work-row:is(:hover,:focus-visible) h3 { text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px }
 .work-row:hover img { filter:brightness(1.1) }
 #about { display:grid;grid-template-columns:33.65% 1fr;padding-block:clamp(40px,5vw,86px) clamp(38px,3.5vw,70px) }
+#about .author img { display:block; width:clamp(135px,13vw,185px); height:auto; aspect-ratio:.86; object-fit:cover; object-position:56% 46%; outline:1px solid var(--soft); outline-offset:4px; margin-top:clamp(18px,1.7vw,28px) }
 #about p,.edition-notes p { font-size:clamp(1.18rem,1.72vw,1.86rem);line-height:1.46;letter-spacing:-.013em;text-wrap:pretty }
 .about-links,footer,.poster-links { font-size:clamp(1rem,1.3vw,1.33rem) }
 .about-links,.poster-links { flex-wrap:wrap;gap:4px clamp(22px,3.7vw,65px);margin-top:22px }
@@ -121,6 +122,8 @@ footer { flex-wrap:wrap;justify-content:space-between;gap:6px 22px;padding-block
   .work-row p { grid-column:2/4;font-size:.98rem;max-width:45ch }
   .work-row>span { grid-row:1;grid-column:3 }
   #about { grid-template-columns:1fr;gap:22px }
+  #about .author { display:flex;align-items:center;justify-content:space-between;gap:14px }
+  #about .author img { width:clamp(78px,21vw,115px);margin:0 }
   .edition-notes { grid-template-columns:1fr;padding-bottom:40px }
   .next-films div { gap:13px }
 }

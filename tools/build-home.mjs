@@ -17,7 +17,7 @@ const context=createContext({
   window:{STUDIO_PRERENDER:true},document:{baseURI:pageURL.href,getElementById:()=>null},
   location:pageURL,URL,URLSearchParams
 });
-for(const name of ['language.js','curated-visibility.js','catalog.js','identity.js','film-room.js','studio.js']){
+for(const name of ['language.js','curated-visibility.js','catalog.js','portrait-art.js','identity.js','film-room.js','studio.js']){
   runInContext(await readFile(new URL(name,base),'utf8'),context,{filename:name});
 }
 const home=new URL('index.html',base);

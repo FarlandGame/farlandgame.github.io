@@ -174,7 +174,7 @@ export function portfolioPage(works) {
   <link rel="preload" href="${image}" as="image" fetchpriority="high">
   <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/film-room.css?v=50">
-  <link rel="stylesheet" href="/portfolio/index.css?v=50">
+  <link rel="stylesheet" href="/portfolio/index.css?v=50-photo1">
   <script defer src="/film-room.js?v=50"></script>
   <script defer src="/portfolio/index.js?v=50"></script>
 </head>
@@ -201,7 +201,9 @@ export function portfolioPage(works) {
       ${cases.map(studyRow).join('\n      ')}
     </section>
     <section id="about">
-      <h2>About me</h2>
+      <div class="author"><h2>About me</h2>
+        <img src="/assets/mini/bardiya-kabir.webp" width="400" height="300" alt="Bardiya Alizadeh (Kabir)" loading="lazy" decoding="async">
+      </div>
       <div><p>I’m Bardiya Alizadeh, also known as Kabir. I share my work as Farland_game. I started animating on my phone and voicing the characters myself. Today I build software and direct animated films with friends at Quadrant Studio.</p>
         <div class="about-links">
           <a href="/?lang=en&amp;intro=themes">Interactive studio ${next}</a>

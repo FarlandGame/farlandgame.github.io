@@ -4,6 +4,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import art from '../dist/portrait-art.js';
+const {background,composeName,lens,mark,rule,sheet}=art;
 import filmRoom from '../dist/film-room.js';
 
 const site = new URL('../dist/', import.meta.url);
@@ -63,7 +65,7 @@ const samples = ['goldbrain','rokhdesk','apex','book']
   .filter(id=>window.STUDIO_VISIBLE_CASES.includes(id))
   .map(id=>window.PORTFOLIO_PROJECTS.find(p=>p.id===id));
 const printIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 12h2"/></svg>';
-let updated = '2026-12-30';
+let updated = '2027-01-01';
 try {
   const cwd = fileURLToPath(new URL('..', import.meta.url));
   const line = execFileSync('git', ['log','-1','--format=%cs','--','tools/build-resume.mjs','dist/catalog.js','dist/language.js','dist/studio.js','dist/film-room.js'],{cwd,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
@@ -127,7 +129,7 @@ for (const [lang, text] of Object.entries(copy)) {
 <meta name="description" content="${escape(text.intro)}">
 <link rel="canonical" href="${canonical}">
 ${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${origin}resume/${l}/">`).join('\n')}
-<meta property="og:image" content="${origin}assets/portrait-editorial.webp">
+<meta property="og:image" content="${origin}assets/bardiya-kabir.webp">
 <meta property="og:title" content="${escape(ui.identity)} · ${byline.resume}">
 <meta property="og:url" content="${canonical}">
 <link rel="icon" href="/assets/mark.svg">
@@ -136,7 +138,8 @@ ${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${origin}resume/
 <link rel="stylesheet" href="/sound.css?v=50">
 <link rel="stylesheet" href="/film-room.css?v=50">
 <link rel="stylesheet" href="/edition.css?v=50">
-<link rel="stylesheet" href="/resume.css?v=50">
+<link rel="stylesheet" href="/portrait.css?v=50-lens2">
+<link rel="stylesheet" href="/resume.css?v=50-lens2">
 <script defer src="/film-room.js?v=50"></script>
 <script defer src="/sound.js?v=50" onload="window.mountStudioSound?.(document.getElementById('studio-sound'),document.documentElement.lang)"></script>
 </head>
@@ -148,21 +151,27 @@ ${languages.map(l=>`<link rel="alternate" hreflang="${l}" href="${origin}resume/
 </nav>
 <main>
   <header class="cv-header">
+    ${background}
     <div class="cv-heading">
-      <h1 class="edition-name">${escape(ui.name)}</h1>
+      <h1 class="edition-name">${composeName(escape(ui.name),lang)}</h1>
       <p class="edition-alias">${byline.alias}</p>
+      <p class="edition-profession">${byline.profession.replace(/\.$/,'')}</p>
     </div>
     <div class="cv-details">
-      <p class="edition-profession">${byline.profession}</p>
       <p class="edition-intro">${escape(text.intro)}</p>
       ${reels(lang)}
       <div class="cv-files">
        <a class="edition-link cv-portfolio" href="/portfolio/" hreflang="en">${byline.portfolio}${arrow}<span class="print-url" dir="ltr">${origin.slice(8)}portfolio/</span></a>
-       <a class="edition-link cv-download" href="/resume/${lang}/Bardiya-Alizadeh-${lang}.pdf" download>${text.pdf} <bdi dir="ltr">PDF ↓</bdi></a>
+       <a class="edition-link cv-download" href="/resume/${lang}/Bardiya-Alizadeh-${lang}.pdf" download>${sheet}${text.pdf} <bdi dir="ltr">PDF ↓</bdi></a>
       </div>
     </div>
-    <img class="cv-portrait" src="/assets/portrait-editorial.webp" srcset="/assets/mini/portrait-editorial.webp 400w, /assets/portrait-editorial.webp 1254w" sizes="print 300px, (max-width:760px) 30vw, min(36vw, 500px)" width="1254" height="1254" alt="${escape(ui.aboutCaption)}" fetchpriority="high">
+    <div class="cv-aperture portrait-plate">
+      ${lens}
+      <div class="cv-photo portrait-crop"><img class="cv-portrait" src="/assets/bardiya-kabir.webp" srcset="/assets/mini/bardiya-kabir.webp 400w, /assets/bardiya-kabir.webp 1600w" sizes="print 460px, (max-width:760px) 38vw, min(54vw, 540px)" width="1600" height="1200" alt="${escape(ui.aboutCaption)}" fetchpriority="high"></div>
+      ${mark}
+    </div>
   </header>
+  ${rule}
   <section class="cv-projects" aria-labelledby="cv-projects-title">
     <h2 id="cv-projects-title">${text.work}</h2>
     ${samples.map(study).join('\n    ')}

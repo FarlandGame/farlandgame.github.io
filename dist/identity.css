@@ -33,7 +33,8 @@
   mask-image:linear-gradient(var(--edge),transparent 0%,#0001 5%,#0009 19%,#000 34%),linear-gradient(180deg,#000b,#000 17%,#000 62%,transparent 99%);
   mask-composite:intersect;
 }
-.ident-atlas:not([data-photo=editorial]) .ident-live {
+.ident-atlas[data-photo=profile] .ident-live { object-position:52% 43% }
+.ident-atlas[data-photo=suit] .ident-live {
   object-fit:contain;
   object-position:center;
   padding:3% 0 14%;
@@ -180,7 +181,7 @@ html:is([data-farland-theme=pink],[data-farland-theme=green]) #identity-stage .i
   #studio #identity-stage .ident-legend { margin:0 }
   #studio #identity-stage .ident-choices button { height:auto }
   .ident-live { mask-image:linear-gradient(180deg,#000 57%,transparent 100%); object-position:center 29% }
-  .ident-atlas:not([data-photo=editorial]) .ident-live { padding:0 0 12% }
+  .ident-atlas[data-photo=suit] .ident-live { padding:0 0 12% }
   .ident-zoom { inset-block-start:12px; inset-inline-end:12px }
   .ident-legend { padding:0 0 17px; gap:12px; justify-content:end }
   .ident-index { font-size:.78rem }

@@ -1,4 +1,9 @@
 {
+  "bardiya-kabir.webp": {
+    "source": "https://farlandgame.github.io/assets/bardiya-kabir.webp",
+    "credit": "Bardiya Alizadeh (Kabir) / Farland_game. Original camera photograph supplied by the author. Resized for the web without retouching.",
+    "sha256": "e9acc522a15ea2941fd1405135632bdc4a3fd28ccdd2c1574feaacdcfdcb3672"
+  },
   "identity-github.jpg": {
     "source": "https://avatars.githubusercontent.com/u/299001709?v=4",
     "profile": "https://github.com/FarlandGame",
@@ -7,7 +12,7 @@
   },
   "portrait-suit.webp": {
     "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/variants/personal-132-suit.png",
-    "credit": "Bardiya Alizadeh, favorite suit variant of profile portrait 132."
+    "credit": "Bardiya Alizadeh, suit variant of profile portrait 132."
   },
   "portrait-editorial.webp": {
     "source": "https://github.com/FarlandGame/Personal-Portfolio/blob/main/images/personal-137.jpg",
