@@ -88,7 +88,84 @@
       <a href="${src}.mp4">${t[9]}</a>
     </video>`;
   }
-  const api={films,reel,cuts,cues,highlights,cutLink,action,reelLink,labels,base,link,list,title,shelf,player,glyph,thumbnail};
+  // Keep a single video element and the same caption tracks across quality
+  // changes. Both encodes start at zero and carry the entire end credits.
+  const qualityLabels={
+    en:['Video quality','Auto','Full quality','Less data'],
+    fa:['کیفیت ویدیو','خودکار','کیفیت اصلی','کم‌حجم'],
+    ru:['Качество видео','Авто','Оригинал','Экономия трафика'],
+    ja:['画質','自動','オリジナル','データ節約'],
+    es:['Calidad de vídeo','Auto','Original','Ahorro de datos'],
+    ko:['동영상 화질','자동','원본','데이터 절약'],
+    zh:['视频画质','自动','原画','省流量']
+  };
+  function preparePlayer(video,bar,lang='en'){
+    if(!video||!bar||bar.querySelector('.film-quality'))return;
+    const original=video.getAttribute('src');
+    if(!original?.startsWith(base))return;
+    const compact=base+'compact/'+original.slice(base.length);
+    const height=original===base+'software.mp4'?'1080p':'720p';
+    const [name,auto,full,light]=qualityLabels[lang]||qualityLabels.en;
+    const picker=document.createElement('select');
+    picker.className='film-quality';
+    picker.setAttribute('aria-label',name);
+    picker.title=name;
+    const automatic=new Option(auto,'auto');
+    picker.append(automatic,new Option(full+' · '+height,'full'),new Option(light+' · 540p','compact'));
+    bar.append(picker);
+
+    const key='farland-video-quality';
+    try{
+      const saved=sessionStorage.getItem(key);
+      if(saved==='full'||saved==='compact')picker.value=saved;
+    }catch{} // Storage is optional, including in private browsing.
+    const network=navigator.connection;
+    const economical=network?.saveData||['slow-2g','2g','3g'].includes(network?.effectiveType);
+    let timer,waitingForPlay=false;
+    const clear=()=>{clearTimeout(timer);timer=null;};
+    function switchTo(smaller,resume=!video.paused){
+      clear();
+      const next=smaller?compact:original;
+      automatic.textContent=auto+' · '+(smaller?'540p':height);
+      if(video.getAttribute('src')===next)return;
+      const time=video.currentTime;
+      if(video.readyState>=2&&!resume)video.preload='metadata';
+      video.defaultPlaybackRate=video.playbackRate;
+      video.src=next;
+      if(time)video.currentTime=time;
+      if(resume)video.play().catch(()=>{});
+    }
+    const apply=()=>switchTo(picker.value==='compact'||(picker.value==='auto'&&economical));
+    picker.addEventListener('change',()=>{
+      try{sessionStorage.setItem(key,picker.value);}catch{}
+      apply();
+    });
+    apply();
+
+    // Fetch only the selected film's two tiny caption files before a long
+    // range request can hold them up. Keep the viewer's display preference.
+    for(const track of video.textTracks)if(track.mode==='disabled')track.mode='hidden';
+    const canStepDown=()=>picker.value==='auto'&&video.isConnected&&video.getAttribute('src')===original;
+    function stalled(){
+      if(timer||!canStepDown()||video.paused)return;
+      timer=setTimeout(()=>{
+        timer=null;
+        if(canStepDown()&&!video.paused&&video.readyState<3)switchTo(true,true);
+      },4500);
+    }
+    video.addEventListener('play',()=>{waitingForPlay=true;stalled();});
+    video.addEventListener('waiting',stalled);
+    video.addEventListener('playing',clear);
+    video.addEventListener('pause',()=>{
+      if(!video.error)waitingForPlay=false;
+      clear();
+    });
+    video.addEventListener('error',()=>{
+      if(waitingForPlay&&canStepDown())switchTo(true,true);
+    });
+    video.addEventListener('emptied',clear);
+  }
+  const api={preparePlayer,films,reel,cuts,cues,highlights,cutLink,action,reelLink,labels,base,link,list,title,shelf,player,glyph,thumbnail};
   if(typeof module!=='undefined' && module.exports){module.exports=api;return;}
   window.FarlandFilms=api;
   if(window.STUDIO_PRERENDER)return;
@@ -109,6 +186,7 @@
       <div class="film-bar film-extras"><span>${f===reel||f===highlights?'Bardiya Alizadeh · Kabir':t[f.role+1]} · <bdi>${f.time}</bdi></span><a href="${link(f.original||f,lang)}">${f===highlights?action(lang)[1]:f===reel?(reelWords[lang]||reelWords.en)[1]:t[5]} <span aria-hidden="true">↗</span></a></div>
     </div>`;
     const video=dialog.querySelector('video');
+    preparePlayer(video,dialog.querySelector('.film-extras'),lang);
     if(f===reel){
       const chapter=new URL(trigger.href,location.href).hash.slice(1);
       if(Object.hasOwn(cues,chapter))video.currentTime=cues[chapter];
@@ -137,6 +215,9 @@
     if(gate){gate.onclick=start;gate.focus({preventScroll:true});}
     else start();
   }
+  // The standalone credit page uses native controls even with scripts off.
+  const actions=document.querySelector?.('.edition-actions');
+  if(actions)preparePlayer(document.querySelector('.film-screen'),actions,document.documentElement.lang);
   document.addEventListener('click',e=>{
     if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
     const el=e.target.closest('a[data-film]');

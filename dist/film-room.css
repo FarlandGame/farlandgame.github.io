@@ -76,3 +76,13 @@ dialog.film-dialog { box-sizing:border-box;position:fixed;inset:0;padding:0;widt
 .film-cut bdi{font-size:.88em;font-variant-numeric:tabular-nums;opacity:.76}
 .film-cut svg{width:.8em;height:.8em}
 .film-item .film-cut:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:.28em}
+
+.film-quality { box-sizing:border-box;min-width:0;max-width:100%;min-height:44px;field-sizing:content;padding-inline:6px;border:0;border-radius:4px;font:inherit;font-size:.92rem;line-height:1.35;color:#cfddd6;color-scheme:dark;background-color:transparent;cursor:pointer }
+.film-quality option { background:#101917;color:#fffaf2 }
+.film-quality:is(:hover,:focus-visible) {color:#ffdf91;background-color:#ffffff0c}
+.film-quality:focus-visible { outline:2px solid #ffdf91;outline-offset:1px }
+.player-links .film-quality { margin-inline-start:auto }
+.film-dialog .film-extras { flex-wrap:wrap;gap:2px 13px }
+.film-dialog .film-quality { font-size:.875rem }
+@media(max-width:600px){.film-quality {font-size:.86rem;padding-inline:1px}.player-links .film-quality {margin-inline-start:0}}
+@media print{.film-quality{display:none!important}}

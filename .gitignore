@@ -15,6 +15,7 @@ desktop.ini
 /.playwright-mcp/
 /dist/assets/black-cinematic/*.mp4
 /dist/assets/films/*.mp4
+/dist/assets/films/compact/*.mp4
 
 /_site/
 /tools/site-pack/node_modules/

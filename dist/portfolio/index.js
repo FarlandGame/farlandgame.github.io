@@ -71,6 +71,7 @@
 
   function preview(stage) {
     const video=stage.querySelector('.film-screen');
+    room?.preparePlayer?.(video,stage.querySelector('.player-links'));
     const cover=stage.querySelector('.reel-cover');
     const notice=stage.querySelector('.caution');
     const credits=stage.querySelector('[data-credits]');

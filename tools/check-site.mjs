@@ -109,6 +109,15 @@ for (const file of ['cover.webp', 'farland.webp', 'alivexor.webp', 'fabix.webp',
 for (const file of ['desktop.mp4', 'mobile.mp4', 'poster.jpg', 'poster-mobile.jpg']) checkFile(`assets/black-cinematic/${file}`);
 for (const file of ['deep.webp','capsule.webp']) checkFile('assets/cyan/' + file);
 assert(Array.isArray(repos) && repos.length, 'No public repositories in offline snapshot');
+const fullFilms=JSON.parse(await readFile(new URL('../media/shorts/manifest.json',import.meta.url),'utf8'));
+const lightFilms=JSON.parse(await readFile(new URL('../media/shorts/compact/manifest.json',import.meta.url),'utf8'));
+assert.deepEqual(Object.keys(lightFilms).sort(),Object.keys(fullFilms).sort());
+for(const [film,version] of Object.entries(lightFilms)){
+  const file='assets/films/compact/'+film+'.mp4';
+  checkFile(file);
+  assert.equal(files.get(file),version.size);
+  assert.equal(createHash('sha256').update(await readFile(new URL(file,root))).digest('hex'),version.sha256,file);
+}
 // A play link can work in the source tree and still lead to the wrong
 // recording when packed. Check each public score and each downloadable CV.
 const recordings=JSON.parse(await readFile(new URL('../media/shorts/score/manifest.json',import.meta.url),'utf8'));

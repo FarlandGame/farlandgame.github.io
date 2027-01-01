@@ -1,0 +1,52 @@
+{
+  "alpine-bloom": {
+    "size": 4107291,
+    "parts": 4,
+    "sha256": "e1bee60d83b9e8b583c96092872515fc66d3183940052be48b98c94d31c069d9"
+  },
+  "redline": {
+    "size": 7286976,
+    "parts": 8,
+    "sha256": "094f201b5283d1f2702ab13ab0e59c12e3bed0d9964b97f6cb8ecd5fe68e08d3"
+  },
+  "minab": {
+    "size": 7271305,
+    "parts": 8,
+    "sha256": "264fae66a7c19650c9e64438f162d4043a6dcdca987dcd117c8880168e1bb11e"
+  },
+  "ending-one": {
+    "size": 3326436,
+    "parts": 3,
+    "sha256": "d90c367afa4af2cdeef8eb2388681a432aa62a685a79eece047fd03b1f665ee2"
+  },
+  "software": {
+    "size": 2913888,
+    "parts": 3,
+    "sha256": "102b392511c38887d6aab2d336c7610ccc5230ff6bf3a7affb32671f3872938c"
+  },
+  "redline-cut": {
+    "size": 2202864,
+    "parts": 2,
+    "sha256": "56cb5c793b1dbf88338e41befa117d4668a6bee79fe47a531619a9587ae3c4d2"
+  },
+  "alpine-bloom-cut": {
+    "size": 2560761,
+    "parts": 2,
+    "sha256": "6f00f01fa0b274ce8f559b4a3f2a96a1f981f8e4e9c2bdab55c9281abb2cae9f"
+  },
+  "ending-one-cut": {
+    "size": 1490828,
+    "parts": 2,
+    "sha256": "43691fd23a6d73dde53063249101e1d3987ade0ef34e3414ee0426710abc40fb"
+  },
+  "minab-cut": {
+    "size": 2037324,
+    "parts": 2,
+    "sha256": "6addafa87bc9be1028ef830f1ae8a10ecc08942bca95389ddabf01d24c5f366f"
+  },
+  "highlights": {
+    "size": 4174571,
+    "parts": 5,
+    "sha256": "1b3463048184b4f7bfcfa0026c15d092d31266c0cf1466ac8dbd08d8aa4bd3e7"
+  }
+}

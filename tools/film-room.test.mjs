@@ -12,6 +12,8 @@ import {languages} from './sync-works-adapters.mjs';
 const source = new URL('../media/shorts/', import.meta.url);
 const assets = new URL('../dist/assets/films/', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('manifest.json', source)));
+const compactSource=new URL('compact/',source);
+const compactManifest=JSON.parse(await readFile(new URL('manifest.json',compactSource),'utf8'));
 const {works} = JSON.parse(await readFile(new URL('../portfolio-works.json', import.meta.url)));
 const byID = new Map(works.map(item => [item.id, item]));
 const files = await readdir(source);
@@ -82,6 +84,13 @@ for (const [id, {size, parts, sha256}] of Object.entries(manifest)) {
     assert.equal(movie.length, size);
     assert.equal(createHash('sha256').update(movie).digest('hex'), sha256);
     const duration = durationInMs(movie);
+    const compact=compactManifest[id];
+    const compactFiles=Array.from({length:compact.parts},(_,n)=>new URL(id+'-'+String(n+1).padStart(2,'0')+'.bin',compactSource));
+    const smaller=Buffer.concat(await Promise.all(compactFiles.map(file=>readFile(file))));
+    assert.equal(smaller.length,compact.size,id);
+    assert(smaller.length<size*0.7,id+' should save data');
+    assert.equal(createHash('sha256').update(smaller).digest('hex'),compact.sha256,id);
+    assert(Math.abs(durationInMs(smaller)-duration)<=34,id+' timeline changed');
     if (id === 'software') assert.equal(duration, 30_000);
     if (id === 'highlights') assert.equal(duration, 35_000);
     const trailer = room.cuts.find(cut => cut.id === id);
@@ -277,6 +286,56 @@ test('five software chapters have one source of truth and work as deep links', (
   assert.match(html,/Armiya.{0,48}nine months/);
   assert.match(html,/archived the project before release/);
   for (const credit of ['Blender','After Effects','Codex','AI-generated score']) assert(html.includes(credit));
+});
+
+test('every film and reel has a compact encoding',()=>{
+  assert.deepEqual(Object.keys(compactManifest).sort(),Object.keys(manifest).sort());
+});
+
+test('automatic playback keeps the cue and preferences, respects a manual override and cancels on pause',async()=>{
+  const video=Object.assign(new EventTarget(),{
+    src:room.base+'software.mp4',getAttribute(){return this.src;}, paused:true,isConnected:true,
+    currentTime:23.5, playbackRate:1.25,readyState:0, textTracks:[{mode:'disabled'},{mode:'showing'}],
+    async play(){this.plays=(this.plays||0)+1;}
+  });
+  const picker=Object.assign(new EventTarget(),{value:'auto',setAttribute(){},append(...entries){this.options=entries;}});
+  const menu={querySelector(){},append(control){assert.equal(control,picker);}};
+  const pending=new Set();
+  const run=()=>{for(const action of pending){pending.delete(action);action();}};
+  const window={STUDIO_PRERENDER:true};
+  const script=await readFile(new URL('../dist/film-room.js',import.meta.url),'utf8');
+  runInNewContext(script,{window,
+    document:{createElement:()=>picker}, navigator:{connection:{effectiveType:'4g'}},
+    Option:class{constructor(text,value){Object.assign(this,{textContent:text,value});}},
+    sessionStorage:{getItem(){},setItem(){}},
+    setTimeout:action=>{pending.add(action);return action;},clearTimeout:action=>pending.delete(action)
+  });
+  window.FarlandFilms.preparePlayer(video,menu);
+  assert.equal(video.plays,undefined);
+  assert.deepEqual(video.textTracks.map(t=>t.mode),['hidden','showing']);
+  video.paused=false;
+  video.dispatchEvent(new Event('play'));
+  video.dispatchEvent(new Event('playing'));
+  run();
+  assert.equal(video.src,room.base+'software.mp4');
+  video.dispatchEvent(new Event('waiting'));
+  video.paused=true;
+  video.dispatchEvent(new Event('pause'));
+  run();
+  assert.equal(video.src,room.base+'software.mp4');
+  video.paused=false;
+  video.dispatchEvent(new Event('play'));
+  run();
+  assert.equal(video.src,room.base+'compact/software.mp4');
+  assert.equal(video.currentTime,23.5);
+  assert.equal(video.defaultPlaybackRate,1.25);
+  assert.equal(video.plays,1);
+  picker.value='full';
+  picker.dispatchEvent(new Event('change'));
+  video.dispatchEvent(new Event('waiting'));
+  run();
+  assert.equal(video.src,room.base+'software.mp4');
+  assert.equal(video.plays,2);
 });
 
 test('a late software still cannot overwrite the current chapter or the reel', async()=>{
