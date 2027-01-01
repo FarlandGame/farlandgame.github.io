@@ -279,6 +279,43 @@ test('five software chapters have one source of truth and work as deep links', (
   for (const credit of ['Blender','After Effects','Codex','AI-generated score']) assert(html.includes(credit));
 });
 
+test('a late software still cannot overwrite the current chapter or the reel', async()=>{
+  const script=await readFile(new URL('../dist/portfolio/index.js',import.meta.url),'utf8');
+  const site='https://farlandgame.github.io', intro=site+room.base+'software-wide.webp';
+  const window=new EventTarget(), document=new EventTarget(), location={hash:'#rokhdesk'};
+  const pending=[];
+  class Image { constructor(){pending.push(this);} }
+  window.FarlandFilms=room;
+  const video=Object.assign(new EventTarget(),{
+    poster:intro, readyState:0, pause(){}, removeAttribute(){this.poster='';}
+  });
+  const label={}, heading={};
+  const cover=Object.assign(new EventTarget(),{querySelector:()=>label,setAttribute(){}});
+  const stage={querySelector:s=>({'.film-screen':video,'.reel-cover':cover,'[data-now]':heading})[s]};
+  const chapters=Object.entries(room.cues).map(([id,time])=>({
+    dataset:{chapter:id,filmSeek:time}, setAttribute(){},removeAttribute(){},
+    querySelector:s=>s==='strong'?{textContent:id}:{currentSrc:''}
+  }));
+  const software=Object.assign(new EventTarget(),{querySelector:()=>stage,querySelectorAll:()=>chapters});
+  document.baseURI=site+'/portfolio/software/';
+  document.querySelector=s=>s==='[data-software]'?software:null;
+  const navigate=hash=>{location.hash=hash;window.dispatchEvent(new Event('hashchange'));};
+  runInNewContext(script,{window,document,location,Image,URL,matchMedia:()=>({matches:true})});
+  assert.equal(video.poster,'/assets/mini/software-rokhdesk.webp');
+  navigate('#motion-timing-desk');
+  assert.equal(video.poster,'/assets/mini/software-motion-timing-desk.webp');
+  assert.equal(label.textContent,'Play motion-timing-desk');
+  pending[1].onload();
+  pending[0].onload();
+  assert.equal(video.poster,site+room.base+'software-motion-timing-desk.webp');
+  navigate('#frame-grade');
+  navigate('');
+  pending[2].onload();
+  assert.equal(video.poster,intro);
+  assert.equal(heading.textContent,'Software reel');
+  assert.equal(cover.hidden,false);
+});
+
 test('admissions and résumé thumbnails declare the actual dimensions of both WebP candidates', async()=>{
   const projects=['goldbrain','rokhdesk','book','nova'].map(id=>({id}));
   const home=portfolioPage([...works,...projects]),screen=filmPage(works),software=softwarePage(room,new Set(Object.keys(room.cues)));

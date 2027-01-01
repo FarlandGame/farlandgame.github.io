@@ -90,14 +90,13 @@
       video.focus({preventScroll:true});
       video.play().catch(()=>{}); // Native controls are usable if the browser asks for a second tap.
     }
-    function cue(time,poster,label){
+    function cue(time,label){
       offset=time;
       video.pause();
       if(label){
         cover.querySelector('strong').textContent=label;
         cover.setAttribute('aria-label',label+' · Software reel');
       }
-      if(poster)video.poster=poster;
       if(video.readyState){
         video.currentTime=time;
         ready();
@@ -180,16 +179,35 @@
       heading.textContent=chapter?chapter.name:'Software reel';
       setCurrent(choices,chapter?.link);
     }
+    function showPoster(chapter,starting){
+      const {video}=player;
+      if(video.readyState>=2)return; // The player already has a decoded video frame.
+      const file=chapter&&'software-'+chapter.id+'.webp';
+      const full=file?new URL(room.base+file,document.baseURI).href:initialPoster;
+      if(video.poster===full)return;
+      // Clear the previous shot first. The browser can otherwise keep showing
+      // GoldBrain under another project's name while a new still downloads.
+      video.removeAttribute('poster');
+      if(!file){video.poster=full;return;}
+      // currentSrc can still be empty when the script beats the thumbnails.
+      video.poster=chapter.link.querySelector('img').currentSrc||'/assets/mini/'+file;
+      const small=video.poster;
+      if(starting||small===full)return;
+      const frame=new Image();
+      frame.fetchPriority='high';
+      frame.onload=()=>{if(video.poster===small)video.poster=full;};
+      frame.src=full;
+    }
     function select(chapter,fromClick=false){
       const time=chapter?.time||0;
-      const poster=chapter?room.base+'software-'+chapter.id+'.webp':initialPoster;
+      showPoster(chapter,fromClick);
       const action=chapter?'Play '+chapter.name:'Play reel';
       document.title=chapter?chapter.name+' · '+baseTitle:baseTitle;
       mark(chapter);
       if(fromClick){
         player.play(time);
         reveal(stage);
-      }else player.cue(time,poster,action);
+      }else player.cue(time,action);
     }
     software.addEventListener('click',event=>{
       const link=event.target.closest('a[data-chapter],a[data-restart]');
